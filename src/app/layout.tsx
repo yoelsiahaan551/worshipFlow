@@ -27,9 +27,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'WorshipFlow — Lirik Rohani & Presentasi Ibadah ala EasyWorship',
+  title: 'Worshell — Lirik Rohani & Presentasi Ibadah',
   description:
-    'Web presentasi lirik rohani modern ala EasyWorship dengan background animasi, pencarian lirik online & lokal, editor lirik live, dan layar proyektor terpisah tanpa tampilan operator.',
+    'Web presentasi lirik rohani modern untuk tim multimedia gereja dengan background animasi, pencarian lirik, editor live, dan layar proyektor terpisah.',
 };
 
 export default function RootLayout({
@@ -41,8 +41,9 @@ export default function RootLayout({
     <html
       lang="id"
       className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${inter.variable} dark`}
+      suppressHydrationWarning
     >
-      <body className="antialiased bg-[#070a10] text-slate-100 selection:bg-amber-500/30 selection:text-amber-100">
+      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-[#070a10] dark:text-slate-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">
         {children}
       </body>
     </html>

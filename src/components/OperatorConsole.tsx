@@ -34,15 +34,17 @@ import {
   AlignLeft,
   X,
   Play,
-  Disc3,
+  Library,
   ExternalLink,
   CloudDownload,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
+  CATEGORY_LABELS,
   CatalogSongEntry,
-  ERA_LABELS,
   WORSHIP_CATALOG,
-  WorshipEra,
+  WorshipCategory,
 } from '@/data/worshipCatalog';
 import {
   BACKGROUND_PRESETS,
@@ -83,7 +85,12 @@ import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
 import { ProjectorGuideModal } from '@/components/ProjectorGuideModal';
 
+const THEME_STORAGE_KEY = 'worshell-theme-v1';
+
 export const OperatorConsole: React.FC = () => {
+  // Theme (Dark / Light mode for Multimedia comfort)
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
   // Core Data
   const [songs, setSongs] = useState<Song[]>([]);
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
@@ -99,7 +106,7 @@ export const OperatorConsole: React.FC = () => {
   const [leftTab, setLeftTab] = useState<'search' | 'catalog' | 'schedule'>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'online'>('all');
-  const [eraFilter, setEraFilter] = useState<'all' | WorshipEra>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | WorshipCategory>('all');
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogLimit, setCatalogLimit] = useState(80);
   const [loadingCatalogId, setLoadingCatalogId] = useState<string | null>(null);
@@ -117,12 +124,12 @@ export const OperatorConsole: React.FC = () => {
   const [customBgTypeInput, setCustomBgTypeInput] = useState<'image' | 'video'>('image');
 
   // Modals & Single-Screen Fullscreen
-  const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined); // undefined = closed, null = new
+  const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined);
   const [showGuide, setShowGuide] = useState(false);
   const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Refs for BroadcastChannel, Projector window & file inputs
+  // Refs
   const channelRef = useRef<BroadcastChannel | null>(null);
   const projectorWindowRef = useRef<Window | null>(null);
   const liveStateRef = useRef<LiveProjectionState>(liveState);
@@ -135,6 +142,22 @@ export const OperatorConsole: React.FC = () => {
     liveStateRef.current = liveState;
   }, [liveState]);
 
+  const applyTheme = useCallback((nextTheme: 'dark' | 'light') => {
+    setTheme(nextTheme);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
+  }, [theme, applyTheme]);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
     setTimeout(() => {
@@ -142,7 +165,6 @@ export const OperatorConsole: React.FC = () => {
     }, 2800);
   }, []);
 
-  // Broadcast live state to /projector immediately
   const broadcastLiveState = useCallback((nextState: LiveProjectionState) => {
     setLiveState(nextState);
     liveStateRef.current = nextState;
@@ -153,8 +175,17 @@ export const OperatorConsole: React.FC = () => {
     } satisfies SyncMessage);
   }, []);
 
-  // Initial hydration from localStorage + BroadcastChannel setup
+  // Hydration + Theme + BroadcastChannel
   useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        applyTheme(savedTheme);
+      }
+    } catch {
+      // Default dark
+    }
+
     const initialSongs = loadSongs();
     const initialSchedule = loadScheduleIds();
     const initialTypography = loadTypographySettings();
@@ -166,7 +197,6 @@ export const OperatorConsole: React.FC = () => {
       setSelectedSong(initialSongs[0]);
     }
 
-    // Recover any extra songs from IndexedDB mirror so saved lyrics are NEVER lost
     void recoverSongsFromIdb().then((idbSongs) => {
       if (idbSongs && idbSongs.length > initialSongs.length) {
         const map = new Map(initialSongs.map((s) => [s.id, s]));
@@ -232,9 +262,9 @@ export const OperatorConsole: React.FC = () => {
       clearInterval(watchdog);
       channel?.close();
     };
-  }, []);
+  }, [applyTheme]);
 
-  // Debounced Online Lyrics Search via LRCLIB
+  // Debounced Online Lyrics Search
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2 || sourceFilter === 'local') {
@@ -270,7 +300,6 @@ export const OperatorConsole: React.FC = () => {
     };
   }, [searchQuery, sourceFilter]);
 
-  // Filtered Local Songs
   const filteredLocalSongs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return songs;
@@ -283,11 +312,10 @@ export const OperatorConsole: React.FC = () => {
     );
   }, [songs, searchQuery]);
 
-  // Filtered Master Catalog (90s -> Modern + KJ + Barat)
   const filteredCatalog = useMemo(() => {
     const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim().toLowerCase();
     return WORSHIP_CATALOG.filter((entry) => {
-      if (leftTab === 'catalog' && eraFilter !== 'all' && entry.era !== eraFilter) {
+      if (leftTab === 'catalog' && categoryFilter !== 'all' && entry.group !== categoryFilter) {
         return false;
       }
       if (!q) return true;
@@ -298,7 +326,7 @@ export const OperatorConsole: React.FC = () => {
         (entry.hymnCode && entry.hymnCode.toLowerCase().includes(q))
       );
     });
-  }, [leftTab, catalogSearch, searchQuery, eraFilter]);
+  }, [leftTab, catalogSearch, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -308,13 +336,12 @@ export const OperatorConsole: React.FC = () => {
       }
       const byCatalogId = songs.find((s) => s.id === entry.id);
       if (byCatalogId) return byCatalogId;
-      const cleanTitle = entry.title.replace(/^(KJ|NKB|PKJ)\s*\d+\s*[—-]\s*/i, '').toLowerCase();
+      const cleanTitle = entry.title.replace(/^(KJ|NKB|PKJ)\s*\d+[a-z]?\s*[—-]\s*/i, '').toLowerCase();
       return songs.find((s) => s.title.toLowerCase().includes(cleanTitle));
     },
     [songs]
   );
 
-  // Instant 1-Click Catalog Fetch & Offline Cache
   const handleSelectCatalogEntry = async (entry: CatalogSongEntry) => {
     const localMatch = findLocalMatchForCatalog(entry);
     if (localMatch) {
@@ -333,7 +360,7 @@ export const OperatorConsole: React.FC = () => {
           id: entry.id,
           title: entry.title,
           artist: best.artist || entry.artist,
-          language: entry.era === 'western' ? 'EN' : 'ID',
+          language: entry.group === 'western' ? 'EN' : 'ID',
           category: entry.category,
           rawLyrics: best.rawLyrics,
           source: 'custom',
@@ -347,17 +374,17 @@ export const OperatorConsole: React.FC = () => {
         setAltVersionIdx(0);
         showToast(
           results.length > 1
-            ? `Lirik "${entry.title}" dimuat & disimpan offline! (${results.length} versi tersedia)`
-            : `Lirik "${entry.title}" berhasil dimuat & disimpan offline!`
+            ? `"${entry.title}" dimuat & disimpan offline (${results.length} versi tersedia)`
+            : `"${entry.title}" berhasil dimuat & disimpan offline!`
         );
       } else {
-        showToast(`Lirik "${entry.title}" belum ada di database online — klik tombol sumber & paste cepat.`);
+        showToast(`Lirik "${entry.title}" belum ada otomatis — klik tombol sumber & tempel cepat.`);
         setEditingReferenceUrl(entry.referenceUrl);
         setEditingSong({
           id: entry.id,
           title: entry.title,
           artist: entry.artist,
-          language: entry.era === 'western' ? 'EN' : 'ID',
+          language: entry.group === 'western' ? 'EN' : 'ID',
           category: entry.category,
           rawLyrics: '[Bait 1]\n\n[Reff]\n',
           source: 'custom',
@@ -371,7 +398,6 @@ export const OperatorConsole: React.FC = () => {
     }
   };
 
-  // Switch between alternative online lyrics versions if user wants a fuller/different arrangement
   const handleCycleAltVersion = () => {
     if (!selectedSong || altVersions.length <= 1) return;
     const nextIdx = (altVersionIdx + 1) % altVersions.length;
@@ -390,25 +416,21 @@ export const OperatorConsole: React.FC = () => {
     showToast(`Beralih ke Versi ${nextIdx + 1}/${altVersions.length}: ${picked.artist}`);
   };
 
-  // Schedule Songs
   const scheduleSongs = useMemo(() => {
     const map = new Map(songs.map((s) => [s.id, s]));
     return scheduleIds.map((id) => map.get(id)).filter((s): s is Song => Boolean(s));
   }, [songs, scheduleIds]);
 
-  // Slides for currently selected (previewed) song
   const selectedSlides = useMemo(
     () => (selectedSong ? parseLyricsToSlides(selectedSong.rawLyrics) : []),
     [selectedSong]
   );
 
-  // Slides for currently LIVE song (for Prev/Next navigation even if operator browses another song!)
   const liveSlides = useMemo(() => {
     if (!liveSongRef) return [];
     return parseLyricsToSlides(liveSongRef.rawLyrics);
   }, [liveSongRef]);
 
-  // Go Live on a specific song & slide index
   const projectSlide = useCallback(
     (song: Song, slideIndex: number) => {
       const slides = parseLyricsToSlides(song.rawLyrics);
@@ -439,7 +461,8 @@ export const OperatorConsole: React.FC = () => {
       const slides = parseLyricsToSlides(targetSong.rawLyrics);
       if (slides.length === 0) return;
 
-      const currentIdx = liveStateRef.current.songId === targetSong.id ? liveStateRef.current.slideIndex : -1;
+      const currentIdx =
+        liveStateRef.current.songId === targetSong.id ? liveStateRef.current.slideIndex : -1;
       const nextIdx = Math.max(0, Math.min(slides.length - 1, currentIdx + delta));
       projectSlide(targetSong, nextIdx);
     },
@@ -490,18 +513,17 @@ export const OperatorConsole: React.FC = () => {
     [broadcastLiveState]
   );
 
-  // Open Dedicated Clean Congregation Projector Window (/projector/)
   const openProjectorWindow = useCallback(() => {
     if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
       projectorWindowRef.current.focus();
-      showToast('Jendela Proyektor sudah terbuka — fokuskan ke layar kedua');
+      showToast('Layar Proyektor sudah terbuka — geser ke monitor proyektor.');
       return;
     }
 
     saveLiveStateToStorage(liveStateRef.current);
     const popup = window.open(
       '/projector/',
-      'WorshipFlowProjector',
+      'WorshellProjector',
       'popup=yes,width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
     );
 
@@ -511,17 +533,16 @@ export const OperatorConsole: React.FC = () => {
     }
 
     projectorWindowRef.current = popup;
-    showToast('Layar Proyektor dibuka! Geser ke monitor proyektor & tekan F untuk Fullscreen.');
+    showToast('Layar Proyektor dibuka! Geser ke monitor proyektor lalu tekan F (Fullscreen).');
   }, [showToast]);
 
-  // Toggle Single-Screen Clean Fullscreen Mode
   const toggleSingleScreenFullscreen = useCallback(async () => {
     if (!singleScreenFullscreen) {
       setSingleScreenFullscreen(true);
       try {
         await document.documentElement.requestFullscreen();
       } catch {
-        // Still works as full viewport overlay
+        // Fallback overlay
       }
     } else {
       setSingleScreenFullscreen(false);
@@ -545,10 +566,9 @@ export const OperatorConsole: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [singleScreenFullscreen]);
 
-  // Global Operator Keyboard Shortcuts
+  // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      // Ignore shortcuts when typing in inputs/textareas or modal is open
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (isTyping || editingSong !== undefined || showGuide) return;
@@ -602,7 +622,6 @@ export const OperatorConsole: React.FC = () => {
     projectSlide,
   ]);
 
-  // Song CRUD Handlers
   const handleSaveSong = (saved: Song) => {
     const exists = songs.some((s) => s.id === saved.id);
     const updatedSongs = exists
@@ -614,7 +633,6 @@ export const OperatorConsole: React.FC = () => {
     setEditingSong(undefined);
     setEditingReferenceUrl(undefined);
 
-    // If this song is currently LIVE on projector, seamlessly live-update the congregation screen!
     if (liveStateRef.current.songId === saved.id) {
       const updatedSlides = parseLyricsToSlides(saved.rawLyrics);
       if (updatedSlides.length > 0) {
@@ -633,13 +651,13 @@ export const OperatorConsole: React.FC = () => {
       }
     }
 
-    showToast(exists ? 'Perubahan lirik disimpan!' : `"${saved.title}" ditambahkan ke Library!`);
+    showToast(exists ? 'Perubahan lirik disimpan!' : `"${saved.title}" ditambahkan ke daftar lagu!`);
   };
 
   const handleDeleteSong = (songId: string) => {
     const target = songs.find((s) => s.id === songId);
     if (!target) return;
-    if (!window.confirm(`Hapus lagu "${target.title}" dari library lokal?`)) return;
+    if (!window.confirm(`Hapus lagu "${target.title}" dari penyimpanan perangkat?`)) return;
 
     const updatedSongs = songs.filter((s) => s.id !== songId);
     setSongs(updatedSongs);
@@ -652,7 +670,7 @@ export const OperatorConsole: React.FC = () => {
     if (selectedSong?.id === songId) {
       setSelectedSong(updatedSongs[0] || null);
     }
-    showToast(`"${target.title}" dihapus dari library.`);
+    showToast(`"${target.title}" dihapus.`);
   };
 
   const convertOnlineToSong = (res: OnlineSongResult): Song => ({
@@ -660,7 +678,7 @@ export const OperatorConsole: React.FC = () => {
     title: res.title,
     artist: res.artist,
     language: 'ID',
-    category: 'Pencarian Online',
+    category: 'Pujian & Penyembahan',
     rawLyrics: res.rawLyrics,
     source: 'online',
     updatedAt: Date.now(),
@@ -678,12 +696,14 @@ export const OperatorConsole: React.FC = () => {
     } else {
       setSelectedSong(convertOnlineToSong(res));
     }
+    setAltVersions([]);
+    setAltVersionIdx(0);
   };
 
   const handleSaveOnlineToLibrary = (songToSave: Song) => {
     const exists = songs.some((s) => s.id === songToSave.id);
     if (exists) {
-      showToast('Lagu ini sudah tersimpan di Library Anda.');
+      showToast('Lagu ini sudah tersimpan di perangkat Anda.');
       return songToSave;
     }
     const localCopy: Song = { ...songToSave, source: 'custom', updatedAt: Date.now() };
@@ -693,13 +713,11 @@ export const OperatorConsole: React.FC = () => {
     if (selectedSong?.id === songToSave.id) {
       setSelectedSong(localCopy);
     }
-    showToast(`"${localCopy.title}" disimpan ke Library lokal!`);
+    showToast(`"${localCopy.title}" disimpan offline!`);
     return localCopy;
   };
 
-  // Schedule Management
   const toggleInSchedule = (song: Song) => {
-    // Auto-save online song first so schedule always resolves it
     let targetSong = song;
     if (!songs.some((s) => s.id === song.id)) {
       targetSong = handleSaveOnlineToLibrary(song);
@@ -714,7 +732,7 @@ export const OperatorConsole: React.FC = () => {
       const next = [...scheduleIds, targetSong.id];
       setScheduleIds(next);
       saveScheduleIds(next);
-      showToast(`"${targetSong.title}" masuk Jadwal Ibadah`);
+      showToast(`"${targetSong.title}" masuk ke Jadwal Ibadah`);
     }
   };
 
@@ -728,10 +746,9 @@ export const OperatorConsole: React.FC = () => {
     saveScheduleIds(copy);
   };
 
-  // Export & Import Library Backup JSON
   const handleExportBackup = () => {
     const payload = {
-      app: 'WorshipFlow',
+      app: 'Worshell',
       exportedAt: new Date().toISOString(),
       songs,
       scheduleIds,
@@ -740,10 +757,10 @@ export const OperatorConsole: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `worshipflow-library-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `worshell-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Backup library lagu berhasil diunduh (.json)');
+    showToast('Backup daftar lagu berhasil diunduh (.json)');
   };
 
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -774,7 +791,6 @@ export const OperatorConsole: React.FC = () => {
           // Skip invalid JSON
         }
       } else {
-        // Bulk .txt song import: filename becomes song title, contents become slides
         const cleanTitle = file.name.replace(/\.(txt|lrc|md)$/i, '').replace(/[_-]+/g, ' ').trim();
         const cleanedBody = text.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*/g, '').trim();
         if (cleanTitle && cleanedBody.length > 5 && !existingTitles.has(cleanTitle.toLowerCase())) {
@@ -784,7 +800,7 @@ export const OperatorConsole: React.FC = () => {
             title: cleanTitle,
             artist: 'Import File',
             language: 'ID',
-            category: 'Import Gereja',
+            category: 'Pujian & Penyembahan',
             rawLyrics: cleanedBody,
             source: 'custom',
             updatedAt: Date.now(),
@@ -800,12 +816,11 @@ export const OperatorConsole: React.FC = () => {
       setSongs(merged);
       saveSongs(merged);
       setSelectedSong(added[0]);
-      showToast(`Berhasil mengimpor ${added.length} lagu baru ke Library!`);
+      showToast(`Berhasil mengimpor ${added.length} lagu baru!`);
     }
     e.target.value = '';
   };
 
-  // Custom Local Image Upload (compressed to sync fast across BroadcastChannel/localStorage)
   const handleLocalBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -813,7 +828,7 @@ export const OperatorConsole: React.FC = () => {
     if (file.type.startsWith('video/')) {
       const objectUrl = URL.createObjectURL(file);
       setBackground('custom-video', objectUrl, 'video');
-      showToast('Video lokal diterapkan! (Untuk proyektor multi-tab, gunakan URL video langsung)');
+      showToast('Video lokal diterapkan! (Untuk proyektor multi-jendela, gunakan URL video)');
       e.target.value = '';
       return;
     }
@@ -832,7 +847,7 @@ export const OperatorConsole: React.FC = () => {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const compressed = canvas.toDataURL('image/jpeg', 0.72);
         setBackground('custom-image', compressed, 'image');
-        showToast('Gambar background diterapkan & tersinkron ke proyektor!');
+        showToast('Gambar background diterapkan ke layar proyektor!');
       };
       img.src = String(reader.result);
     };
@@ -849,23 +864,57 @@ export const OperatorConsole: React.FC = () => {
       url,
       customBgTypeInput
     );
-    showToast('Custom background URL aktif di proyektor!');
+    showToast('Background custom aktif di proyektor!');
   };
 
   const isSelectedSavedLocally = selectedSong ? songs.some((s) => s.id === selectedSong.id) : false;
   const isSelectedInSchedule = selectedSong ? scheduleIds.includes(selectedSong.id) : false;
 
+  const getCategoryBadgeStyle = (group: WorshipCategory) => {
+    switch (group) {
+      case 'pujian':
+        return 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30';
+      case 'kj':
+      case 'pkj':
+      case 'nkb':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
+      case 'natal':
+        return 'bg-red-100 text-red-800 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30';
+      case 'katolik':
+        return 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30';
+      case 'western':
+      default:
+        return 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30';
+    }
+  };
+
+  const getCategoryTagText = (entry: CatalogSongEntry) => {
+    if (entry.hymnCode) return entry.hymnCode;
+    switch (entry.group) {
+      case 'pujian':
+        return 'PUJIAN';
+      case 'natal':
+        return 'NATAL';
+      case 'katolik':
+        return 'KATOLIK';
+      case 'western':
+        return 'BARAT';
+      default:
+        return 'KIDUNG';
+    }
+  };
+
   if (!hydrated) {
     return (
-      <div className="h-screen w-screen bg-[#070a10] flex items-center justify-center text-slate-400 text-sm gap-2">
-        <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-        Memuat WorshipFlow Studio...
+      <div className="h-screen w-screen bg-slate-50 dark:bg-[#070a10] flex items-center justify-center text-slate-500 dark:text-slate-400 text-sm gap-2">
+        <Loader2 className="h-5 w-5 animate-spin text-amber-500" />
+        Memuat Worshell...
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#070a10] text-slate-100">
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-100 dark:bg-[#070a10] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Hidden File Inputs */}
       <input
         ref={importInputRef}
@@ -883,62 +932,85 @@ export const OperatorConsole: React.FC = () => {
         className="hidden"
       />
 
-      {/* TOP STUDIO HEADER BAR */}
-      <header className="h-14 shrink-0 border-b border-slate-800/90 bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-20">
-        {/* Brand + Projector Live Status */}
-        <div className="flex items-center gap-3.5 min-w-0">
+      {/* TOP HEADER BAR */}
+      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-20 shadow-xs">
+        {/* Brand + Projector Status */}
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20">
+            <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20">
               <Sparkles className="h-4.5 w-4.5" />
             </div>
             <div className="leading-tight">
-              <div className="font-bold text-sm tracking-tight text-white flex items-center gap-1.5">
-                WorshipFlow
-                <span className="hidden sm:inline-block rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                  PRO CONSOLE
+              <div className="font-bold text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+                Worshell
+                <span className="hidden sm:inline-block rounded-md bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                  MULTIMEDIA
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400 hidden md:block">
-                Panel Operator • Lirik &amp; Motion Background ala EasyWorship
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block">
+                Panel Operator Lirik &amp; Proyektor Ibadah
               </div>
             </div>
           </div>
 
-          <div className="h-5 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
 
-          {/* Live Connection Indicator */}
+          {/* Projector Status */}
           <div
             className={`hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
               projectorConnected
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700/80 bg-slate-900 text-slate-400'
+                ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                projectorConnected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-slate-500'
               }`}
             />
-            {projectorConnected ? 'Layar Proyektor Terhubung' : 'Proyektor Belum Dibuka'}
+            {projectorConnected ? 'Proyektor Terhubung' : 'Proyektor Belum Dibuka'}
           </div>
         </div>
 
-        {/* Right Header Actions */}
-        <div className="flex items-center gap-2">
+        {/* Right Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Dark / Light Mode Toggle */}
           <button
             type="button"
-            onClick={() => setEditingSong(null)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-900/90 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-500/50 hover:text-amber-300 transition cursor-pointer"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Ganti ke Mode Terang (Light)' : 'Ganti ke Mode Gelap (Dark)'}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden lg:inline">Terang</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-indigo-600" />
+                <span className="hidden lg:inline">Gelap</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingReferenceUrl(undefined);
+              setEditingSong(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Lagu Baru</span>
+            <span className="hidden md:inline">Tambah Lagu</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportBackup}
-            title="Backup semua lagu (.json)"
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            title="Backup daftar lagu (.json)"
+            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
           </button>
@@ -946,8 +1018,8 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={() => importInputRef.current?.click()}
-            title="Import backup .json atau banyak file lirik .txt sekaligus"
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            title="Import file .json atau banyak file lirik .txt sekaligus"
+            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
           </button>
@@ -955,18 +1027,18 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowGuide(true)}
-            title="Panduan Setup Proyektor (Agar klik operator tidak kelihatan)"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            title="Panduan cara pasang ke proyektor"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
-            <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
-            <span className="hidden xl:inline">Setup Proyektor</span>
+            <HelpCircle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+            <span className="hidden lg:inline">Panduan</span>
           </button>
 
           <button
             type="button"
             onClick={toggleSingleScreenFullscreen}
-            title="Mode Fullscreen 1 Layar (Navigasi pakai panah keyboard)"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+            title="Tampilkan Fullscreen di layar ini saja"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">1 Layar</span>
@@ -975,7 +1047,7 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={openProjectorWindow}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300 transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300 transition cursor-pointer"
           >
             <MonitorPlay className="h-4 w-4" />
             <span>Buka Layar Proyektor</span>
@@ -983,48 +1055,58 @@ export const OperatorConsole: React.FC = () => {
         </div>
       </header>
 
-      {/* MAIN 3-COLUMN EASYWORSHIP WORKSPACE */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[335px_1fr_375px] xl:grid-cols-[360px_1fr_410px] divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80 overflow-y-auto lg:overflow-hidden">
-        {/* ================= LEFT COLUMN: SEARCH, LIBRARY & JADWAL ================= */}
-        <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-[#0a0f1a]">
-          {/* Switcher Tabs */}
-          <div className="grid grid-cols-3 p-2 gap-1 border-b border-slate-800/80 bg-[#0d1320]">
+      {/* MAIN 3-COLUMN MULTIMEDIA WORKSPACE */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[340px_1fr_380px] xl:grid-cols-[365px_1fr_415px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800/80 overflow-y-auto lg:overflow-hidden">
+        {/* ================= KOLOM 1 (KIRI): PILIH & CARI LAGU ================= */}
+        <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#0a0f1a]">
+          {/* Section Label */}
+          <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0d1320]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              1. Pilih Lagu
+            </span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              {songs.length} tersimpan offline
+            </span>
+          </div>
+
+          {/* 3 Clear Tabs */}
+          <div className="grid grid-cols-3 px-2.5 pb-2.5 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
             <button
               type="button"
               onClick={() => setLeftTab('search')}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 leftTab === 'search'
-                  ? 'bg-slate-800 text-white shadow-sm border border-slate-700/80'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              <Search className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
               Cari
             </button>
             <button
               type="button"
               onClick={() => setLeftTab('catalog')}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 leftTab === 'catalog'
-                  ? 'bg-slate-800 text-white shadow-sm border border-slate-700/80'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
-              <Disc3 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              Katalog 1.1K+
+              <Library className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              Daftar Lagu
             </button>
             <button
               type="button"
               onClick={() => setLeftTab('schedule')}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 leftTab === 'schedule'
-                  ? 'bg-slate-800 text-white shadow-sm border border-slate-700/80'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
-              <ListMusic className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+              <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               Jadwal
-              <span className="rounded-full bg-sky-500/20 px-1.5 py-0.2 text-[10px] text-sky-300">
+              <span className="rounded-full bg-sky-100 dark:bg-sky-500/20 px-1.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
                 {scheduleSongs.length}
               </span>
             </button>
@@ -1032,8 +1114,8 @@ export const OperatorConsole: React.FC = () => {
 
           {leftTab === 'search' ? (
             <div className="flex-1 min-h-0 flex flex-col">
-              {/* Unified Search Bar */}
-              <div className="p-3 space-y-2.5 border-b border-slate-800/70 bg-[#0b111e]">
+              {/* Search Bar */}
+              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input
@@ -1041,14 +1123,14 @@ export const OperatorConsole: React.FC = () => {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari lirik rohani (lokal & online)..."
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none transition"
+                    placeholder="Ketik judul lagu, lirik, atau KJ / PKJ / NKB..."
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1060,10 +1142,10 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSourceFilter('all')}
-                    className={`rounded-md px-2.5 py-1 font-medium transition cursor-pointer ${
+                    className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
                       sourceFilter === 'all'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     Semua
@@ -1071,22 +1153,22 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSourceFilter('local')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
                       sourceFilter === 'local'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     <HardDrive className="h-3 w-3" />
-                    Lokal ({songs.length})
+                    Tersimpan ({songs.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setSourceFilter('online')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
                       sourceFilter === 'online'
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                        ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40'
+                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     <Globe className="h-3 w-3" />
@@ -1095,23 +1177,23 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* Song Results Scroll Area */}
+              {/* Search Results List */}
               <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
-                {/* LOCAL SONGS */}
+                {/* SAVED LOCAL SONGS */}
                 {sourceFilter !== 'online' && (
                   <div>
                     <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Library Lokal ({filteredLocalSongs.length})
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Lagu Tersimpan ({filteredLocalSongs.length})
                       </span>
                     </div>
 
                     {filteredLocalSongs.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
-                        Tidak ditemukan di library lokal.
+                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center text-xs text-slate-500">
+                        Belum ada di daftar tersimpan.
                         {searchQuery.trim().length >= 2 && (
-                          <span className="block mt-1 text-sky-400">
-                            Lihat hasil Pencarian Online di bawah ↓
+                          <span className="block mt-1 text-sky-600 dark:text-sky-400 font-medium">
+                            Lihat hasil Daftar Lagu &amp; Pencarian Online di bawah ↓
                           </span>
                         )}
                       </div>
@@ -1125,27 +1207,31 @@ export const OperatorConsole: React.FC = () => {
                           return (
                             <div
                               key={song.id}
-                              onClick={() => setSelectedSong(song)}
+                              onClick={() => {
+                                setSelectedSong(song);
+                                setAltVersions([]);
+                                setAltVersionIdx(0);
+                              }}
                               className={`group rounded-xl border p-2.5 transition cursor-pointer ${
                                 isSelected
-                                  ? 'border-amber-500/60 bg-amber-500/10'
-                                  : 'border-transparent hover:border-slate-800 hover:bg-slate-900/75'
+                                  ? 'border-amber-400 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10'
+                                  : 'border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/75'
                               }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     {isLive && (
-                                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
+                                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
                                     )}
-                                    <p className="text-xs font-semibold text-slate-100 truncate">
+                                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                                       {song.title}
                                     </p>
                                   </div>
-                                  <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400 truncate">
+                                  <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                     <span className="truncate">{song.artist}</span>
                                     {song.musicalKey && (
-                                      <span className="shrink-0 rounded bg-slate-800 px-1 py-0.2 text-[10px] text-slate-300">
+                                      <span className="shrink-0 rounded bg-slate-200 dark:bg-slate-800 px-1.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
                                         {song.musicalKey}
                                       </span>
                                     )}
@@ -1153,17 +1239,17 @@ export const OperatorConsole: React.FC = () => {
                                 </div>
 
                                 <div
-                                  className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100 shrink-0"
+                                  className="flex items-center gap-0.5 opacity-85 group-hover:opacity-100 shrink-0"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <button
                                     type="button"
                                     onClick={() => toggleInSchedule(song)}
-                                    title={inSchedule ? 'Hapus dari Jadwal' : 'Tambah ke Jadwal Ibadah'}
+                                    title={inSchedule ? 'Hapus dari Jadwal' : 'Masukkan ke Jadwal Ibadah'}
                                     className={`rounded-md p-1.5 transition cursor-pointer ${
                                       inSchedule
-                                        ? 'text-sky-400 bg-sky-500/15'
-                                        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                                        ? 'text-sky-600 dark:text-sky-400 bg-sky-100 dark:bg-sky-500/15'
+                                        : 'text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                                     }`}
                                   >
                                     {inSchedule ? (
@@ -1174,9 +1260,12 @@ export const OperatorConsole: React.FC = () => {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => setEditingSong(song)}
-                                    title="Edit lirik lagu"
-                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-amber-300 transition cursor-pointer"
+                                    onClick={() => {
+                                      setEditingReferenceUrl(undefined);
+                                      setEditingSong(song);
+                                    }}
+                                    title="Edit lirik"
+                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
                                   >
                                     <Edit3 className="h-3.5 w-3.5" />
                                   </button>
@@ -1185,7 +1274,7 @@ export const OperatorConsole: React.FC = () => {
                                       type="button"
                                       onClick={() => handleDeleteSong(song.id)}
                                       title="Hapus lagu"
-                                      className="rounded-md p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400 transition cursor-pointer"
+                                      className="rounded-md p-1.5 text-slate-400 hover:bg-rose-100 dark:hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -1200,13 +1289,13 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 )}
 
-                {/* MATCHING CATALOG HITS (1,180+ KJ / PKJ / NKB / 90s–Modern) */}
+                {/* MATCHING CATALOG HITS */}
                 {searchQuery.trim().length >= 2 && filteredCatalog.length > 0 && (
                   <div>
                     <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                        <Disc3 className="h-3 w-3" />
-                        Katalog 1.1K+ ({filteredCatalog.length})
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        <Library className="h-3 w-3" />
+                        Daftar Lagu ({filteredCatalog.length})
                       </span>
                     </div>
                     <div className="space-y-1">
@@ -1219,22 +1308,26 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             disabled={isLoading}
                             onClick={() => handleSelectCatalogEntry(entry)}
-                            className="w-full text-left rounded-xl border border-slate-800/70 bg-slate-900/40 hover:border-emerald-500/50 hover:bg-slate-900/80 p-2.5 transition cursor-pointer flex items-center justify-between gap-2"
+                            className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50 dark:bg-slate-900/40 hover:border-emerald-400 dark:hover:border-emerald-500/50 hover:bg-emerald-50/50 dark:hover:bg-slate-900/80 p-2.5 transition cursor-pointer flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <span className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-300">
-                                  {entry.hymnCode || entry.category}
+                                <span
+                                  className={`shrink-0 rounded border px-1.5 py-0.2 text-[9px] font-bold ${getCategoryBadgeStyle(
+                                    entry.group
+                                  )}`}
+                                >
+                                  {getCategoryTagText(entry)}
                                 </span>
-                                <p className="text-xs font-semibold text-slate-100 truncate">
+                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                                   {entry.title}
                                 </p>
                               </div>
-                              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                 {entry.artist}
                               </p>
                             </div>
-                            <span className="shrink-0 text-[10px] font-semibold text-emerald-300">
+                            <span className="shrink-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                               {isLoading ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : cachedLocal ? (
@@ -1250,68 +1343,60 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 )}
 
-                {/* ONLINE LYRICS SEARCH RESULTS (LRCLIB) */}
+                {/* ONLINE LYRICS SEARCH */}
                 {sourceFilter !== 'local' && (
                   <div>
                     <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                         <Globe className="h-3 w-3" />
-                        Pencarian Lirik Online (Global)
+                        Pencarian Lirik Online
                       </span>
                       {onlineLoading && (
-                        <Loader2 className="h-3 w-3 animate-spin text-sky-400" />
+                        <Loader2 className="h-3 w-3 animate-spin text-sky-500 dark:text-sky-400" />
                       )}
                     </div>
 
                     {searchQuery.trim().length < 2 ? (
-                      <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3.5 text-[11px] text-slate-400 leading-relaxed">
-                        Ketik judul lagu rohani apa saja (misal:{' '}
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-900/40 p-3.5 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Ketik judul lagu apa saja di kolom pencarian atas (contoh:{' '}
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('Bapa Engkau Sungguh Baik')}
+                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
+                        >
+                          Bapa Engkau Sungguh Baik
+                        </button>
+                        ,{' '}
                         <button
                           type="button"
                           onClick={() => setSearchQuery('Goodness of God')}
-                          className="text-sky-400 hover:underline cursor-pointer"
+                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
                         >
                           Goodness of God
                         </button>
                         ,{' '}
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('Sbab Kau Besar')}
-                          className="text-sky-400 hover:underline cursor-pointer"
+                          onClick={() => setSearchQuery('KJ 40')}
+                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
                         >
-                          Sbab Kau Besar
+                          KJ 40
                         </button>
-                        ,{' '}
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('Way Maker')}
-                          className="text-sky-400 hover:underline cursor-pointer"
-                        >
-                          Way Maker
-                        </button>
-                        ,{' '}
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('Bapa Yang Kekal')}
-                          className="text-sky-400 hover:underline cursor-pointer"
-                        >
-                          Bapa Yang Kekal
-                        </button>
-                        ) untuk mencari lirik otomatis dari internet!
+                        ).
                       </div>
                     ) : onlineLoading ? (
-                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-400">
-                        <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
-                        Mencari &ldquo;{searchQuery}&rdquo; secara online...
+                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500 dark:text-slate-400">
+                        <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                        Mencari &ldquo;{searchQuery}&rdquo;...
                       </div>
                     ) : onlineError ? (
-                      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+                      <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
                         {onlineError}
                       </div>
                     ) : onlineResults.length === 0 && hasSearchedOnline ? (
-                      <div className="rounded-xl border border-dashed border-slate-800 p-4 text-center space-y-2.5">
-                        <p className="text-xs text-slate-400">
-                          Lirik &ldquo;{searchQuery}&rdquo; belum ada di database online otomatis.
+                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2">
                           <a
@@ -1320,14 +1405,15 @@ export const OperatorConsole: React.FC = () => {
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 transition"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             Cari di Google
                           </a>
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setEditingReferenceUrl(undefined);
                               setEditingSong({
                                 id: '',
                                 title: searchQuery.trim(),
@@ -1337,12 +1423,12 @@ export const OperatorConsole: React.FC = () => {
                                 rawLyrics: '[Bait 1]\n\n[Reff]\n',
                                 source: 'custom',
                                 updatedAt: Date.now(),
-                              })
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition cursor-pointer"
+                              });
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/25 transition cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Paste Lirik
+                            Tempel Lirik
                           </button>
                         </div>
                       </div>
@@ -1356,21 +1442,21 @@ export const OperatorConsole: React.FC = () => {
                               onClick={() => handleSelectOnlineSong(res)}
                               className={`group rounded-xl border p-2.5 transition cursor-pointer ${
                                 isSelected
-                                  ? 'border-sky-500/60 bg-sky-500/10'
-                                  : 'border-slate-800/60 bg-slate-900/40 hover:border-sky-500/40 hover:bg-slate-900/80'
+                                  ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/10'
+                                  : 'border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 hover:bg-sky-50/50 dark:hover:bg-slate-900/80'
                               }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="shrink-0 rounded bg-sky-500/15 border border-sky-500/30 px-1 py-0.2 text-[9px] font-bold text-sky-300">
+                                    <span className="shrink-0 rounded bg-sky-100 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/30 px-1 py-0.2 text-[9px] font-bold text-sky-700 dark:text-sky-300">
                                       ONLINE
                                     </span>
-                                    <p className="text-xs font-semibold text-slate-100 truncate">
+                                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                                       {res.title}
                                     </p>
                                   </div>
-                                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                     {res.artist}
                                     {res.album ? ` • ${res.album}` : ''}
                                   </p>
@@ -1381,8 +1467,8 @@ export const OperatorConsole: React.FC = () => {
                                     e.stopPropagation();
                                     handleSaveOnlineToLibrary(convertOnlineToSong(res));
                                   }}
-                                  title="Simpan permanen ke Library lokal"
-                                  className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-amber-500/15 hover:text-amber-300 transition cursor-pointer"
+                                  title="Simpan permanen offline"
+                                  className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-amber-100 dark:hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
                                 >
                                   <BookmarkPlus className="h-3.5 w-3.5" />
                                 </button>
@@ -1397,9 +1483,9 @@ export const OperatorConsole: React.FC = () => {
               </div>
             </div>
           ) : leftTab === 'catalog' ? (
-            /* MASTER CATALOG TAB: 90s -> 2000s -> MODERN -> KIDUNG -> BARAT */
+            /* DAFTAR LAGU (KATALOG LENGKAP TANPA LABEL ERA) */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 space-y-2.5 border-b border-slate-800/70 bg-[#0b111e]">
+              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input
@@ -1409,44 +1495,49 @@ export const OperatorConsole: React.FC = () => {
                       setCatalogSearch(e.target.value);
                       setCatalogLimit(80);
                     }}
-                    placeholder="Filter 1.180+ lagu (misal: KJ 240, PKJ 15, NKB 100, Nikita...)"
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none transition"
+                    placeholder="Cari di daftar (misal: KJ 40, PKJ 15, Bapa...)"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
                   />
                   {catalogSearch && (
                     <button
                       type="button"
-                      onClick={() => setCatalogSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                      onClick={() => {
+                        setCatalogSearch('');
+                        setCatalogLimit(80);
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Era Filter Pills */}
+                {/* Clean Category Filter Pills */}
                 <div className="flex flex-wrap gap-1">
-                  {ERA_LABELS.map((era) => (
+                  {CATEGORY_LABELS.map((cat) => (
                     <button
-                      key={era.id}
+                      key={cat.id}
                       type="button"
                       onClick={() => {
-                        setEraFilter(era.id);
+                        setCategoryFilter(cat.id);
                         setCatalogLimit(80);
                       }}
-                      className={`rounded-md px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
-                        eraFilter === era.id
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        categoryFilter === cat.id
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
-                      {era.label}
+                      {cat.label}
                     </button>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
-                  <span>Klik judul mana saja → lirik otomatis dimuat &amp; disimpan offline</span>
-                  <span className="font-mono text-emerald-400">{filteredCatalog.length}</span>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>Klik judul lagu untuk membuka liriknya</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {filteredCatalog.length} lagu
+                  </span>
                 </div>
               </div>
 
@@ -1467,68 +1558,45 @@ export const OperatorConsole: React.FC = () => {
                       onClick={() => handleSelectCatalogEntry(entry)}
                       className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'border-emerald-500/60 bg-emerald-500/10'
-                          : 'border-slate-800/60 bg-slate-900/35 hover:border-slate-700 hover:bg-slate-900/80'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10'
+                          : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`shrink-0 rounded px-1.5 py-0.2 text-[9px] font-bold uppercase ${
-                              entry.era === '90s'
-                                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                                : entry.era === '2000s'
-                                ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                                : entry.era === 'modern'
-                                ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                                : entry.era === 'kj' || entry.era === 'pkj' || entry.era === 'nkb'
-                                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                : entry.era === 'natal'
-                                ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                                : entry.era === 'katolik'
-                                ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
-                                : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-                            }`}
+                            className={`shrink-0 rounded border px-1.5 py-0.2 text-[9px] font-bold uppercase ${getCategoryBadgeStyle(
+                              entry.group
+                            )}`}
                           >
-                            {entry.hymnCode ||
-                              (entry.era === '90s'
-                                ? '90-AN'
-                                : entry.era === '2000s'
-                                ? '2000-AN'
-                                : entry.era === 'modern'
-                                ? 'MODERN'
-                                : entry.era === 'natal'
-                                ? 'NATAL'
-                                : entry.era === 'katolik'
-                                ? 'KATOLIK'
-                                : 'BARAT')}
+                            {getCategoryTagText(entry)}
                           </span>
-                          <p className="text-xs font-semibold text-slate-100 truncate">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {entry.title}
                           </p>
                         </div>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {entry.artist}
                         </p>
                       </div>
 
                       <div className="shrink-0">
                         {isLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                          <Loader2 className="h-4 w-4 animate-spin text-emerald-600 dark:text-emerald-400" />
                         ) : cachedLocal ? (
                           <span
                             title="Sudah tersimpan offline"
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
                           >
                             <Check className="h-3 w-3" />
                             Siap
                           </span>
                         ) : (
                           <span
-                            title="Klik untuk memuat lirik otomatis"
-                            className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
+                            title="Klik untuk memuat lirik"
+                            className="inline-flex items-center gap-1 rounded-md bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300"
                           >
-                            <CloudDownload className="h-3 w-3 text-sky-400" />
+                            <CloudDownload className="h-3 w-3 text-sky-600 dark:text-sky-400" />
                             Muat
                           </span>
                         )}
@@ -1540,7 +1608,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCatalogLimit((prev) => prev + 100)}
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-slate-800 transition cursor-pointer mt-2"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer mt-2"
                   >
                     Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
                   </button>
@@ -1548,11 +1616,11 @@ export const OperatorConsole: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* SCHEDULE / JADWAL IBADAH TAB */
+            /* JADWAL IBADAH */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 border-b border-slate-800/70 flex items-center justify-between bg-[#0b111e]">
-                <span className="text-xs text-slate-400">
-                  Urutan lagu ibadah hari ini
+              <div className="p-3 border-b border-slate-200 dark:border-slate-800/70 flex items-center justify-between bg-white dark:bg-[#0b111e]">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Urutan lagu untuk ibadah
                 </span>
                 {scheduleSongs.length > 0 && (
                   <button
@@ -1561,7 +1629,7 @@ export const OperatorConsole: React.FC = () => {
                       setScheduleIds([]);
                       saveScheduleIds([]);
                     }}
-                    className="text-[11px] text-slate-500 hover:text-rose-400 transition cursor-pointer"
+                    className="text-[11px] font-medium text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                   >
                     Kosongkan
                   </button>
@@ -1570,11 +1638,13 @@ export const OperatorConsole: React.FC = () => {
 
               <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
                 {scheduleSongs.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500 space-y-2">
-                    <ListMusic className="h-7 w-7 mx-auto text-slate-700" />
-                    <p>Belum ada lagu di Jadwal Ibadah.</p>
-                    <p className="text-[11px] text-slate-600">
-                      Klik ikon jadwal pada lagu di tab Cari &amp; Library untuk menambahkan.
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-6 text-center text-xs text-slate-500 space-y-2">
+                    <ListMusic className="h-7 w-7 mx-auto text-slate-400 dark:text-slate-700" />
+                    <p className="font-medium text-slate-700 dark:text-slate-300">
+                      Jadwal ibadah masih kosong
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Klik tombol <strong>+ Jadwal</strong> pada lagu untuk menyusun urutan ibadah.
                     </p>
                   </div>
                 ) : (
@@ -1588,23 +1658,25 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => setSelectedSong(song)}
                         className={`flex items-center gap-2 rounded-xl border p-2.5 transition cursor-pointer ${
                           isSelected
-                            ? 'border-amber-500/60 bg-amber-500/10'
-                            : 'border-slate-800/70 bg-slate-900/40 hover:bg-slate-900/80'
+                            ? 'border-amber-400 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10'
+                            : 'border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-900/80'
                         }`}
                       >
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-300">
                           {idx + 1}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             {isLive && (
-                              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                             )}
-                            <p className="text-xs font-semibold text-white truncate">
+                            <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                               {song.title}
                             </p>
                           </div>
-                          <p className="text-[11px] text-slate-400 truncate">{song.artist}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {song.artist}
+                          </p>
                         </div>
 
                         <div
@@ -1615,7 +1687,7 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             onClick={() => moveScheduleItem(idx, -1)}
                             disabled={idx === 0}
-                            className="p-1 text-slate-400 hover:text-white disabled:opacity-25 cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white disabled:opacity-25 cursor-pointer"
                           >
                             <ChevronUp className="h-3.5 w-3.5" />
                           </button>
@@ -1623,14 +1695,14 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             onClick={() => moveScheduleItem(idx, 1)}
                             disabled={idx === scheduleSongs.length - 1}
-                            className="p-1 text-slate-400 hover:text-white disabled:opacity-25 cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white disabled:opacity-25 cursor-pointer"
                           >
                             <ChevronDown className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => toggleInSchedule(song)}
-                            className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                            className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -1644,104 +1716,112 @@ export const OperatorConsole: React.FC = () => {
           )}
         </section>
 
-        {/* ================= CENTER COLUMN: SLIDE DECK & INSTANT CONTROLS ================= */}
-        <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-[#080c15]">
+        {/* ================= KOLOM 2 (TENGAH): KLIK SLIDE UNTUK TAMPIL KE PROYEKTOR ================= */}
+        <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-slate-100/80 dark:bg-[#080c15]">
           {selectedSong ? (
             <>
-              {/* Active Song Toolbar */}
-              <div className="shrink-0 border-b border-slate-800/80 bg-[#0c1220] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-base font-bold text-white truncate">
-                      {selectedSong.title}
-                    </h1>
-                    {selectedSong.musicalKey && (
-                      <span className="rounded-md bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                        Key: {selectedSong.musicalKey}
-                      </span>
-                    )}
-                    {liveState.songId === selectedSong.id && liveState.mode === 'live' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                        <Radio className="h-2.5 w-2.5 animate-pulse" />
-                        SEDANG LIVE
-                      </span>
-                    )}
+              {/* Song Header Bar */}
+              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2.5">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
+                      2. Klik Slide untuk Menampilkan ke Proyektor
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                        {selectedSong.title}
+                      </h1>
+                      {selectedSong.musicalKey && (
+                        <span className="rounded-md bg-amber-100 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                          Nada: {selectedSong.musicalKey}
+                        </span>
+                      )}
+                      {liveState.songId === selectedSong.id && liveState.mode === 'live' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          <Radio className="h-2.5 w-2.5 animate-pulse" />
+                          SEDANG TAMPIL
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {selectedSong.artist} • {selectedSlides.length} Slide
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 truncate mt-0.5">
-                    {selectedSong.artist} • {selectedSlides.length} Slide
-                    {!isSelectedSavedLocally && ' • Sumber Online (Klik Edit/Simpan untuk menyimpan permanen)'}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  {altVersions.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={handleCycleAltVersion}
-                      title="Coba versi lirik lain yang lebih lengkap jika aransemen berbeda"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 transition cursor-pointer"
-                    >
-                      <Globe className="h-3.5 w-3.5" />
-                      Versi {altVersionIdx + 1}/{altVersions.length}
-                    </button>
-                  )}
-
-                  {!isSelectedSavedLocally && (
-                    <button
-                      type="button"
-                      onClick={() => handleSaveOnlineToLibrary(selectedSong)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition cursor-pointer"
-                    >
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      Simpan
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => toggleInSchedule(selectedSong)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                      isSelectedInSchedule
-                        ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                        : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    {isSelectedInSchedule ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        Di Jadwal
-                      </>
-                    ) : (
-                      <>
-                        <ListMusic className="h-3.5 w-3.5" />
-                        + Jadwal
-                      </>
+                  {/* Clear Action Buttons */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {altVersions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleCycleAltVersion}
+                        title="Coba versi lirik lain jika aransemen berbeda"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 dark:border-violet-500/40 bg-violet-50 dark:bg-violet-500/15 px-2.5 py-1.5 text-xs font-semibold text-violet-700 dark:text-violet-200 hover:bg-violet-100 dark:hover:bg-violet-500/25 transition cursor-pointer"
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                        Versi {altVersionIdx + 1}/{altVersions.length}
+                      </button>
                     )}
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setEditingSong(selectedSong)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-500/50 hover:text-amber-300 transition cursor-pointer"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    Edit Lirik
-                  </button>
+                    {!isSelectedSavedLocally && (
+                      <button
+                        type="button"
+                        onClick={() => handleSaveOnlineToLibrary(selectedSong)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 transition cursor-pointer"
+                      >
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        Simpan
+                      </button>
+                    )}
 
-                  <button
-                    type="button"
-                    onClick={() => projectSlide(selectedSong, 0)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/15 transition cursor-pointer"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Tampilkan Live
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleInSchedule(selectedSong)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        isSelectedInSchedule
+                          ? 'border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {isSelectedInSchedule ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          Di Jadwal
+                        </>
+                      ) : (
+                        <>
+                          <ListMusic className="h-3.5 w-3.5" />
+                          + Jadwal
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingReferenceUrl(undefined);
+                        setEditingSong(selectedSong);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit Lirik
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => projectSlide(selectedSong, 0)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 shadow-sm transition cursor-pointer"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Tampilkan
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {/* Slide Grid */}
+              {/* Slide Cards Grid */}
               <div className="flex-1 overflow-y-auto p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3.5">
                   {selectedSlides.map((slide, idx) => {
                     const isThisSlideLive =
                       liveState.songId === selectedSong.id &&
@@ -1753,16 +1833,15 @@ export const OperatorConsole: React.FC = () => {
                         key={slide.id}
                         type="button"
                         onClick={() => projectSlide(selectedSong, idx)}
-                        className={`group relative text-left rounded-xl border border-l-4 p-3.5 transition-all cursor-pointer flex flex-col justify-between min-h-[128px] ${getSectionAccentBorder(
+                        className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${getSectionAccentBorder(
                           slide.type
                         )} ${
                           isThisSlideLive
-                            ? 'border-amber-400/90 bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-900 shadow-lg shadow-amber-500/15 ring-1 ring-amber-400/60'
-                            : 'border-slate-800/90 bg-[#0d1321] hover:border-slate-600 hover:bg-[#11192b]'
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-slate-900 dark:to-slate-900 shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
                         }`}
                       >
-                        {/* Slide Top Row */}
-                        <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
                           <span
                             className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${getSectionBadgeClasses(
                               slide.type
@@ -1772,18 +1851,17 @@ export const OperatorConsole: React.FC = () => {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isThisSlideLive && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-slate-950 tracking-wider">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 dark:bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
                                 LIVE
                               </span>
                             )}
-                            <span className="text-[11px] font-mono text-slate-500">
+                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
                               #{idx + 1}
                             </span>
                           </div>
                         </div>
 
-                        {/* Slide Lyrics Lines */}
-                        <div className="text-[13px] font-medium leading-relaxed text-slate-100 whitespace-pre-line my-auto">
+                        <div className="text-[14px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 whitespace-pre-line my-auto">
                           {slide.lines.join('\n')}
                         </div>
                       </button>
@@ -1792,178 +1870,200 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* Operator Keyboard Hint Strip */}
-              <div className="shrink-0 border-t border-slate-800/80 bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 flex-wrap gap-2">
-                <span>
-                  Klik slide mana saja untuk langsung tampil di layar jemaat
-                </span>
+              {/* Bottom Shortcut Helper */}
+              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+                <span>Tips: Klik slide di atas atau gunakan tombol panah keyboard</span>
                 <div className="hidden sm:flex items-center gap-3">
-                  <span><kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">← →</kbd> Ganti Slide</span>
-                  <span><kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">C</kbd> Clear</span>
-                  <span><kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">B</kbd> Black</span>
-                  <span><kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">L</kbd> Sambutan</span>
+                  <span>
+                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                      ← →
+                    </kbd>{' '}
+                    Ganti Slide
+                  </span>
+                  <span>
+                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                      C
+                    </kbd>{' '}
+                    Hapus Teks
+                  </span>
+                  <span>
+                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                      B
+                    </kbd>{' '}
+                    Hitam
+                  </span>
+                  <span>
+                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                      L
+                    </kbd>{' '}
+                    Sambutan
+                  </span>
                 </div>
               </div>
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
-              <BookOpen className="h-10 w-10 mb-3 text-slate-700" />
-              <p className="text-sm font-semibold text-slate-300">Pilih atau Cari Lagu Rohani</p>
+              <BookOpen className="h-10 w-10 mb-3 text-slate-400 dark:text-slate-700" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                Pilih atau Cari Lagu di Sebelah Kiri
+              </p>
               <p className="text-xs mt-1 max-w-sm">
-                Pilih lagu dari library di sebelah kiri atau ketik judul lagu untuk mencari lirik
-                secara online.
+                Setelah lagu dipilih, daftar slide liriknya akan muncul di sini dan siap ditampilkan ke proyektor.
               </p>
             </div>
           )}
         </section>
 
-        {/* ================= RIGHT COLUMN: LIVE MONITOR, CONTROLS & BACKGROUNDS ================= */}
-        <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-[#0a0f1a]">
-          {/* LIVE OUTPUT MONITOR (16:9 WYSIWYG) */}
-          <div className="shrink-0 p-3.5 border-b border-slate-800/80 bg-[#0d1321] space-y-2.5">
-            <div className="flex items-center justify-between">
+        {/* ================= KOLOM 3 (KANAN): LAYAR PROYEKTOR, BACKGROUND & TEKS ================= */}
+        <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-white dark:bg-[#0a0f1a]">
+          {/* LIVE MONITOR PREVIEW */}
+          <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1321] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  3. Layar Proyektor
+                </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     liveState.mode === 'live'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                      ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
                       : liveState.mode === 'clear'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                      ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40'
                       : liveState.mode === 'logo'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      liveState.mode === 'live' ? 'bg-rose-400 animate-pulse' : 'bg-current'
+                      liveState.mode === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-current'
                     }`}
                   />
                   {liveState.mode === 'live'
-                    ? 'ON AIR • JEMAAT'
+                    ? 'Tampil Lirik'
                     : liveState.mode === 'clear'
-                    ? 'CLEAR TEKS'
+                    ? 'Hapus Teks'
                     : liveState.mode === 'logo'
-                    ? 'LAYAR SAMBUTAN'
-                    : 'LAYAR HITAM'}
+                    ? 'Sambutan'
+                    : 'Layar Hitam'}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 truncate max-w-[170px]">
-                {liveState.songTitle
-                  ? `${liveState.songTitle} (${liveState.slideIndex + 1}/${liveState.totalSlides})`
-                  : 'Standby'}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                {liveState.songTitle && liveState.mode === 'live'
+                  ? `Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+                  : ''}
               </span>
             </div>
 
             {/* 16:9 Live Preview Canvas */}
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-700/80 shadow-xl ring-1 ring-white/5">
+            <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/80 shadow-md">
               <SlideCanvas state={liveState} isPreview className="h-full w-full" />
             </div>
 
-            {/* Quick Prev / Next Live Navigation */}
+            {/* Prev / Next Slide */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => stepLiveSlide(-1)}
                 disabled={liveSlides.length === 0 && selectedSlides.length === 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
-                Slide Sebelumnya
+                Sebelumnya
               </button>
               <button
                 type="button"
                 onClick={() => stepLiveSlide(1)}
                 disabled={liveSlides.length === 0 && selectedSlides.length === 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
               >
-                Slide Berikutnya
+                Berikutnya
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            {/* EasyWorship 4 Instant Output Mode Controls */}
+            {/* 4 Easy-to-Understand Output Buttons */}
             <div className="grid grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={() => setProjectionMode('live')}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'live'
-                    ? 'border-emerald-500/70 bg-emerald-500/20 text-emerald-300'
-                    : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white hover:border-slate-700'
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" />
-                LIVE
+                Lirik
               </button>
               <button
                 type="button"
                 onClick={() => setProjectionMode('clear')}
-                title="Hapus teks saja, animasi background tetap berjalan (Shortcut: C)"
+                title="Hapus teks saja, background tetap jalan (C)"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'clear'
-                    ? 'border-sky-500/70 bg-sky-500/20 text-sky-300'
-                    : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white hover:border-slate-700'
+                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <EyeOff className="h-3.5 w-3.5" />
-                CLEAR
+                Hapus Teks
               </button>
               <button
                 type="button"
                 onClick={() => setProjectionMode('logo')}
-                title="Tampilkan layar Selamat Beribadah (Shortcut: L)"
+                title="Tampilkan layar sambutan (L)"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'logo'
-                    ? 'border-amber-500/70 bg-amber-500/20 text-amber-300'
-                    : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white hover:border-slate-700'
+                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Tv className="h-3.5 w-3.5" />
-                SAMBUTAN
+                Sambutan
               </button>
               <button
                 type="button"
                 onClick={() => setProjectionMode('black')}
-                title="Layar Hitam penuh (Shortcut: B)"
+                title="Layar hitam penuh (B)"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'black'
-                    ? 'border-rose-500/70 bg-rose-500/20 text-rose-300'
-                    : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white hover:border-slate-700'
+                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
-                BLACK
+                Hitam
               </button>
             </div>
           </div>
 
-          {/* BOTTOM STUDIO DOCK: MOTION BACKGROUNDS & TYPOGRAPHY */}
+          {/* BOTTOM DOCK: BACKGROUND & ATUR TEKS */}
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="grid grid-cols-2 p-2 gap-1.5 border-b border-slate-800/80 bg-[#0b111d]">
+            <div className="grid grid-cols-2 p-2 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0b111d]">
               <button
                 type="button"
                 onClick={() => setStudioTab('backgrounds')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
                   studioTab === 'backgrounds'
-                    ? 'bg-slate-800 text-white border border-slate-700/80'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
-                Background Animasi
+                <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                Background
               </button>
               <button
                 type="button"
                 onClick={() => setStudioTab('typography')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
                   studioTab === 'typography'
-                    ? 'bg-slate-800 text-white border border-slate-700/80'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Sliders className="h-3.5 w-3.5 text-sky-400" />
-                Teks &amp; Tampilan
+                <Sliders className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                Atur Teks
               </button>
             </div>
 
@@ -1979,15 +2079,15 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => setBackground(preset.id)}
                         className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                           active
-                            ? 'border-amber-400 ring-2 ring-amber-400/35'
-                            : 'border-slate-800 hover:border-slate-600'
+                            ? 'border-amber-500 ring-2 ring-amber-400/40'
+                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
                         }`}
                       >
                         <div
-                          className="h-16 w-full relative"
+                          className="h-14 w-full relative"
                           style={{ background: preset.previewGradient }}
                         >
-                          <span className="absolute top-1.5 left-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white/90 backdrop-blur-sm">
+                          <span className="absolute top-1.5 left-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white/95 backdrop-blur-sm">
                             {preset.mood}
                           </span>
                           {active && (
@@ -1996,27 +2096,29 @@ export const OperatorConsole: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="bg-slate-900/95 px-2.5 py-1.5">
-                          <p className="text-[11px] font-semibold text-slate-100 truncate">
+                        <div className="bg-white dark:bg-slate-900/95 px-2.5 py-1.5">
+                          <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {preset.name}
                           </p>
-                          <p className="text-[10px] text-slate-400 truncate">{preset.subtitle}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {preset.subtitle}
+                          </p>
                         </div>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Custom Image / Video Background */}
-                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2.5">
+                {/* Custom Background */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-200">
-                      Background Custom (Gambar / Video)
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                      Pakai Gambar / Video Sendiri
                     </span>
                     <button
                       type="button"
                       onClick={() => bgUploadInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-md bg-slate-800 border border-slate-700 px-2 py-1 text-[10px] font-semibold text-amber-300 hover:bg-slate-700 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
                     >
                       <Upload className="h-3 w-3" />
                       Upload File
@@ -2028,7 +2130,7 @@ export const OperatorConsole: React.FC = () => {
                       <select
                         value={customBgTypeInput}
                         onChange={(e) => setCustomBgTypeInput(e.target.value as 'image' | 'video')}
-                        className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                       >
                         <option value="image">Gambar</option>
                         <option value="video">Video MP4</option>
@@ -2038,12 +2140,12 @@ export const OperatorConsole: React.FC = () => {
                         value={customBgUrlInput}
                         onChange={(e) => setCustomBgUrlInput(e.target.value)}
                         placeholder="https://... (URL gambar/video)"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="w-full rounded-lg bg-slate-800 hover:bg-slate-700 py-1.5 text-[11px] font-semibold text-slate-200 transition cursor-pointer"
+                      className="w-full rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
                     >
                       Terapkan URL Background
                     </button>
@@ -2051,11 +2153,10 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
             ) : (
-              /* TYPOGRAPHY & DISPLAY SETTINGS TAB */
+              /* ATUR TEKS & TAMPILAN */
               <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-                {/* Font Family */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                     Jenis Huruf (Font)
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2063,7 +2164,7 @@ export const OperatorConsole: React.FC = () => {
                       [
                         { id: 'sans', label: 'Modern Sans' },
                         { id: 'serif', label: 'Classic Serif' },
-                        { id: 'display', label: 'Bold Worship' },
+                        { id: 'display', label: 'Bold Tebal' },
                         { id: 'clean', label: 'Clean Inter' },
                       ] as { id: FontFamilyOption; label: string }[]
                     ).map((f) => (
@@ -2071,10 +2172,10 @@ export const OperatorConsole: React.FC = () => {
                         key={f.id}
                         type="button"
                         onClick={() => updateTypography({ fontFamily: f.id })}
-                        className={`rounded-lg border py-1.5 px-2 text-xs font-medium transition cursor-pointer ${
+                        className={`rounded-lg border py-1.5 px-2 text-xs font-semibold transition cursor-pointer ${
                           liveState.typography.fontFamily === f.id
-                            ? 'border-amber-500/70 bg-amber-500/15 text-amber-300'
-                            : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                         }`}
                       >
                         {f.label}
@@ -2083,11 +2184,12 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Font Size Slider */}
                 <div>
                   <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-400">Ukuran Lirik</span>
-                    <span className="font-mono text-amber-300">
+                    <span className="font-semibold text-slate-600 dark:text-slate-400">
+                      Ukuran Huruf Lirik
+                    </span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
                       {Math.round(liveState.typography.fontSize * 12)}px
                     </span>
                   </div>
@@ -2098,15 +2200,16 @@ export const OperatorConsole: React.FC = () => {
                     step={0.2}
                     value={liveState.typography.fontSize}
                     onChange={(e) => updateTypography({ fontSize: parseFloat(e.target.value) })}
-                    className="w-full accent-amber-400 cursor-pointer"
+                    className="w-full accent-amber-500 cursor-pointer"
                   />
                 </div>
 
-                {/* Background Darkness / Contrast Scrim */}
                 <div>
                   <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-400">Gelapkan Background (Kontras)</span>
-                    <span className="font-mono text-amber-300">
+                    <span className="font-semibold text-slate-600 dark:text-slate-400">
+                      Gelapkan Background (Biar Lirik Jelas)
+                    </span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
                       {Math.round(liveState.typography.overlayOpacity * 100)}%
                     </span>
                   </div>
@@ -2119,15 +2222,14 @@ export const OperatorConsole: React.FC = () => {
                     onChange={(e) =>
                       updateTypography({ overlayOpacity: parseFloat(e.target.value) })
                     }
-                    className="w-full accent-amber-400 cursor-pointer"
+                    className="w-full accent-amber-500 cursor-pointer"
                   />
                 </div>
 
-                {/* Alignment & Case */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                      Perataan Teks
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Posisi Teks
                     </label>
                     <div className="grid grid-cols-2 gap-1">
                       <button
@@ -2135,8 +2237,8 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => updateTypography({ textAlign: 'center' })}
                         className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
                           liveState.typography.textAlign === 'center'
-                            ? 'border-amber-500/70 bg-amber-500/15 text-amber-300'
-                            : 'border-slate-800 bg-slate-900 text-slate-400'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <AlignCenter className="h-4 w-4" />
@@ -2146,8 +2248,8 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => updateTypography({ textAlign: 'left' })}
                         className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
                           liveState.typography.textAlign === 'left'
-                            ? 'border-amber-500/70 bg-amber-500/15 text-amber-300'
-                            : 'border-slate-800 bg-slate-900 text-slate-400'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <AlignLeft className="h-4 w-4" />
@@ -2156,15 +2258,15 @@ export const OperatorConsole: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                      Transisi Slide
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Animasi Pindah Slide
                     </label>
                     <select
                       value={liveState.typography.transition}
                       onChange={(e) =>
                         updateTypography({ transition: e.target.value as TransitionOption })
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                     >
                       <option value="fade">Fade Halus</option>
                       <option value="slide">Slide Naik</option>
@@ -2174,10 +2276,9 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Shadow Style */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                    Efek Bayangan / Garis Tepi Lirik
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Bayangan / Garis Tepi Teks
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
@@ -2191,10 +2292,10 @@ export const OperatorConsole: React.FC = () => {
                         key={s.id}
                         type="button"
                         onClick={() => updateTypography({ textShadow: s.id })}
-                        className={`rounded-lg border py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                        className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                           liveState.typography.textShadow === s.id
-                            ? 'border-amber-500/70 bg-amber-500/15 text-amber-300'
-                            : 'border-slate-800 bg-slate-900 text-slate-400'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {s.label}
@@ -2203,46 +2304,48 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Toggles */}
                 <div className="space-y-2 pt-1">
-                  <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-300">HURUF BESAR SEMUA (ALL CAPS)</span>
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                      HURUF BESAR SEMUA (ALL CAPS)
+                    </span>
                     <input
                       type="checkbox"
                       checked={liveState.typography.uppercase}
                       onChange={(e) => updateTypography({ uppercase: e.target.checked })}
-                      className="accent-amber-400 h-4 w-4 cursor-pointer"
+                      className="accent-amber-500 h-4 w-4 cursor-pointer"
                     />
                   </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-300">Tampilkan Judul Lagu di Pojok</span>
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                      Tampilkan Judul Lagu di Pojok Bawah
+                    </span>
                     <input
                       type="checkbox"
                       checked={liveState.typography.showSongMeta}
                       onChange={(e) => updateTypography({ showSongMeta: e.target.checked })}
-                      className="accent-amber-400 h-4 w-4 cursor-pointer"
+                      className="accent-amber-500 h-4 w-4 cursor-pointer"
                     />
                   </label>
                 </div>
 
-                {/* Welcome / Logo Screen Text */}
-                <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 space-y-2">
-                  <span className="block text-[11px] font-semibold text-amber-300">
-                    Teks Layar Sambutan (Mode Logo)
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-3 space-y-2">
+                  <span className="block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    Teks Layar Sambutan (Mode Sambutan)
                   </span>
                   <input
                     type="text"
                     value={liveState.typography.churchName}
                     onChange={(e) => updateTypography({ churchName: e.target.value })}
                     placeholder="Selamat Beribadah"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   />
                   <input
                     type="text"
                     value={liveState.typography.welcomeMessage}
                     onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
                     placeholder="Tuhan Yesus Memberkati"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -2251,7 +2354,7 @@ export const OperatorConsole: React.FC = () => {
         </section>
       </div>
 
-      {/* SINGLE-SCREEN CLEAN FULLSCREEN OVERLAY */}
+      {/* SINGLE-SCREEN FULLSCREEN OVERLAY */}
       {singleScreenFullscreen && (
         <div className="fixed inset-0 z-50 bg-black">
           <SlideCanvas state={liveState} className="h-full w-full" />
@@ -2290,7 +2393,7 @@ export const OperatorConsole: React.FC = () => {
 
       {/* TOAST NOTIFICATION */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-500/40 bg-[#101827]/95 px-4 py-2.5 text-xs font-medium text-amber-100 shadow-2xl backdrop-blur-md animate-fade-in">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-400 dark:border-amber-500/40 bg-white dark:bg-[#101827]/95 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-amber-100 shadow-2xl backdrop-blur-md animate-fade-in">
           {toast}
         </div>
       )}

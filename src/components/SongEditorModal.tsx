@@ -46,7 +46,9 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
 
   const handleSafeClose = () => {
     if (hasUnsavedChanges) {
-      if (!window.confirm('Ada perubahan lirik yang belum disimpan. Yakin ingin menutup tanpa menyimpan?')) {
+      if (
+        !window.confirm('Ada perubahan lirik yang belum disimpan. Yakin ingin menutup tanpa menyimpan?')
+      ) {
         return;
       }
     }
@@ -89,7 +91,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
     const saved: Song = {
       id: song?.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: title.trim(),
-      artist: artist.trim() || 'Worship Team',
+      artist: artist.trim() || 'Tim Pujian',
       language,
       musicalKey: musicalKey.trim() || undefined,
       category: category.trim() || 'Pujian & Penyembahan',
@@ -102,27 +104,27 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="flex flex-col w-full max-w-5xl max-h-[90vh] rounded-2xl border border-slate-700/80 bg-[#0c111c] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+      <div className="flex flex-col w-full max-w-5xl max-h-[90vh] rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0c111c] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4 bg-[#0f1624]">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-slate-50 dark:bg-[#0f1624]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-400">
               <Sparkles className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">
-                {song ? 'Edit Lirik & Informasi Lagu' : 'Tambah Lagu Rohani Baru'}
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {song ? 'Edit Lirik Lagu' : 'Tambah Lagu Baru'}
               </h2>
-              <p className="text-xs text-slate-400">
-                Perubahan otomatis tersimpan & langsung ter-update ke proyektor jika sedang Live
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Otomatis tersimpan di perangkat &amp; langsung memperbarui layar proyektor jika sedang tampil
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleSafeClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -131,16 +133,16 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
         {/* Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-hidden flex flex-col lg:flex-row">
           {/* Left: Form & Raw Lyrics */}
-          <div className="flex-1 flex flex-col gap-3.5 p-5 overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-800">
+          <div className="flex-1 flex flex-col gap-3.5 p-5 overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
             {error && (
-              <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-300">
+              <div className="rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300">
                 {error}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Judul Lagu *
                 </label>
                 <input
@@ -151,32 +153,32 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                     setError('');
                   }}
                   placeholder="Contoh: Sbab Kau Besar"
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Penyanyi / Pengarang
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                  Penyanyi / Buku Kidung
                 </label>
                 <input
                   type="text"
                   value={artist}
                   onChange={(e) => setArtist(e.target.value)}
                   placeholder="Contoh: JPCC Worship / Kidung Jemaat"
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Bahasa
                 </label>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as 'ID' | 'EN' | 'MIX')}
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                 >
                   <option value="ID">Indonesia</option>
                   <option value="EN">English</option>
@@ -184,7 +186,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Nada Dasar
                 </label>
                 <input
@@ -192,33 +194,35 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                   value={musicalKey}
                   onChange={(e) => setMusicalKey(e.target.value)}
                   placeholder="C, D, G..."
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Kategori
                 </label>
                 <input
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Penyembahan"
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  placeholder="Pujian & Penyembahan"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Quick Section Tag Buttons */}
+            {/* Quick Section Tag Buttons & External Source */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-slate-400 mr-1">Sisipkan Bagian:</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 mr-1">
+                  Sisipkan Bagian:
+                </span>
                 {SECTION_SNIPPETS.map((snip) => (
                   <button
                     key={snip.label}
                     type="button"
                     onClick={() => insertSectionTag(snip.tag)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-[11px] font-medium text-slate-200 hover:border-amber-500/60 hover:text-amber-300 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
                   >
                     <Plus className="h-3 w-3" />
                     {snip.label}
@@ -229,7 +233,8 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   {(() => {
                     const hm = title.trim().match(/^(KJ|PKJ|NKB)\s*(\d+[a-z]?)/i);
-                    const href = referenceUrl || (hm ? `https://www.kidung.co/${hm[1].toUpperCase()}` : null);
+                    const href =
+                      referenceUrl || (hm ? `https://www.kidung.co/${hm[1].toUpperCase()}` : null);
                     if (!href) return null;
                     const label = hm ? `Buka ${hm[1].toUpperCase()} ${hm[2]}` : 'Buka Sumber';
                     return (
@@ -237,7 +242,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 transition"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-400 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
                       >
                         <ExternalLink className="h-3 w-3" />
                         {label}
@@ -250,7 +255,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20 transition"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-400 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition"
                   >
                     <ExternalLink className="h-3 w-3" />
                     Cari di Google
@@ -260,7 +265,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
             </div>
 
             <div className="flex-1 flex flex-col min-h-[240px]">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                 Lirik Lagu (Pisahkan antar slide dengan 1 baris kosong)
               </label>
               <textarea
@@ -271,7 +276,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                   setError('');
                 }}
                 rows={12}
-                className="flex-1 w-full rounded-xl border border-slate-700/80 bg-slate-950/90 p-3.5 text-sm leading-relaxed text-slate-100 font-mono placeholder-slate-600 focus:border-amber-500 focus:outline-none resize-none"
+                className="flex-1 w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 p-3.5 text-sm leading-relaxed text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 dark:placeholder-slate-600 focus:border-amber-500 focus:outline-none resize-none"
                 placeholder="[Bait 1]&#10;Baris 1&#10;Baris 2&#10;&#10;[Reff]&#10;Baris 1&#10;Baris 2"
               />
             </div>
@@ -281,13 +286,13 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
               <button
                 type="button"
                 onClick={handleSafeClose}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 shadow-md shadow-amber-500/20 transition cursor-pointer"
               >
                 <Save className="h-4 w-4" />
                 Simpan Lagu ({previewSlides.length} Slide)
@@ -296,27 +301,27 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
           </div>
 
           {/* Right: Live Auto-Parsed Slide Preview */}
-          <div className="w-full lg:w-[340px] bg-[#080c14] p-4 overflow-y-auto flex flex-col gap-3">
+          <div className="w-full lg:w-[340px] bg-slate-50 dark:bg-[#080c14] p-4 overflow-y-auto flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-                <Layers className="h-3.5 w-3.5 text-amber-400" />
-                Preview Pembagian Slide
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <Layers className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                Hasil Pembagian Slide
               </span>
-              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+              <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {previewSlides.length} Slide
               </span>
             </div>
 
             {previewSlides.length === 0 ? (
               <div className="flex-1 flex items-center justify-center text-center text-xs text-slate-500 p-6">
-                Ketik atau tempel lirik di sebelah kiri untuk melihat pembagian slide otomatis.
+                Ketik atau tempel lirik di sebelah kiri untuk melihat hasil slide otomatis.
               </div>
             ) : (
               <div className="space-y-2.5">
                 {previewSlides.map((slide, i) => (
                   <div
                     key={slide.id}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3 shadow-xs"
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span
@@ -326,9 +331,11 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                       >
                         {slide.label}
                       </span>
-                      <span className="text-[10px] text-slate-500">#{i + 1}</span>
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                        Slide {i + 1}
+                      </span>
                     </div>
-                    <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                    <div className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                       {slide.lines.join('\n')}
                     </div>
                   </div>

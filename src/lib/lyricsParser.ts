@@ -155,34 +155,34 @@ export function parseLyricsToSlides(rawLyrics: string, maxLinesPerSlide = 4): Sl
 export function getSectionBadgeClasses(type: SectionType): string {
   switch (type) {
     case 'chorus':
-      return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      return 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40';
     case 'verse':
-      return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+      return 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/40';
     case 'pre-chorus':
-      return 'bg-violet-500/20 text-violet-300 border-violet-500/40';
+      return 'bg-violet-100 text-violet-800 border-violet-300 dark:bg-violet-500/20 dark:text-violet-300 dark:border-violet-500/40';
     case 'bridge':
-      return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      return 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40';
     case 'intro':
     case 'outro':
-      return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      return 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40';
     default:
-      return 'bg-slate-500/20 text-slate-300 border-slate-500/40';
+      return 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/40';
   }
 }
 
 export function getSectionAccentBorder(type: SectionType): string {
   switch (type) {
     case 'chorus':
-      return 'border-l-amber-400';
+      return 'border-l-amber-500 dark:border-l-amber-400';
     case 'verse':
-      return 'border-l-sky-400';
+      return 'border-l-sky-500 dark:border-l-sky-400';
     case 'pre-chorus':
-      return 'border-l-violet-400';
+      return 'border-l-violet-500 dark:border-l-violet-400';
     case 'bridge':
-      return 'border-l-rose-400';
+      return 'border-l-rose-500 dark:border-l-rose-400';
     case 'intro':
     case 'outro':
-      return 'border-l-emerald-400';
+      return 'border-l-emerald-500 dark:border-l-emerald-400';
     default:
       return 'border-l-slate-400';
   }
