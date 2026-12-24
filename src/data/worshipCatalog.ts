@@ -1,3 +1,5 @@
+import { KJ_FULL_INDEX, NKB_FULL_INDEX, PKJ_FULL_INDEX } from '@/data/hymnIndex';
+
 export type WorshipEra =
   | '90s'
   | '2000s'
@@ -18,6 +20,7 @@ export interface CatalogSongEntry {
   hymnCode?: string;
   hymnBook?: 'KJ' | 'PKJ' | 'NKB';
   hymnNumber?: number;
+  referenceUrl?: string;
   searchQuery: string;
   builtinSongId?: string;
 }
@@ -27,160 +30,68 @@ export const ERA_LABELS: { id: 'all' | WorshipEra; label: string }[] = [
   { id: '90s', label: '90-an' },
   { id: '2000s', label: '2000–10an' },
   { id: 'modern', label: 'Modern' },
-  { id: 'kj', label: 'KJ' },
-  { id: 'pkj', label: 'PKJ' },
-  { id: 'nkb', label: 'NKB' },
+  { id: 'kj', label: 'KJ (478)' },
+  { id: 'pkj', label: 'PKJ (308)' },
+  { id: 'nkb', label: 'NKB (230)' },
   { id: 'natal', label: 'Natal' },
   { id: 'katolik', label: 'Katolik' },
   { id: 'western', label: 'Barat' },
 ];
 
-const KJ_1_TO_50: [number, string, string?][] = [
-  [1, 'Haleluya, Pujilah'],
-  [2, 'Suci, Suci, Suci', 'builtin-suci-suci-suci'],
-  [3, 'Kami Puji dengan Riang'],
-  [4, 'Hai Mari Sembah'],
-  [5, 'Tuhan Allah, NamaMu'],
-  [6, 'Hai Masyhurkanlah'],
-  [7, 'Ya Tuhan, Kami Puji NamaMu Besar'],
-  [8, 'BagiMu Tuhan, Nyanyianku'],
-  [9, 'Puji, Hai Jiwaku, Puji Tuhan'],
-  [10, 'Pujilah Tuhan, Sang Raja'],
-  [11, 'Anak-Anak, Mari Nyanyi'],
-  [12, 'Anak-Anak, Pujilah'],
-  [13, 'Allah Bapa, Tuhan'],
-  [14, 'Muliakan Tuhan Allah'],
-  [15, 'Berhimpun Semua'],
-  [16, 'Ya Khalik Semesta'],
-  [17, 'Tuhan Allah Hadir'],
-  [18, 'Allah Hadir bagi Kita'],
-  [19, 'Tuhanku Yesus'],
-  [20, 'O Hari Istirahat'],
-  [21, 'Hari Minggu, Hari yang Mulia'],
-  [22, 'Mari Bersukaria Datang kepadaNya'],
-  [23, 'Ya Allah Bapa'],
-  [24, 'Dari Lembah Sengsaraku'],
-  [25, "Ya Allahku, di Cah'yaMu"],
-  [26, 'Mampirlah, Dengar Doaku'],
-  [27, 'Meski Tak Layak Diriku'],
-  [28, 'Ya Yesus, Tolonglah'],
-  [29, 'Di Muka Tuhan Yesus'],
-  [30, 'Angin Ribut Menyerang'],
-  [31, 'Mungkinkah Aku pun Serta'],
-  [32, 'Kulihat SalibMu'],
-  [33, 'SuaraMu Kudengar'],
-  [34, 'Di Salib Yesus di Kalvari'],
-  [35, 'Tercurah Darah Tuhanku'],
-  [36, 'Dihapuskan Dosaku'],
-  [37, 'Batu Karang yang Teguh'],
-  [38, "T'lah Kutemukan Dasar Kuat"],
-  [39, "'Ku Diberi Belas Kasihan"],
-  [40, 'Ajaib Benar Anugerah', 'builtin-ajaib-benar-anugerah'],
-  [41, 'Terbukalah Sorga'],
-  [42, 'Tuhan, Kasihani'],
-  [43, 'Tuhan, Kasihani Kami'],
-  [44, 'Tuhan, Kasihanilah'],
-  [45, 'Muliakan Allah yang Esa'],
-  [46, 'Besarkan Nama Tuhan'],
-  [47, 'Pujilah'],
-  [48, 'Kemuliaan bagi Bapa'],
-  [49, 'Firman Allah Jayalah'],
-  [50, 'SabdaMu Abadi'],
-  [64, 'Bila Kulihat Bintang Gemerlapan', 'builtin-bila-kulihat-bintang'],
-  [92, 'Malam Kudus', 'builtin-malam-kudus'],
-  [99, 'Gita Sorga Bergema'],
-  [109, 'Hai Mari Berhimpun'],
-  [119, 'Hai Dunia, Gembiralah', 'builtin-hai-dunia-gembiralah'],
-  [178, 'Karna KasihNya Padaku'],
-  [242, 'Muliakan Allah Bapa'],
-  [368, 'Pada Kaki SalibMu', 'builtin-pada-kaki-salibmu'],
-  [392, 'Kuberbahagia'],
-  [408, 'Di Jalanku Ku Diiring'],
-  [413, 'Tuhan, Pimpin AnakMu'],
-  [424, 'Yesus Menginginkan Daku'],
-  [438, 'Apapun Juga Menimpamu', 'builtin-kendati-hidupku-tentram'],
-  [453, 'Yesus Kawan Yang Sejati', 'builtin-yesus-kawan-yang-sejati'],
-];
+const BUILTIN_KJ_MAP: Record<string, string> = {
+  '2': 'builtin-suci-suci-suci',
+  '40': 'builtin-ajaib-benar-anugerah',
+  '64': 'builtin-bila-kulihat-bintang',
+  '92': 'builtin-malam-kudus',
+  '119': 'builtin-hai-dunia-gembiralah',
+  '368': 'builtin-pada-kaki-salibmu',
+  '438': 'builtin-kendati-hidupku-tentram',
+  '453': 'builtin-yesus-kawan-yang-sejati',
+};
 
-const PKJ_1_TO_15: [number, string][] = [
-  [1, 'Abadi Tak Nampak'],
-  [2, 'Mulia, Mulia Nama-Nya'],
-  [3, 'Ajaib Nama-Nya'],
-  [4, 'Angkatlah Hatimu pada Tuhan'],
-  [5, 'Bersoraklah dan Pujilah Tuhan'],
-  [6, 'Bersoraklah, Hai Alam Semesta'],
-  [7, 'Bersyukurlah pada Tuhan'],
-  [8, 'Bukalah Gapura Indah'],
-  [9, 'Dengan Malaikat, Angkatlah'],
-  [10, 'Dengan Semarak Majulah'],
-  [11, 'Inilah Hari Minggu'],
-  [12, 'Kami Muliakan Nama-Mu'],
-  [13, 'Kita Masuk Rumah-Nya'],
-  [14, 'Kunyanyikan Kasih Setia Tuhan'],
-  [15, 'Kusiapkan Hatiku, Tuhan'],
-];
+const BUILTIN_NKB_MAP: Record<string, string> = {
+  '138': 'builtin-besar-setiamu',
+};
 
-const NKB_1_TO_21: [number, string, string?][] = [
-  [1, 'Hai Kristen, Nyanyilah'],
-  [2, 'Hai Mari Sembah'],
-  [3, 'Terpujilah Allah'],
-  [4, 'Nyanyikanlah Dengan Syukur'],
-  [5, 'Seluruh Dunia, Hai, Nyanyikanlah'],
-  [6, 'Patut Segenap yang Ada'],
-  [7, 'Nyanyikanlah Nyanyian Baru'],
-  [8, 'Abadi, Tak Nampak'],
-  [9, 'Engkau Sabar Menanti'],
-  [10, 'Dari Kukungan Malam Gelap'],
-  [11, "Ya Yesus, Tebuslah Seg'nap Dosaku"],
-  [12, "O Tuhanku, 'Kau Datang ke Dunia"],
-  [13, 'O Allahku, Jenguklah Diriku'],
-  [14, 'Jadilah Tuhan, Kehendak-Mu'],
-  [15, 'Hidup yang Penuh Berbeban'],
-  [16, "'Ku Amat Haus di Gurun Dosa"],
-  [17, 'Agunglah Kasih Allahku'],
-  [18, 'Pintu Gerbang Terbukalah'],
-  [19, 'Dalam Lautan yang Kelam'],
-  [20, 'Batu Karang yang Teguh'],
-  [21, "'Ku Diberikan Kidung Baru"],
-  [138, 'Besar SetiaMu', 'builtin-besar-setiamu'],
-];
-
-const KJ_ENTRIES: CatalogSongEntry[] = KJ_1_TO_50.map(([num, title, builtinSongId]) => ({
-  id: `cat-kj-${num}`,
-  title: `KJ ${num} — ${title}`,
-  artist: `Kidung Jemaat ${num}`,
+const KJ_ENTRIES: CatalogSongEntry[] = KJ_FULL_INDEX.map(([numStr, title, slug]) => ({
+  id: `cat-kj-${numStr}`,
+  title: `KJ ${numStr} — ${title}`,
+  artist: `Kidung Jemaat ${numStr}`,
   era: 'kj',
   category: 'Kidung Jemaat',
-  hymnCode: `KJ ${num}`,
+  hymnCode: `KJ ${numStr}`,
   hymnBook: 'KJ',
-  hymnNumber: num,
+  hymnNumber: parseInt(numStr, 10),
+  referenceUrl: slug ? `https://www.kidung.co${slug}` : undefined,
   searchQuery: title.replace(/['’]/g, ''),
-  ...(builtinSongId ? { builtinSongId } : {}),
+  ...(BUILTIN_KJ_MAP[numStr] ? { builtinSongId: BUILTIN_KJ_MAP[numStr] } : {}),
 }));
 
-const PKJ_ENTRIES: CatalogSongEntry[] = PKJ_1_TO_15.map(([num, title]) => ({
-  id: `cat-pkj-${num}`,
-  title: `PKJ ${num} — ${title}`,
-  artist: `Pelengkap Kidung Jemaat ${num}`,
+const PKJ_ENTRIES: CatalogSongEntry[] = PKJ_FULL_INDEX.map(([numStr, title, slug]) => ({
+  id: `cat-pkj-${numStr}`,
+  title: `PKJ ${numStr} — ${title}`,
+  artist: `Pelengkap Kidung Jemaat ${numStr}`,
   era: 'pkj',
   category: 'Pelengkap Kidung Jemaat',
-  hymnCode: `PKJ ${num}`,
+  hymnCode: `PKJ ${numStr}`,
   hymnBook: 'PKJ',
-  hymnNumber: num,
+  hymnNumber: parseInt(numStr, 10),
+  referenceUrl: slug ? `https://www.kidung.co${slug}` : undefined,
   searchQuery: title.replace(/['’]/g, ''),
 }));
 
-const NKB_ENTRIES: CatalogSongEntry[] = NKB_1_TO_21.map(([num, title, builtinSongId]) => ({
-  id: `cat-nkb-${num}`,
-  title: `NKB ${num} — ${title}`,
-  artist: `Nyanyikanlah Kidung Baru ${num}`,
+const NKB_ENTRIES: CatalogSongEntry[] = NKB_FULL_INDEX.map(([numStr, title, slug]) => ({
+  id: `cat-nkb-${numStr}`,
+  title: `NKB ${numStr} — ${title}`,
+  artist: `Nyanyikanlah Kidung Baru ${numStr}`,
   era: 'nkb',
   category: 'Nyanyikanlah Kidung Baru',
-  hymnCode: `NKB ${num}`,
+  hymnCode: `NKB ${numStr}`,
   hymnBook: 'NKB',
-  hymnNumber: num,
+  hymnNumber: parseInt(numStr, 10),
+  referenceUrl: slug ? `https://www.kidung.co${slug}` : undefined,
   searchQuery: title.replace(/['’]/g, ''),
-  ...(builtinSongId ? { builtinSongId } : {}),
+  ...(BUILTIN_NKB_MAP[numStr] ? { builtinSongId: BUILTIN_NKB_MAP[numStr] } : {}),
 }));
 
 export const WORSHIP_CATALOG: CatalogSongEntry[] = [

@@ -7,6 +7,7 @@ import { getSectionBadgeClasses, parseLyricsToSlides } from '@/lib/lyricsParser'
 
 interface SongEditorModalProps {
   song: Song | null; // null = create new song
+  referenceUrl?: string;
   onSave: (song: Song) => void;
   onClose: () => void;
 }
@@ -19,7 +20,12 @@ const SECTION_SNIPPETS = [
   { label: 'Outro', tag: '[Outro]\n' },
 ];
 
-export const SongEditorModal: React.FC<SongEditorModalProps> = ({ song, onSave, onClose }) => {
+export const SongEditorModal: React.FC<SongEditorModalProps> = ({
+  song,
+  referenceUrl,
+  onSave,
+  onClose,
+}) => {
   const initialTitle = song?.title || '';
   const initialArtist = song?.artist || '';
   const initialLyrics =
@@ -222,19 +228,19 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({ song, onSave, 
               {title.trim() && (
                 <div className="flex items-center gap-1.5">
                   {(() => {
-                    const hm = title.trim().match(/^(KJ|PKJ|NKB)\s*(\d+)/i);
-                    if (!hm) return null;
-                    const book = hm[1].toUpperCase();
-                    const num = hm[2];
+                    const hm = title.trim().match(/^(KJ|PKJ|NKB)\s*(\d+[a-z]?)/i);
+                    const href = referenceUrl || (hm ? `https://www.kidung.co/${hm[1].toUpperCase()}` : null);
+                    if (!href) return null;
+                    const label = hm ? `Buka ${hm[1].toUpperCase()} ${hm[2]}` : 'Buka Sumber';
                     return (
                       <a
-                        href={`https://www.kidung.co/${book}/${num}`}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 transition"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        Buka {book} {num}
+                        {label}
                       </a>
                     );
                   })()}

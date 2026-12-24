@@ -101,7 +101,9 @@ export const OperatorConsole: React.FC = () => {
   const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'online'>('all');
   const [eraFilter, setEraFilter] = useState<'all' | WorshipEra>('all');
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogLimit, setCatalogLimit] = useState(80);
   const [loadingCatalogId, setLoadingCatalogId] = useState<string | null>(null);
+  const [editingReferenceUrl, setEditingReferenceUrl] = useState<string | undefined>(undefined);
   const [onlineResults, setOnlineResults] = useState<OnlineSongResult[]>([]);
   const [onlineLoading, setOnlineLoading] = useState(false);
   const [onlineError, setOnlineError] = useState('');
@@ -349,7 +351,8 @@ export const OperatorConsole: React.FC = () => {
             : `Lirik "${entry.title}" berhasil dimuat & disimpan offline!`
         );
       } else {
-        showToast(`Lirik "${entry.title}" belum ada di database online — klik Cari di Google & paste cepat.`);
+        showToast(`Lirik "${entry.title}" belum ada di database online — klik tombol sumber & paste cepat.`);
+        setEditingReferenceUrl(entry.referenceUrl);
         setEditingSong({
           id: entry.id,
           title: entry.title,
@@ -609,6 +612,7 @@ export const OperatorConsole: React.FC = () => {
     saveSongs(updatedSongs);
     setSelectedSong(saved);
     setEditingSong(undefined);
+    setEditingReferenceUrl(undefined);
 
     // If this song is currently LIVE on projector, seamlessly live-update the congregation screen!
     if (liveStateRef.current.songId === saved.id) {
@@ -1007,7 +1011,7 @@ export const OperatorConsole: React.FC = () => {
               }`}
             >
               <Disc3 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              90an–Now
+              Katalog 1.1K+
             </button>
             <button
               type="button"
@@ -1196,6 +1200,56 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 )}
 
+                {/* MATCHING CATALOG HITS (1,180+ KJ / PKJ / NKB / 90s–Modern) */}
+                {searchQuery.trim().length >= 2 && filteredCatalog.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between px-1.5 mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                        <Disc3 className="h-3 w-3" />
+                        Katalog 1.1K+ ({filteredCatalog.length})
+                      </span>
+                    </div>
+                    <div className="space-y-1">
+                      {filteredCatalog.slice(0, 6).map((entry) => {
+                        const cachedLocal = findLocalMatchForCatalog(entry);
+                        const isLoading = loadingCatalogId === entry.id;
+                        return (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleSelectCatalogEntry(entry)}
+                            className="w-full text-left rounded-xl border border-slate-800/70 bg-slate-900/40 hover:border-emerald-500/50 hover:bg-slate-900/80 p-2.5 transition cursor-pointer flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-300">
+                                  {entry.hymnCode || entry.category}
+                                </span>
+                                <p className="text-xs font-semibold text-slate-100 truncate">
+                                  {entry.title}
+                                </p>
+                              </div>
+                              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                {entry.artist}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-[10px] font-semibold text-emerald-300">
+                              {isLoading ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : cachedLocal ? (
+                                'Siap'
+                              ) : (
+                                'Muat'
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* ONLINE LYRICS SEARCH RESULTS (LRCLIB) */}
                 {sourceFilter !== 'local' && (
                   <div>
@@ -1351,8 +1405,11 @@ export const OperatorConsole: React.FC = () => {
                   <input
                     type="text"
                     value={catalogSearch}
-                    onChange={(e) => setCatalogSearch(e.target.value)}
-                    placeholder="Filter katalog (misal: Nikita, KJ 40, Bapa...)"
+                    onChange={(e) => {
+                      setCatalogSearch(e.target.value);
+                      setCatalogLimit(80);
+                    }}
+                    placeholder="Filter 1.180+ lagu (misal: KJ 240, PKJ 15, NKB 100, Nikita...)"
                     className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none transition"
                   />
                   {catalogSearch && (
@@ -1372,7 +1429,10 @@ export const OperatorConsole: React.FC = () => {
                     <button
                       key={era.id}
                       type="button"
-                      onClick={() => setEraFilter(era.id)}
+                      onClick={() => {
+                        setEraFilter(era.id);
+                        setCatalogLimit(80);
+                      }}
                       className={`rounded-md px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
                         eraFilter === era.id
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -1391,7 +1451,7 @@ export const OperatorConsole: React.FC = () => {
               </div>
 
               <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
-                {filteredCatalog.map((entry) => {
+                {filteredCatalog.slice(0, catalogLimit).map((entry) => {
                   const cachedLocal = findLocalMatchForCatalog(entry);
                   const isLoading = loadingCatalogId === entry.id;
                   const isSelected =
@@ -1476,6 +1536,15 @@ export const OperatorConsole: React.FC = () => {
                     </button>
                   );
                 })}
+                {filteredCatalog.length > catalogLimit && (
+                  <button
+                    type="button"
+                    onClick={() => setCatalogLimit((prev) => prev + 100)}
+                    className="w-full rounded-xl border border-slate-700/80 bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-slate-800 transition cursor-pointer mt-2"
+                  >
+                    Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -2202,8 +2271,12 @@ export const OperatorConsole: React.FC = () => {
       {editingSong !== undefined && (
         <SongEditorModal
           song={editingSong}
+          referenceUrl={editingReferenceUrl}
           onSave={handleSaveSong}
-          onClose={() => setEditingSong(undefined)}
+          onClose={() => {
+            setEditingSong(undefined);
+            setEditingReferenceUrl(undefined);
+          }}
         />
       )}
 
