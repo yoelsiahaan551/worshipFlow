@@ -220,17 +220,36 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({ song, onSave, 
                 ))}
               </div>
               {title.trim() && (
-                <a
-                  href={`https://www.google.com/search?q=${encodeURIComponent(
-                    `lirik lagu rohani ${title.trim()} ${artist.trim()}`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20 transition"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Cari di Google
-                </a>
+                <div className="flex items-center gap-1.5">
+                  {(() => {
+                    const hm = title.trim().match(/^(KJ|PKJ|NKB)\s*(\d+)/i);
+                    if (!hm) return null;
+                    const book = hm[1].toUpperCase();
+                    const num = hm[2];
+                    return (
+                      <a
+                        href={`https://www.kidung.co/${book}/${num}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 transition"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Buka {book} {num}
+                      </a>
+                    );
+                  })()}
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(
+                      `lirik lagu rohani ${title.trim()} ${artist.trim()}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20 transition"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Cari di Google
+                  </a>
+                </div>
               )}
             </div>
 

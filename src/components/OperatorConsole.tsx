@@ -1421,12 +1421,27 @@ export const OperatorConsole: React.FC = () => {
                                 ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
                                 : entry.era === 'modern'
                                 ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                                : entry.era === 'hymn'
+                                : entry.era === 'kj' || entry.era === 'pkj' || entry.era === 'nkb'
                                 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                : entry.era === 'natal'
+                                ? 'bg-red-500/15 text-red-300 border border-red-500/30'
+                                : entry.era === 'katolik'
+                                ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
                                 : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
                             }`}
                           >
-                            {entry.hymnCode || (entry.era === '90s' ? '90-AN' : entry.era === '2000s' ? '2000-AN' : entry.era === 'modern' ? 'MODERN' : 'BARAT')}
+                            {entry.hymnCode ||
+                              (entry.era === '90s'
+                                ? '90-AN'
+                                : entry.era === '2000s'
+                                ? '2000-AN'
+                                : entry.era === 'modern'
+                                ? 'MODERN'
+                                : entry.era === 'natal'
+                                ? 'NATAL'
+                                : entry.era === 'katolik'
+                                ? 'KATOLIK'
+                                : 'BARAT')}
                           </span>
                           <p className="text-xs font-semibold text-slate-100 truncate">
                             {entry.title}

@@ -71,6 +71,14 @@ export function loadSongs(): Song[] {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return STARTER_SONGS;
     }
+    // Automatically merge any newly added builtin songs without overwriting user edits
+    const existingIds = new Set(parsed.map((s) => s.id));
+    const missingBuiltins = STARTER_SONGS.filter((s) => !existingIds.has(s.id));
+    if (missingBuiltins.length > 0) {
+      const merged = [...parsed, ...missingBuiltins];
+      saveSongs(merged);
+      return merged;
+    }
     return parsed;
   } catch {
     return STARTER_SONGS;
