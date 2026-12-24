@@ -1,0 +1,179 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2, Radio } from 'lucide-react';
+import { SlideCanvas } from '@/components/SlideCanvas';
+import {
+  createSyncChannel,
+  loadLiveStateFromStorage,
+  PROJECTION_STORAGE_KEY,
+  SyncMessage,
+} from '@/lib/syncChannel';
+import { DEFAULT_PROJECTION_STATE, LiveProjectionState } from '@/types/worship';
+
+export default function ProjectorPage() {
+  const [liveState, setLiveState] = useState<LiveProjectionState>(DEFAULT_PROJECTION_STATE);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showHint, setShowHint] = useState(true);
+  const [cursorHidden, setCursorHidden] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync real-time state from Operator Console via BroadcastChannel + localStorage
+  useEffect(() => {
+    setLiveState(loadLiveStateFromStorage());
+
+    const channel = createSyncChannel();
+
+    const announceAlive = () => {
+      channel?.postMessage({ type: 'PROJECTOR_ALIVE', timestamp: Date.now() } satisfies SyncMessage);
+    };
+
+    if (channel) {
+      channel.onmessage = (event: MessageEvent<SyncMessage>) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (msg.type === 'STATE_UPDATE') {
+          setLiveState(msg.payload);
+        } else if (msg.type === 'PING_PROJECTOR') {
+          announceAlive();
+        }
+      };
+
+      // Ask operator for latest state & announce presence
+      channel.postMessage({ type: 'REQUEST_STATE' } satisfies SyncMessage);
+      announceAlive();
+    }
+
+    const heartbeat = setInterval(announceAlive, 3000);
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === PROJECTION_STORAGE_KEY && e.newValue) {
+        try {
+          setLiveState(JSON.parse(e.newValue));
+        } catch {
+          // Ignore malformed JSON
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
+    const onBeforeUnload = () => {
+      channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    return () => {
+      clearInterval(heartbeat);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
+      channel?.close();
+    };
+  }, []);
+
+  // Track fullscreen status + auto-hide mouse cursor & hint so congregation sees ZERO UI
+  useEffect(() => {
+    const onFsChange = () => {
+      const fs = Boolean(document.fullscreenElement);
+      setIsFullscreen(fs);
+      if (fs) {
+        setShowHint(false);
+        setCursorHidden(true);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+
+    const resetIdleTimer = () => {
+      setCursorHidden(false);
+      if (!document.fullscreenElement) {
+        setShowHint(true);
+      }
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = setTimeout(() => {
+        setCursorHidden(true);
+        setShowHint(false);
+      }, 2200);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    };
+
+    window.addEventListener('mousemove', resetIdleTimer);
+    window.addEventListener('keydown', onKeyDown);
+
+    // Initial hide timer
+    hideTimerRef.current = setTimeout(() => {
+      setCursorHidden(true);
+      setShowHint(false);
+    }, 4500);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('mousemove', resetIdleTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Browser blocked fullscreen without gesture
+    }
+  };
+
+  return (
+    <main
+      onDoubleClick={toggleFullscreen}
+      className={`relative h-screen w-screen overflow-hidden bg-black select-none ${
+        cursorHidden ? 'cursor-none' : 'cursor-default'
+      }`}
+    >
+      {/* 100% Clean Congregation View — ZERO operator UI */}
+      <SlideCanvas state={liveState} className="h-full w-full" />
+
+      {/* Subtle setup pill ONLY shown briefly before entering Fullscreen, vanishes completely once Fullscreen or idle */}
+      {!isFullscreen && showHint && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border border-white/15 bg-black/75 px-5 py-2.5 text-xs text-slate-200 backdrop-blur-md shadow-2xl transition-opacity duration-300">
+          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+            <Radio className="h-3.5 w-3.5 animate-pulse" />
+            Layar Proyektor Jemaat
+          </span>
+          <span className="text-slate-400 hidden sm:inline">
+            Geser jendela ini ke layar Proyektor lalu tekan Fullscreen
+          </span>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            Fullscreen (F)
+          </button>
+        </div>
+      )}
+
+      {/* Minimal exit fullscreen button ONLY if user moves mouse while fullscreen */}
+      {isFullscreen && !cursorHidden && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          title="Keluar Fullscreen (Esc)"
+          className="fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white/75 backdrop-blur-md hover:bg-black/80 hover:text-white transition cursor-pointer"
+        >
+          <Minimize2 className="h-3.5 w-3.5" />
+          Esc
+        </button>
+      )}
+    </main>
+  );
+}

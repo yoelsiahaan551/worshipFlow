@@ -1,0 +1,329 @@
+import { OnlineSongResult } from '@/types/worship';
+import { WORSHIP_CATALOG } from '@/data/worshipCatalog';
+
+interface LrcLibItem {
+  id: number;
+  name?: string;
+  trackName?: string;
+  artistName?: string;
+  albumName?: string;
+  duration?: number;
+  instrumental?: boolean;
+  plainLyrics?: string | null;
+  syncedLyrics?: string | null;
+}
+
+interface LyricsOvhSuggestion {
+  title?: string;
+  artist?: { name?: string };
+}
+
+const WORSHIP_ARTIST_KEYWORDS = [
+  'nikita',
+  'jpcc',
+  'true worshippers',
+  'gms',
+  'ndc',
+  'sari simorangkir',
+  'maria shandi',
+  'sidney mohede',
+  'symphony worship',
+  'jeffry s. tjandra',
+  'jacqlien celosse',
+  'hosanna singers',
+  'melitha sidabutar',
+  'franky sihombing',
+  'jonathan prawira',
+  'giving my best',
+  'gmb',
+  'niko njotorahardjo',
+  'welyar kauntu',
+  'julita manik',
+  'mike mohede',
+  'edward chen',
+  'gloria trio',
+  'talenta singers',
+  'regina pangkerego',
+  'bezaliel',
+  'hillsong',
+  'bethel',
+  'elevation',
+  'planetshakers',
+  'chris tomlin',
+  'matt redman',
+  'sinach',
+  'phil wickham',
+  'brandon lake',
+  'maverick city',
+  'cory asbury',
+  'darlene zschech',
+  'michael w. smith',
+  'worship',
+  'choir',
+  'rohani',
+  'kidung',
+  'gospel',
+  'praise',
+  'gereja',
+  'singers',
+];
+
+const WORSHIP_LYRICS_KEYWORDS = [
+  'tuhan',
+  'yesus',
+  'bapa',
+  'allah',
+  'haleluya',
+  'roh kudus',
+  'anugerah',
+  'anugrah',
+  'salib',
+  'sorga',
+  'surga',
+  'menyembah',
+  'pujian',
+  'mazmur',
+  'jesus',
+  'lord',
+  'hallelujah',
+  'savior',
+  'saviour',
+  'grace',
+  'almighty',
+  'holy',
+  'worship',
+];
+
+// LRC metadata header lines like [ti:Title], [ar:Artist], [al:Album], [by:...], [length:...]
+const LRC_META_LINE = /^\s*\[(?:ti|ar|al|au|by|length|offset|re|ve):[^\]]*\]\s*$/i;
+
+function stripLrcTimestamps(synced: string): string {
+  return synced
+    .split('\n')
+    .filter((line) => !LRC_META_LINE.test(line))
+    .map((line) => line.replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]\s*/g, '').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function chooseFullestLyrics(item: LrcLibItem): string {
+  const plain = (item.plainLyrics || '').replace(/\r\n/g, '\n').trim();
+  const synced = item.syncedLyrics ? stripLrcTimestamps(item.syncedLyrics) : '';
+
+  if (!plain) return synced;
+  if (!synced) return plain;
+
+  const plainLines = plain.split('\n').filter((l) => l.trim().length > 0).length;
+  const syncedLines = synced.split('\n').filter((l) => l.trim().length > 0).length;
+
+  // Pick whichever version has strictly more lyric lines/content so nothing is ever cut off
+  if (syncedLines > plainLines + 1 || synced.length > plain.length * 1.15) {
+    return synced;
+  }
+  return plain;
+}
+
+function normalizeLyricsSpacing(text: string): string {
+  const cleaned = text.replace(/\r\n/g, '\n').trim();
+  const lines = cleaned.split('\n');
+  const hasBlankLines = lines.some((l) => l.trim() === '');
+  if (!hasBlankLines && lines.length > 6) {
+    const grouped: string[] = [];
+    for (let i = 0; i < lines.length; i += 4) {
+      grouped.push(lines.slice(i, i + 4).join('\n'));
+    }
+    return grouped.join('\n\n');
+  }
+  return cleaned.replace(/\n{3,}/g, '\n\n');
+}
+
+function computeWorshipScore(item: OnlineSongResult, query: string): number {
+  let score = 0;
+  const artistLower = item.artist.toLowerCase();
+  const titleLower = item.title.toLowerCase();
+  const lyricsLower = item.rawLyrics.toLowerCase();
+  const qLower = query.toLowerCase();
+
+  if (titleLower === qLower) score += 25;
+  else if (titleLower.includes(qLower)) score += 14;
+
+  let hasWorshipArtist = false;
+  for (const kw of WORSHIP_ARTIST_KEYWORDS) {
+    if (artistLower.includes(kw)) {
+      score += 36;
+      hasWorshipArtist = true;
+      break;
+    }
+  }
+
+  let lyricHits = 0;
+  for (const kw of WORSHIP_LYRICS_KEYWORDS) {
+    if (lyricsLower.includes(kw)) {
+      lyricHits += 1;
+      if (lyricHits >= 5) break;
+    }
+  }
+  score += lyricHits * 11;
+
+  // Strongly penalize secular songs that happen to share a title when worship versions exist
+  if (!hasWorshipArtist && lyricHits === 0) {
+    score -= 30;
+  }
+
+  // Prefer fuller, complete lyrics over short snippets
+  const nonEmptyLines = item.rawLyrics.split('\n').filter((l) => l.trim().length > 0).length;
+  if (nonEmptyLines >= 12) score += 14;
+  else if (nonEmptyLines >= 8) score += 8;
+  else if (nonEmptyLines < 5) score -= 18;
+
+  return score;
+}
+
+async function fetchLrcLib(query: string, signal?: AbortSignal): Promise<LrcLibItem[]> {
+  const url = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
+      signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (res.status === 429 && attempt === 0) {
+      await new Promise((r) => setTimeout(r, 700));
+      continue;
+    }
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? (data as LrcLibItem[]) : [];
+  }
+  return [];
+}
+
+function buildQueryVariants(rawQuery: string): string[] {
+  const trimmed = rawQuery.trim();
+  const variants: string[] = [trimmed];
+
+  // Expand Kidung Jemaat / NKB / PKJ codes like "KJ 40" or "kj64"
+  const hymnMatch = trimmed.match(/^(kj|nkb|pkj)\s*[-.]?\s*(\d+)$/i);
+  if (hymnMatch) {
+    const code = `${hymnMatch[1].toUpperCase()} ${hymnMatch[2]}`;
+    const catalogMatch = WORSHIP_CATALOG.find(
+      (c) => c.hymnCode?.toUpperCase() === code
+    );
+    if (catalogMatch) {
+      variants.unshift(catalogMatch.searchQuery);
+    }
+  }
+
+  // Strip Indonesian apostrophes/hyphens: "S'bab" -> "Sbab", "Kasih-Mu" -> "KasihMu"
+  const cleaned = trimmed
+    .replace(/['’`]/g, '')
+    .replace(/-([a-z])/gi, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned && cleaned.toLowerCase() !== trimmed.toLowerCase()) {
+    variants.push(cleaned);
+  }
+
+  // Indonesian "Ku ..." join/split variants: "Ku Kan" <-> "Kukan", "Ku Mau" <-> "Kumau"
+  const joinedKu = cleaned.replace(/\bKu\s+(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi)\b/gi, 'Ku$1');
+  if (joinedKu.toLowerCase() !== cleaned.toLowerCase()) {
+    variants.push(joinedKu);
+  }
+  const splitKu = cleaned.replace(/\bKu(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi)\b/gi, 'Ku $1');
+  if (splitKu.toLowerCase() !== cleaned.toLowerCase()) {
+    variants.push(splitKu);
+  }
+
+  // Space before "Mu"/"Nya" if joined (e.g., "KasihMu" -> "Kasih Mu")
+  const spacedMu = cleaned.replace(/([a-z])(Mu|Nya)\b/g, '$1 $2').trim();
+  if (spacedMu && !variants.some((v) => v.toLowerCase() === spacedMu.toLowerCase())) {
+    variants.push(spacedMu);
+  }
+
+  return Array.from(new Set(variants));
+}
+
+export async function searchOnlineLyrics(
+  query: string,
+  signal?: AbortSignal
+): Promise<OnlineSongResult[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) return [];
+
+  const results: OnlineSongResult[] = [];
+  const seen = new Set<string>();
+
+  const collectItems = (items: LrcLibItem[]) => {
+    for (const item of items) {
+      if (item.instrumental) continue;
+      const raw = chooseFullestLyrics(item);
+      if (!raw || raw.length < 15) continue;
+
+      const title = (item.trackName || item.name || 'Tanpa Judul').trim();
+      const artist = (item.artistName || 'Unknown Artist').trim();
+      const key = `${title.toLowerCase()}::${artist.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      results.push({
+        id: `lrclib-${item.id}`,
+        title,
+        artist,
+        album: item.albumName?.trim() || undefined,
+        duration: item.duration,
+        rawLyrics: normalizeLyricsSpacing(raw),
+        provider: 'LRCLIB',
+      });
+    }
+  };
+
+  const variants = buildQueryVariants(trimmed);
+
+  try {
+    const primaryData = await fetchLrcLib(variants[0], signal);
+    collectItems(primaryData);
+
+    // Try Indonesian spelling / word-join variants if few results
+    if (results.length < 3 && variants.length > 1) {
+      for (const alt of variants.slice(1)) {
+        if (signal?.aborted) break;
+        const altData = await fetchLrcLib(alt, signal);
+        collectItems(altData);
+        if (results.length >= 8) break;
+      }
+    }
+
+    // Fallback: Use Lyrics.ovh suggest (Deezer resolver) to fix typos / find exact title+artist
+    if (results.length === 0 && !signal?.aborted) {
+      try {
+        const suggestRes = await fetch(
+          `https://api.lyrics.ovh/suggest/${encodeURIComponent(trimmed)}`,
+          { signal }
+        );
+        if (suggestRes.ok) {
+          const suggestJson = (await suggestRes.json()) as { data?: LyricsOvhSuggestion[] };
+          const topSuggestions = (suggestJson.data || []).slice(0, 3);
+          for (const s of topSuggestions) {
+            if (signal?.aborted) break;
+            const resolvedQuery = [s.title, s.artist?.name].filter(Boolean).join(' ').trim();
+            if (!resolvedQuery) continue;
+            const lrcData = await fetchLrcLib(resolvedQuery, signal);
+            collectItems(lrcData);
+            if (results.length >= 6) break;
+          }
+        }
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') throw err;
+      }
+    }
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') {
+      throw err;
+    }
+  }
+
+  // Sort so complete worship versions rank first
+  results.sort((a, b) => computeWorshipScore(b, trimmed) - computeWorshipScore(a, trimmed));
+
+  return results.slice(0, 25);
+}
