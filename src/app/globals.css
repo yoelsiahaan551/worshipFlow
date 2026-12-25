@@ -7,11 +7,11 @@
     --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-serif: var(--font-playfair), Georgia, Cambria, "Times New Roman", Times, serif;
     --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-    --font-clean: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     --font-rounded: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-    --font-lora-face: var(--font-lora), Georgia, serif;
     --font-condensed: var(--font-oswald), ui-sans-serif, system-ui, sans-serif;
-    --font-classic: var(--font-merriweather), Georgia, serif;
+    --font-script: var(--font-dancing), cursive;
+    --font-brush: var(--font-pacifico), cursive;
+    --font-handwriting: var(--font-caveat), cursive;
   }
 
   html,
@@ -25,24 +25,24 @@
   font-family: var(--font-display);
 }
 
-.font-clean {
-  font-family: var(--font-clean);
-}
-
 .font-rounded {
   font-family: var(--font-rounded);
-}
-
-.font-lora {
-  font-family: var(--font-lora-face);
 }
 
 .font-condensed {
   font-family: var(--font-condensed);
 }
 
-.font-classic {
-  font-family: var(--font-classic);
+.font-script {
+  font-family: var(--font-script);
+}
+
+.font-brush {
+  font-family: var(--font-brush);
+}
+
+.font-handwriting {
+  font-family: var(--font-handwriting);
 }
 
 @keyframes fadeIn {

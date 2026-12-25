@@ -72,13 +72,13 @@ import {
   BackgroundPresetId,
   DEFAULT_PROJECTION_STATE,
   DEFAULT_TYPOGRAPHY,
+  FONT_PRESETS,
+  FontFamilyOption,
   LiveProjectionState,
   OnlineSongResult,
   ProjectionMode,
   Song,
-  TEXT_STYLE_PRESETS,
   TextShadowOption,
-  TextStyleOption,
   TransitionOption,
   TypographySettings,
 } from '@/types/worship';
@@ -1216,13 +1216,13 @@ export const OperatorConsole: React.FC = () => {
     [broadcastLiveState, showToast]
   );
 
-  const handleSelectTextStyle = useCallback(
-    (styleId: TextStyleOption) => {
-      const preset = TEXT_STYLE_PRESETS.find((s) => s.id === styleId);
+  const handleSelectFont = useCallback(
+    (fontId: FontFamilyOption) => {
+      const preset = FONT_PRESETS.find((f) => f.id === fontId);
       if (!preset) return;
       updateTypography(
-        { textStyle: styleId, fontFamily: preset.fontFamily },
-        `Style "${preset.label}" disimpan — tetap dipakai untuk semua lagu`
+        { fontFamily: fontId },
+        `Style tulisan "${preset.label}" disimpan — tetap dipakai untuk semua lagu`
       );
     },
     [updateTypography]
@@ -3440,7 +3440,7 @@ export const OperatorConsole: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Always-Visible Persistent Text Style Picker */}
+            {/* Quick Always-Visible Persistent Text Style (Font Shape) Picker */}
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
@@ -3448,18 +3448,22 @@ export const OperatorConsole: React.FC = () => {
               </div>
               <select
                 aria-label="Pilih Style Teks"
-                value={liveState.typography.textStyle ?? 'clean-worship'}
-                onChange={(e) => handleSelectTextStyle(e.target.value as TextStyleOption)}
+                value={
+                  FONT_PRESETS.some((f) => f.id === liveState.typography.fontFamily)
+                    ? liveState.typography.fontFamily
+                    : 'sans'
+                }
+                onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
                 className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
               >
-                {TEXT_STYLE_PRESETS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label} — {s.subtitle}
+                {FONT_PRESETS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} ({f.familyName})
                   </option>
                 ))}
               </select>
               <span
-                title="Style ini otomatis tersimpan & tidak berubah saat ganti lagu"
+                title="Style tulisan ini otomatis tersimpan & tidak berubah saat ganti lagu"
                 className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
               >
                 <Lock className="h-3 w-3" />

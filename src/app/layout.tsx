@@ -3,11 +3,11 @@ import {
   Plus_Jakarta_Sans,
   Playfair_Display,
   Montserrat,
-  Inter,
   Poppins,
-  Lora,
   Oswald,
-  Merriweather,
+  Dancing_Script,
+  Pacifico,
+  Caveat,
 } from 'next/font/google';
 import './globals.css';
 
@@ -29,22 +29,10 @@ const montserrat = Montserrat({
   display: 'swap',
 });
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-poppins',
-  display: 'swap',
-});
-
-const lora = Lora({
-  subsets: ['latin'],
-  variable: '--font-lora',
   display: 'swap',
 });
 
@@ -54,10 +42,24 @@ const oswald = Oswald({
   display: 'swap',
 });
 
-const merriweather = Merriweather({
+const dancingScript = Dancing_Script({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-merriweather',
+  weight: ['600', '700'],
+  variable: '--font-dancing',
+  display: 'swap',
+});
+
+const pacifico = Pacifico({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-pacifico',
+  display: 'swap',
+});
+
+const caveat = Caveat({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-caveat',
   display: 'swap',
 });
 
@@ -79,7 +81,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${inter.variable} ${poppins.variable} ${lora.variable} ${oswald.variable} ${merriweather.variable} dark`}
+      className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${poppins.variable} ${oswald.variable} ${dancingScript.variable} ${pacifico.variable} ${caveat.variable} dark`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-slate-50 text-slate-900 dark:bg-[#070a10] dark:text-slate-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">

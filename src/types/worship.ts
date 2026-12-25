@@ -69,12 +69,12 @@ export type ProjectionMode = 'live' | 'clear' | 'black' | 'logo';
 export type FontFamilyOption =
   | 'sans'
   | 'display'
-  | 'clean'
   | 'rounded'
   | 'serif'
-  | 'lora'
-  | 'classic'
-  | 'condensed';
+  | 'condensed'
+  | 'script'
+  | 'brush'
+  | 'handwriting';
 
 export interface FontPresetMeta {
   id: FontFamilyOption;
@@ -84,14 +84,14 @@ export interface FontPresetMeta {
 }
 
 export const FONT_PRESETS: FontPresetMeta[] = [
-  { id: 'sans', label: 'Modern Sans', familyName: 'Plus Jakarta Sans', className: 'font-sans' },
-  { id: 'display', label: 'Bold Worship', familyName: 'Montserrat', className: 'font-display' },
-  { id: 'clean', label: 'Clean Inter', familyName: 'Inter', className: 'font-clean' },
-  { id: 'rounded', label: 'Soft Poppins', familyName: 'Poppins', className: 'font-rounded' },
-  { id: 'serif', label: 'Elegant Serif', familyName: 'Playfair Display', className: 'font-serif' },
-  { id: 'lora', label: 'Warm Lora', familyName: 'Lora', className: 'font-lora' },
-  { id: 'classic', label: 'Classic Book', familyName: 'Merriweather', className: 'font-classic' },
-  { id: 'condensed', label: 'Cinema Tall', familyName: 'Oswald', className: 'font-condensed' },
+  { id: 'sans', label: 'Modern Bersih', familyName: 'Plus Jakarta Sans', className: 'font-sans' },
+  { id: 'display', label: 'Tebal Tegas', familyName: 'Montserrat', className: 'font-display' },
+  { id: 'script', label: 'Tulisan Sambung', familyName: 'Dancing Script', className: 'font-script' },
+  { id: 'brush', label: 'Sambung Tebal', familyName: 'Pacifico', className: 'font-brush' },
+  { id: 'handwriting', label: 'Tulisan Tangan', familyName: 'Caveat', className: 'font-handwriting' },
+  { id: 'serif', label: 'Klasik Serif', familyName: 'Playfair Display', className: 'font-serif' },
+  { id: 'condensed', label: 'Sinema Tinggi', familyName: 'Oswald', className: 'font-condensed' },
+  { id: 'rounded', label: 'Lembut Bulat', familyName: 'Poppins', className: 'font-rounded' },
 ];
 
 export type TextStyleOption =
