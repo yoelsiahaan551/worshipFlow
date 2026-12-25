@@ -65,6 +65,9 @@ export const metadata: Metadata = {
   title: 'Worshell — Lirik Rohani & Presentasi Ibadah',
   description:
     'Web presentasi lirik rohani modern untuk tim multimedia gereja dengan background animasi, pencarian lirik, editor live, dan layar proyektor terpisah.',
+  icons: {
+    icon: '/icon.svg',
+  },
 };
 
 export default function RootLayout({

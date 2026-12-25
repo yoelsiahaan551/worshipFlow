@@ -9,7 +9,6 @@ import {
   Trash2,
   ListMusic,
   BookOpen,
-  Sparkles,
   Globe,
   HardDrive,
   ChevronLeft,
@@ -118,6 +117,7 @@ import {
 import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
 import { ProjectorGuideModal } from '@/components/ProjectorGuideModal';
+import { WorshellLogo } from '@/components/WorshellLogo';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
 
@@ -1573,13 +1573,11 @@ export const OperatorConsole: React.FC = () => {
         {/* Brand + Projector Status */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20">
-              <Sparkles className="h-4.5 w-4.5" />
-            </div>
+            <WorshellLogo className="h-9 w-11 shrink-0" />
             <div className="leading-tight">
-              <div className="font-bold text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+              <div className="font-bold text-[16px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
                 Worshell
-                <span className="hidden sm:inline-block text-[10px] font-bold tracking-wider text-amber-600 dark:text-amber-400">
+                <span className="hidden sm:inline-block text-[11px] font-extrabold tracking-wider text-orange-500 dark:text-[#FF6B00]">
                   MULTIMEDIA
                 </span>
               </div>
