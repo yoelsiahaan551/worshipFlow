@@ -180,8 +180,8 @@ export const OperatorConsole: React.FC = () => {
   const [liveSongRef, setLiveSongRef] = useState<Song | null>(null);
   const [projectorConnected, setProjectorConnected] = useState(false);
 
-  // Search, Catalog, Bible & Online Lyrics
-  const [leftTab, setLeftTab] = useState<'search' | 'catalog' | 'bible' | 'schedule'>('search');
+  // Unified Songs/Daftar, Bible & Schedule tabs
+  const [leftTab, setLeftTab] = useState<'songs' | 'bible' | 'schedule'>('songs');
   const [centerView, setCenterView] = useState<'song' | 'bible'>('song');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -198,9 +198,7 @@ export const OperatorConsole: React.FC = () => {
   const [bibleSearchHits, setBibleSearchHits] = useState<BibleSearchHit[]>([]);
   const [bibleSearching, setBibleSearching] = useState<boolean>(false);
   const [highlightedVerse, setHighlightedVerse] = useState<number | null>(null);
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'online'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | WorshipCategory>('all');
-  const [catalogSearch, setCatalogSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'saved' | WorshipCategory>('all');
   const [catalogLimit, setCatalogLimit] = useState(80);
   const [loadingCatalogId, setLoadingCatalogId] = useState<string | null>(null);
   const [editingReferenceUrl, setEditingReferenceUrl] = useState<string | undefined>(undefined);
@@ -384,12 +382,10 @@ export const OperatorConsole: React.FC = () => {
     };
   }, [applyTheme]);
 
-  // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search
-  // Works seamlessly in BOTH "Cari" AND "Daftar" tabs so users never hit a dead end!
-  const activeOnlineQuery = leftTab === 'catalog' ? catalogSearch : searchQuery;
+  // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search inside the unified Daftar Lagu tab
   useEffect(() => {
-    const q = activeOnlineQuery.trim();
-    if (q.length < 2 || (leftTab === 'search' && sourceFilter === 'local') || (leftTab !== 'search' && leftTab !== 'catalog')) {
+    const q = searchQuery.trim();
+    if (q.length < 2 || leftTab !== 'songs' || categoryFilter === 'saved') {
       setOnlineResults([]);
       setKidungFragmentResults([]);
       setOnlineLoading(false);
@@ -429,7 +425,7 @@ export const OperatorConsole: React.FC = () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [activeOnlineQuery, leftTab, sourceFilter]);
+  }, [searchQuery, leftTab, categoryFilter]);
 
   // Fetch active Bible chapter when Alkitab view is open
   useEffect(() => {
@@ -678,9 +674,10 @@ export const OperatorConsole: React.FC = () => {
   );
 
   const filteredCatalog = useMemo(() => {
-    const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim();
+    const q = searchQuery.trim();
     const pool = allCatalogEntries.filter((entry) => {
-      if (leftTab === 'catalog' && categoryFilter !== 'all' && entry.group !== categoryFilter) {
+      if (categoryFilter === 'saved') return false;
+      if (categoryFilter !== 'all' && entry.group !== categoryFilter) {
         return false;
       }
       return true;
@@ -724,7 +721,7 @@ export const OperatorConsole: React.FC = () => {
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
-  }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, leftTab, catalogSearch, searchQuery, categoryFilter]);
+  }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -1195,7 +1192,8 @@ export const OperatorConsole: React.FC = () => {
         }
       } else if (e.key === '/') {
         e.preventDefault();
-        setLeftTab('search');
+        setLeftTab('songs');
+        setCenterView('song');
         searchInputRef.current?.focus();
       }
     };
@@ -1736,37 +1734,22 @@ export const OperatorConsole: React.FC = () => {
             </span>
           </div>
 
-          {/* 4 Clear Tabs */}
-          <div className="grid grid-cols-4 px-2 pb-2.5 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
+          {/* 3 Clean Unified Tabs: Daftar Lagu (Search + Catalog + Offline + Online), Alkitab, Jadwal */}
+          <div className="grid grid-cols-3 px-2 pb-2.5 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
             <button
               type="button"
               onClick={() => {
-                setLeftTab('search');
+                setLeftTab('songs');
                 setCenterView('song');
               }}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
-                leftTab === 'search'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
-              }`}
-            >
-              <Search className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-              Cari
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLeftTab('catalog');
-                setCenterView('song');
-              }}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
-                leftTab === 'catalog'
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                leftTab === 'songs'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
               <Library className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              Daftar
+              Daftar Lagu
             </button>
             <button
               type="button"
@@ -1774,7 +1757,7 @@ export const OperatorConsole: React.FC = () => {
                 setLeftTab('bible');
                 setCenterView('bible');
               }}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 leftTab === 'bible'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -1789,7 +1772,7 @@ export const OperatorConsole: React.FC = () => {
                 setLeftTab('schedule');
                 setCenterView('song');
               }}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 leftTab === 'schedule'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -1798,16 +1781,16 @@ export const OperatorConsole: React.FC = () => {
               <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               Jadwal
               {scheduleSongs.length > 0 && (
-                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                <span className="text-[10.5px] font-bold text-sky-600 dark:text-sky-400">
                   ({scheduleSongs.length})
                 </span>
               )}
             </button>
           </div>
 
-          {leftTab === 'search' ? (
+          {leftTab === 'songs' ? (
+            /* DAFTAR LAGU TERPADU (CARI JUDUL, POTONGAN LIRIK/REFF, OFFLINE, 8 BUKU KIDUNG & ONLINE) */
             <div className="flex-1 min-h-0 flex flex-col">
-              {/* Search Bar */}
               <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -1815,29 +1798,38 @@ export const OperatorConsole: React.FC = () => {
                     ref={searchInputRef}
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ketik judul, nomor KJ/PKJ/NKB, atau serpihan lirik..."
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCatalogLimit(80);
+                    }}
+                    placeholder="Cari judul, nomor KJ/PKJ/NKB, atau sepenggal lirik..."
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
                   />
                   {searchQuery && (
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setCatalogLimit(80);
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Source Filter Pills */}
-                <div className="flex items-center gap-1.5 text-[11px]">
+                {/* Unified Category & Offline Filter Pills */}
+                <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    onClick={() => setSourceFilter('all')}
-                    className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-                      sourceFilter === 'all'
-                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                    onClick={() => {
+                      setCategoryFilter('all');
+                      setCatalogLimit(80);
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      categoryFilter === 'all'
+                        ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
@@ -1845,54 +1837,76 @@ export const OperatorConsole: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSourceFilter('local')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-                      sourceFilter === 'local'
-                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                    onClick={() => {
+                      setCategoryFilter('saved');
+                      setCatalogLimit(80);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      categoryFilter === 'saved'
+                        ? 'bg-amber-500 text-slate-950 shadow-xs'
                         : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     <HardDrive className="h-3 w-3" />
                     Tersimpan ({songs.length})
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setSourceFilter('online')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-                      sourceFilter === 'online'
-                        ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40'
-                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <Globe className="h-3 w-3" />
-                    Online
-                  </button>
+                  {CATEGORY_LABELS.filter((c) => c.id !== 'all').map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(cat.id);
+                        setCatalogLimit(80);
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        categoryFilter === cat.id
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>
+                    {categoryFilter === 'saved'
+                      ? 'Lagu tersimpan offline & hasil editan Anda'
+                      : 'Klik judul lagu untuk membuka liriknya'}
+                  </span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {categoryFilter === 'saved'
+                      ? `${filteredLocalSongs.length} lagu`
+                      : `${filteredCatalog.length} lagu`}
+                  </span>
                 </div>
               </div>
 
-              {/* Search Results List */}
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
-                {/* SAVED LOCAL SONGS */}
-                {sourceFilter !== 'online' && (
-                  <div>
-                    <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Lagu Tersimpan ({filteredLocalSongs.length})
-                      </span>
-                    </div>
+              <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                {/* SAVED OFFLINE SONGS SECTION (shown in "Tersimpan" filter, OR at top when searching in "Semua") */}
+                {(categoryFilter === 'saved' ||
+                  (categoryFilter === 'all' &&
+                    searchQuery.trim().length > 0 &&
+                    filteredLocalSongs.length > 0)) && (
+                  <div className="space-y-1">
+                    {categoryFilter === 'all' && (
+                      <div className="flex items-center justify-between px-1 pb-0.5">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                          <HardDrive className="h-3 w-3" />
+                          Tersimpan Offline ({filteredLocalSongs.length})
+                        </span>
+                      </div>
+                    )}
 
                     {filteredLocalSongs.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center text-xs text-slate-500">
-                        Belum ada di daftar tersimpan.
-                        {searchQuery.trim().length >= 2 && (
-                          <span className="block mt-1 text-sky-600 dark:text-sky-400 font-medium">
-                            Lihat hasil Daftar Lagu &amp; Pencarian Online di bawah ↓
-                          </span>
-                        )}
+                        Tidak ada lagu tersimpan yang cocok.
                       </div>
                     ) : (
-                      <div className="space-y-1">
-                        {filteredLocalSongs.map(({ song, matchedSnippet }) => {
+                      filteredLocalSongs
+                        .slice(0, categoryFilter === 'saved' ? filteredLocalSongs.length : 8)
+                        .map(({ song, matchedSnippet }) => {
                           const isSelected = selectedSong?.id === song.id;
                           const isLive = liveState.songId === song.id && liveState.mode === 'live';
                           const inSchedule = scheduleIds.includes(song.id);
@@ -1908,22 +1922,24 @@ export const OperatorConsole: React.FC = () => {
                               }}
                               className={`group rounded-xl border p-2.5 transition cursor-pointer ${
                                 isSelected
-                                  ? 'border-amber-400 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10'
-                                  : 'border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/75'
+                                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/10'
+                                  : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
                               }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     {isLive && (
-                                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
+                                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                                     )}
                                     <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                                       {song.title}
                                     </p>
                                   </div>
-                                  <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    <span className="truncate">{song.artist}</span>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                      {song.artist || 'Rohani'}
+                                    </p>
                                     {song.musicalKey && (
                                       <span className="shrink-0 text-[10px] font-bold text-amber-600 dark:text-amber-400">
                                         • {song.musicalKey}
@@ -1980,427 +1996,114 @@ export const OperatorConsole: React.FC = () => {
                               </div>
                             </div>
                           );
-                        })}
-                      </div>
+                        })
                     )}
                   </div>
                 )}
 
-                {/* MATCHING CATALOG HITS */}
-                {searchQuery.trim().length >= 2 && filteredCatalog.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                        <Library className="h-3 w-3" />
-                        Daftar Lagu ({filteredCatalog.length})
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      {filteredCatalog.slice(0, 15).map(({ entry, matchedSnippet }) => {
-                        const cachedLocal = findLocalMatchForCatalog(entry);
-                        const isLoading = loadingCatalogId === entry.id;
-                        return (
-                          <button
-                            key={entry.id}
-                            type="button"
-                            disabled={isLoading}
-                            onClick={() => handleSelectCatalogEntry(entry)}
-                            className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50 dark:bg-slate-900/40 hover:border-emerald-400 dark:hover:border-emerald-500/50 hover:bg-emerald-50/50 dark:hover:bg-slate-900/80 p-2.5 transition cursor-pointer flex items-center justify-between gap-2"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`shrink-0 text-[10px] font-bold uppercase ${getCategoryBadgeStyle(
-                                    entry.group
-                                  )}`}
-                                >
-                                  {getCategoryTagText(entry)}
-                                </span>
-                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                  {entry.title}
-                                </p>
-                              </div>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                {entry.artist}
-                              </p>
-                              {matchedSnippet && (
-                                <GoogleLyricSnippet snippet={matchedSnippet} query={searchQuery} />
-                              )}
-                            </div>
-                            <span className="shrink-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                              {isLoading ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : cachedLocal ? (
-                                'Siap'
-                              ) : (
-                                'Muat'
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* LIVE KIDUNG.CO FULL-TEXT LYRIC FRAGMENT MATCHES */}
-                {sourceFilter !== 'local' && kidungFragmentResults.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                        <BookOpen className="h-3 w-3" />
-                        Cocok dari Serpihan Lirik Kidung ({kidungFragmentResults.length})
-                      </span>
-                    </div>
-                    <div className="space-y-1.5">
-                      {kidungFragmentResults.map((hit) => {
-                        const isLoading = loadingCatalogId === `kidung-${hit.pageId}`;
-                        return (
-                          <button
-                            key={hit.pageId}
-                            type="button"
-                            disabled={isLoading}
-                            onClick={() => handleSelectKidungFragment(hit)}
-                            className="w-full text-left rounded-xl border border-teal-200 dark:border-teal-500/25 bg-teal-50/50 dark:bg-teal-950/20 hover:border-teal-400 dark:hover:border-teal-500/50 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                {hit.hymnCode && (
-                                  <span className="shrink-0 text-[10px] font-bold text-teal-600 dark:text-teal-400">
-                                    {hit.hymnCode}
-                                  </span>
-                                )}
-                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                  {hit.title}
-                                </p>
-                              </div>
-                              {hit.snippet && (
-                                <GoogleLyricSnippet snippet={hit.snippet} query={searchQuery} />
-                              )}
-                            </div>
-                            <span className="shrink-0 text-[10px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">
-                              {isLoading ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                'Buka'
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* ONLINE LYRICS SEARCH */}
-                {sourceFilter !== 'local' && (
-                  <div>
-                    <div className="flex items-center justify-between px-1.5 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                        <Globe className="h-3 w-3" />
-                        Pencarian Lirik Online
-                      </span>
-                      {onlineLoading && (
-                        <Loader2 className="h-3 w-3 animate-spin text-sky-500 dark:text-sky-400" />
+                {/* FULL CATALOG LIST (4,300+ SONGS) */}
+                {categoryFilter !== 'saved' && (
+                  <div className="space-y-1">
+                    {categoryFilter === 'all' &&
+                      searchQuery.trim().length > 0 &&
+                      filteredLocalSongs.length > 0 &&
+                      filteredCatalog.length > 0 && (
+                        <div className="flex items-center justify-between px-1 pb-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            <Library className="h-3 w-3" />
+                            Daftar Lagu ({filteredCatalog.length})
+                          </span>
+                        </div>
                       )}
-                    </div>
 
-                    {searchQuery.trim().length < 2 ? (
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-900/40 p-3.5 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                        Lupa judulnya? Ketik saja <strong>serpihan liriknya</strong> (contoh:{' '}
+                    {filteredCatalog.slice(0, catalogLimit).map(({ entry, matchedSnippet }) => {
+                      const cachedLocal = findLocalMatchForCatalog(entry);
+                      const isLoading = loadingCatalogId === entry.id;
+                      const isSelected =
+                        selectedSong &&
+                        (selectedSong.id === entry.id ||
+                          (cachedLocal && selectedSong.id === cachedLocal.id));
+
+                      return (
                         <button
+                          key={entry.id}
                           type="button"
-                          onClick={() => setSearchQuery('ku tak membawa apapun')}
-                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
+                          disabled={isLoading}
+                          onClick={() => handleSelectCatalogEntry(entry)}
+                          className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10'
+                              : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
+                          }`}
                         >
-                          &ldquo;ku tak membawa apapun&rdquo;
-                        </button>
-                        ,{' '}
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('buana semesta')}
-                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
-                        >
-                          &ldquo;buana semesta&rdquo;
-                        </button>
-                        ,{' '}
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('all my life you have been faithful')}
-                          className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
-                        >
-                          &ldquo;all my life&rdquo;
-                        </button>
-                        ).
-                      </div>
-                    ) : onlineLoading ? (
-                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500 dark:text-slate-400">
-                        <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                        Mencari &ldquo;{searchQuery}&rdquo;...
-                      </div>
-                    ) : onlineError ? (
-                      <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
-                        {onlineError}
-                      </div>
-                    ) : onlineResults.length === 0 && hasSearchedOnline ? (
-                      filteredCatalog.length > 0 ||
-                      kidungFragmentResults.length > 0 ||
-                      filteredLocalSongs.length > 0 ? (
-                        <div className="rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 px-3 py-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                          <span>Lagu yang dicari belum ada di atas?</span>
-                          <a
-                            href={`https://www.google.com/search?q=${encodeURIComponent(
-                              `"${searchQuery.trim()}" lirik lagu rohani`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0"
-                          >
-                            Cari di Google
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
-                          </p>
-                          <div className="flex flex-wrap items-center justify-center gap-2">
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(
-                                `"${searchQuery.trim()}" lirik lagu rohani`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 transition"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                              Cari di Google
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingReferenceUrl(undefined);
-                                setEditingSong({
-                                  id: '',
-                                  title: searchQuery.trim(),
-                                  artist: '',
-                                  language: 'ID',
-                                  category: 'Pujian & Penyembahan',
-                                  rawLyrics: '[Bait 1]\n\n[Reff]\n',
-                                  source: 'custom',
-                                  updatedAt: Date.now(),
-                                });
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/25 transition cursor-pointer"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              Tempel Lirik
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    ) : (
-                      <div className="space-y-1.5">
-                        {onlineResults.map((res) => {
-                          const isSelected = selectedSong?.id === `online-${res.id}`;
-                          const onlineSnippet = extractMatchingSnippet(res.rawLyrics, searchQuery, 88);
-                          return (
-                            <div
-                              key={res.id}
-                              onClick={() => handleSelectOnlineSong(res)}
-                              className={`group rounded-xl border p-2.5 transition cursor-pointer ${
-                                isSelected
-                                  ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/10'
-                                  : 'border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 hover:bg-sky-50/50 dark:hover:bg-slate-900/80'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
-                                      ONLINE
-                                    </span>
-                                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                      {res.title}
-                                    </p>
-                                  </div>
-                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                    {res.artist}
-                                    {res.album ? ` • ${res.album}` : ''}
-                                  </p>
-                                  {onlineSnippet && (
-                                    <p className="mt-1 text-[10.5px] italic text-sky-700 dark:text-sky-300 line-clamp-2">
-                                      &ldquo;{onlineSnippet}&rdquo;
-                                    </p>
-                                  )}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleSaveOnlineToLibrary(convertOnlineToSong(res));
-                                  }}
-                                  title="Simpan permanen offline"
-                                  className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-amber-100 dark:hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
-                                >
-                                  <BookmarkPlus className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`shrink-0 text-[10px] font-bold uppercase ${getCategoryBadgeStyle(
+                                  entry.group
+                                )}`}
+                              >
+                                {getCategoryTagText(entry)}
+                              </span>
+                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                {entry.title}
+                              </p>
                             </div>
-                          );
-                        })}
-                      </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {entry.artist}
+                            </p>
+                            {matchedSnippet && (
+                              <GoogleLyricSnippet snippet={matchedSnippet} query={searchQuery} />
+                            )}
+                          </div>
+
+                          <div className="shrink-0">
+                            {isLoading ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-emerald-600 dark:text-emerald-400" />
+                            ) : cachedLocal ? (
+                              <span
+                                title="Sudah tersimpan offline"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400"
+                              >
+                                <Check className="h-3 w-3" />
+                                Siap
+                              </span>
+                            ) : (
+                              <span
+                                title="Klik untuk memuat lirik"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-600 dark:text-sky-400"
+                              >
+                                <CloudDownload className="h-3 w-3" />
+                                Muat
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+
+                    {filteredCatalog.length > catalogLimit && (
+                      <button
+                        type="button"
+                        onClick={() => setCatalogLimit((prev) => prev + 100)}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer mt-2"
+                      >
+                        Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
+                      </button>
                     )}
                   </div>
                 )}
-              </div>
-            </div>
-          ) : leftTab === 'catalog' ? (
-            /* DAFTAR LAGU (KATALOG LENGKAP TANPA LABEL ERA) */
-            <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={catalogSearch}
-                    onChange={(e) => {
-                      setCatalogSearch(e.target.value);
-                      setCatalogLimit(80);
-                    }}
-                    placeholder="Cari di daftar (misal: KJ 40, PKJ 15, Bapa...)"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
-                  />
-                  {catalogSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatalogSearch('');
-                        setCatalogLimit(80);
-                      }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
 
-                {/* Clean Category Filter Pills */}
-                <div className="flex flex-wrap gap-1">
-                  {CATEGORY_LABELS.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setCategoryFilter(cat.id);
-                        setCatalogLimit(80);
-                      }}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                        categoryFilter === cat.id
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>Klik judul lagu untuk membuka liriknya</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                    {filteredCatalog.length} lagu
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
-                {filteredCatalog.slice(0, catalogLimit).map(({ entry, matchedSnippet }) => {
-                  const cachedLocal = findLocalMatchForCatalog(entry);
-                  const isLoading = loadingCatalogId === entry.id;
-                  const isSelected =
-                    selectedSong &&
-                    (selectedSong.id === entry.id ||
-                      (cachedLocal && selectedSong.id === cachedLocal.id));
-
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => handleSelectCatalogEntry(entry)}
-                      className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
-                        isSelected
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10'
-                          : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`shrink-0 text-[10px] font-bold uppercase ${getCategoryBadgeStyle(
-                              entry.group
-                            )}`}
-                          >
-                            {getCategoryTagText(entry)}
-                          </span>
-                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                            {entry.title}
-                          </p>
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {entry.artist}
-                        </p>
-                        {matchedSnippet && (
-                          <GoogleLyricSnippet snippet={matchedSnippet} query={catalogSearch} />
-                        )}
-                      </div>
-
-                      <div className="shrink-0">
-                        {isLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-emerald-600 dark:text-emerald-400" />
-                        ) : cachedLocal ? (
-                          <span
-                            title="Sudah tersimpan offline"
-                            className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400"
-                          >
-                            <Check className="h-3 w-3" />
-                            Siap
-                          </span>
-                        ) : (
-                          <span
-                            title="Klik untuk memuat lirik"
-                            className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-600 dark:text-sky-400"
-                          >
-                            <CloudDownload className="h-3 w-3" />
-                            Muat
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-                {filteredCatalog.length > catalogLimit && (
-                  <button
-                    type="button"
-                    onClick={() => setCatalogLimit((prev) => prev + 100)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer mt-2"
-                  >
-                    Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
-                  </button>
-                )}
-
-                {/* Auto Online & Kidung Full-Text Fallback right inside Daftar tab when user searches any song */}
-                {catalogSearch.trim().length >= 2 && (
-                  <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800/70 space-y-2">
+                {/* LIVE KIDUNG FULL-TEXT & ONLINE SEARCH FALLBACK */}
+                {categoryFilter !== 'saved' && searchQuery.trim().length >= 2 && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800/70 space-y-2.5">
                     {kidungFragmentResults.length > 0 && (
-                      <div className="space-y-1.5 pb-1">
+                      <div className="space-y-1.5">
                         <span className="inline-flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                           <BookOpen className="h-3 w-3" />
-                          Cocok Lirik di Buku Kidung ({kidungFragmentResults.length})
+                          Dari Buku Kidung ({kidungFragmentResults.length})
                         </span>
-                        {kidungFragmentResults.slice(0, 5).map((hit) => (
+                        {kidungFragmentResults.slice(0, 6).map((hit) => (
                           <button
                             key={hit.pageId}
                             type="button"
@@ -2416,54 +2119,127 @@ export const OperatorConsole: React.FC = () => {
                               </p>
                             </div>
                             {hit.snippet && (
-                              <GoogleLyricSnippet snippet={hit.snippet} query={catalogSearch} />
+                              <GoogleLyricSnippet snippet={hit.snippet} query={searchQuery} />
                             )}
                           </button>
                         ))}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between px-1">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-                        <Globe className="h-3 w-3" />
-                        Hasil Pencarian Online ({onlineResults.length})
-                      </span>
-                      {onlineLoading && (
-                        <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                          <Globe className="h-3 w-3" />
+                          Hasil Pencarian Online ({onlineResults.length})
+                        </span>
+                        {onlineLoading && (
+                          <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
+                        )}
+                      </div>
+
+                      {onlineError ? (
+                        <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+                          {onlineError}
+                        </div>
+                      ) : onlineResults.length === 0 && hasSearchedOnline && !onlineLoading ? (
+                        filteredCatalog.length > 0 ||
+                        kidungFragmentResults.length > 0 ||
+                        filteredLocalSongs.length > 0 ? (
+                          <div className="rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span>Belum ketemu yang dicari?</span>
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(
+                                `"${searchQuery.trim()}" lirik lagu rohani`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0"
+                            >
+                              Cari di Google
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        ) : (
+                          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              <a
+                                href={`https://www.google.com/search?q=${encodeURIComponent(
+                                  `"${searchQuery.trim()}" lirik lagu rohani`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:border-sky-400 transition"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Cari di Google
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingReferenceUrl(undefined);
+                                  setEditingSong({
+                                    id: '',
+                                    title: searchQuery.trim(),
+                                    artist: '',
+                                    language: 'ID',
+                                    category: 'Pujian & Penyembahan',
+                                    rawLyrics: '[Bait 1]\n\n[Reff]\n',
+                                    source: 'custom',
+                                    updatedAt: Date.now(),
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:border-amber-400 transition cursor-pointer"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tempel Lirik
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      ) : (
+                        onlineResults.slice(0, 10).map((res) => {
+                          const onlineSnippet = extractMatchingSnippet(res.rawLyrics, searchQuery, 104);
+                          return (
+                            <div
+                              key={res.id}
+                              onClick={() => handleSelectOnlineSong(res)}
+                              className="rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                                    ONLINE
+                                  </span>
+                                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                    {res.title}
+                                  </p>
+                                </div>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  {res.artist}
+                                </p>
+                                {onlineSnippet && (
+                                  <GoogleLyricSnippet snippet={onlineSnippet} query={searchQuery} />
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSaveOnlineToLibrary(convertOnlineToSong(res));
+                                }}
+                                title="Simpan offline"
+                                className="shrink-0 rounded-md p-1 text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
+                              >
+                                <BookmarkPlus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })
                       )}
                     </div>
-                    {onlineResults.slice(0, 8).map((res) => (
-                      <div
-                        key={res.id}
-                        onClick={() => handleSelectOnlineSong(res)}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
-                              ONLINE
-                            </span>
-                            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                              {res.title}
-                            </p>
-                          </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            {res.artist}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSaveOnlineToLibrary(convertOnlineToSong(res));
-                          }}
-                          title="Simpan offline"
-                          className="shrink-0 rounded-md p-1 text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
-                        >
-                          <BookmarkPlus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
                   </div>
                 )}
               </div>
