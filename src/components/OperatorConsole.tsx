@@ -38,7 +38,7 @@ import {
   Sun,
   Moon,
   Sparkles,
-  Lock,
+  RotateCcw,
   BookMarked,
   Megaphone,
 } from 'lucide-react';
@@ -3462,13 +3462,37 @@ export const OperatorConsole: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <span
-                title="Style tulisan ini otomatis tersimpan & tidak berubah saat ganti lagu"
-                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
-              >
-                <Lock className="h-3 w-3" />
-                Tetap
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label
+                  title="Ubah warna teks"
+                  className="relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-300 dark:border-white/60 shadow-sm cursor-pointer transition hover:scale-110"
+                  style={{ backgroundColor: liveState.typography.textColor || '#ffffff' }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Pilih warna teks"
+                    value={liveState.typography.textColor || '#ffffff'}
+                    onChange={(e) => updateTypography({ textColor: e.target.value })}
+                    className="sr-only"
+                  />
+                </label>
+                {(liveState.typography.textColor || '#ffffff').toLowerCase() !== '#ffffff' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateTypography(
+                        { textColor: '#ffffff' },
+                        'Warna teks dikembalikan ke default (Putih)'
+                      )
+                    }
+                    title="Kembalikan ke warna default (Putih)"
+                    aria-label="Reset warna teks ke default"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:border-amber-500 transition cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

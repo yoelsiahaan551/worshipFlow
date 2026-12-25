@@ -176,6 +176,7 @@ export type TransitionOption = 'fade' | 'slide' | 'zoom' | 'none';
 
 export interface TypographySettings {
   textStyle?: TextStyleOption;
+  textColor?: string;
   fontFamily: FontFamilyOption;
   fontSize: number; // percentage scale 3.2 - 7.5 cqw
   textAlign: 'center' | 'left';
@@ -219,6 +220,7 @@ export interface LiveProjectionState {
 
 export const DEFAULT_TYPOGRAPHY: TypographySettings = {
   textStyle: 'clean-worship',
+  textColor: '#ffffff',
   fontFamily: 'sans',
   fontSize: 4.8,
   textAlign: 'center',

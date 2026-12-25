@@ -63,14 +63,19 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     }
   }, [typography.textShadow]);
 
+  const activeTextColor = typography.textColor || '#ffffff';
+
   const styledTextVisual = useMemo(() => {
     return {
       wrapperClass: '',
-      textClass: 'text-white font-semibold tracking-tight',
-      textStyle: textShadowStyle,
+      textClass: 'font-semibold tracking-tight',
+      textStyle: {
+        ...textShadowStyle,
+        color: activeTextColor,
+      } as React.CSSProperties,
       lineStyle: undefined as React.CSSProperties | undefined,
     };
-  }, [textShadowStyle]);
+  }, [textShadowStyle, activeTextColor]);
 
   const transitionAnimClass = useMemo(() => {
     switch (typography.transition) {
