@@ -3219,42 +3219,35 @@ export const OperatorConsole: React.FC = () => {
           {/* LIVE MONITOR PREVIEW */}
           <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1321] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
-                  3. Monitor Proyektor
-                </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+                3. Monitor Proyektor
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0 ${
+                  !projectorConnected
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : liveState.mode === 'live'
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : liveState.mode === 'clear'
+                    ? 'text-sky-600 dark:text-sky-400'
+                    : liveState.mode === 'logo'
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold truncate ${
-                    !projectorConnected
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : liveState.mode === 'live'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : liveState.mode === 'clear'
-                      ? 'text-sky-600 dark:text-sky-400'
-                      : liveState.mode === 'logo'
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-slate-500 dark:text-slate-400'
+                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                    projectorConnected && liveState.mode === 'live'
+                      ? 'bg-emerald-500 animate-pulse'
+                      : 'bg-current'
                   }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      projectorConnected && liveState.mode === 'live'
-                        ? 'bg-emerald-500 animate-pulse'
-                        : 'bg-current'
-                    }`}
-                  />
-                  {projectorConnected
-                    ? liveState.mode === 'live'
-                      ? 'Sedang Tayang'
-                      : `Tayang • ${projectorModeLabel}`
-                    : 'Belum Ditayangkan'}
-                </span>
-              </div>
-              {projectorConnected && isCenterDifferentFromLive && (
-                <span className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
-                  Panel tengah belum tayang
-                </span>
-              )}
+                />
+                {projectorConnected
+                  ? liveState.mode === 'live'
+                    ? 'Sedang Tayang'
+                    : `Tayang • ${projectorModeLabel}`
+                  : 'Belum Ditayangkan'}
+              </span>
             </div>
 
             {/* 16:9 Live Preview Canvas */}
@@ -3276,7 +3269,7 @@ export const OperatorConsole: React.FC = () => {
                 </span>
                 <span className="font-semibold">{liveNowSummary}</span>
               </div>
-              {!projectorConnected && (
+              {!projectorConnected ? (
                 <button
                   type="button"
                   onClick={openProjectorWindow}
@@ -3284,7 +3277,11 @@ export const OperatorConsole: React.FC = () => {
                 >
                   Aktifkan Proyektor →
                 </button>
-              )}
+              ) : isCenterDifferentFromLive ? (
+                <span className="shrink-0 font-semibold text-amber-600 dark:text-amber-400">
+                  Tengah belum tayang
+                </span>
+              ) : null}
             </div>
 
             {/* Prev / Next Slide */}
