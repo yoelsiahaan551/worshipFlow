@@ -1343,18 +1343,18 @@ export const OperatorConsole: React.FC = () => {
   const getCategoryBadgeStyle = (group: WorshipCategory) => {
     switch (group) {
       case 'pujian':
-        return 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30';
+        return 'text-amber-600 dark:text-amber-400';
       case 'kj':
       case 'pkj':
       case 'nkb':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
+        return 'text-emerald-600 dark:text-emerald-400';
       case 'natal':
-        return 'bg-red-100 text-red-800 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30';
+        return 'text-red-600 dark:text-red-400';
       case 'katolik':
-        return 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30';
+        return 'text-indigo-600 dark:text-indigo-400';
       case 'western':
       default:
-        return 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30';
+        return 'text-sky-600 dark:text-sky-400';
     }
   };
 
@@ -1413,7 +1413,7 @@ export const OperatorConsole: React.FC = () => {
             <div className="leading-tight">
               <div className="font-bold text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
                 Worshell
-                <span className="hidden sm:inline-block rounded-md bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                <span className="hidden sm:inline-block text-[10px] font-bold tracking-wider text-amber-600 dark:text-amber-400">
                   MULTIMEDIA
                 </span>
               </div>
@@ -1425,12 +1425,12 @@ export const OperatorConsole: React.FC = () => {
 
           <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
 
-          {/* Projector Status */}
+          {/* Projector Status (clean text + dot, no pill box) */}
           <div
-            className={`hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+            className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold ${
               projectorConnected
-                ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <span
@@ -1601,8 +1601,8 @@ export const OperatorConsole: React.FC = () => {
               <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               Jadwal
               {scheduleSongs.length > 0 && (
-                <span className="rounded-full bg-sky-100 dark:bg-sky-500/20 px-1 text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
-                  {scheduleSongs.length}
+                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                  ({scheduleSongs.length})
                 </span>
               )}
             </button>
@@ -1728,13 +1728,13 @@ export const OperatorConsole: React.FC = () => {
                                   <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                     <span className="truncate">{song.artist}</span>
                                     {song.musicalKey && (
-                                      <span className="shrink-0 rounded bg-slate-200 dark:bg-slate-800 px-1.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
-                                        {song.musicalKey}
+                                      <span className="shrink-0 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                        • {song.musicalKey}
                                       </span>
                                     )}
                                   </div>
                                   {matchedSnippet && (
-                                    <p className="mt-1 rounded-md bg-amber-100/70 dark:bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/25 px-2 py-0.5 text-[10.5px] italic text-amber-900 dark:text-amber-200 line-clamp-2">
+                                    <p className="mt-1 text-[10.5px] italic text-amber-700 dark:text-amber-300 line-clamp-2">
                                       &ldquo;{matchedSnippet}&rdquo;
                                     </p>
                                   )}
@@ -1815,7 +1815,7 @@ export const OperatorConsole: React.FC = () => {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <span
-                                  className={`shrink-0 rounded border px-1.5 py-0.2 text-[9px] font-bold ${getCategoryBadgeStyle(
+                                  className={`shrink-0 text-[10px] font-bold uppercase ${getCategoryBadgeStyle(
                                     entry.group
                                   )}`}
                                 >
@@ -1829,7 +1829,7 @@ export const OperatorConsole: React.FC = () => {
                                 {entry.artist}
                               </p>
                               {matchedSnippet && (
-                                <p className="mt-1 rounded-md bg-emerald-100/70 dark:bg-emerald-500/10 border border-emerald-300/60 dark:border-emerald-500/25 px-2 py-0.5 text-[10.5px] italic text-emerald-900 dark:text-emerald-200 line-clamp-2">
+                                <p className="mt-1 text-[10.5px] italic text-emerald-700 dark:text-emerald-300 line-clamp-2">
                                   Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
                                 </p>
                               )}
@@ -1873,7 +1873,7 @@ export const OperatorConsole: React.FC = () => {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 {hit.hymnCode && (
-                                  <span className="shrink-0 rounded bg-teal-100 dark:bg-teal-500/20 border border-teal-300 dark:border-teal-500/40 px-1.5 py-0.2 text-[9px] font-bold text-teal-800 dark:text-teal-300">
+                                  <span className="shrink-0 text-[10px] font-bold text-teal-600 dark:text-teal-400">
                                     {hit.hymnCode}
                                   </span>
                                 )}
@@ -2027,7 +2027,7 @@ export const OperatorConsole: React.FC = () => {
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="shrink-0 rounded bg-sky-100 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/30 px-1 py-0.2 text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                                    <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
                                       ONLINE
                                     </span>
                                     <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -2039,7 +2039,7 @@ export const OperatorConsole: React.FC = () => {
                                     {res.album ? ` • ${res.album}` : ''}
                                   </p>
                                   {onlineSnippet && (
-                                    <p className="mt-1 rounded-md bg-sky-100/70 dark:bg-sky-500/10 border border-sky-300/60 dark:border-sky-500/25 px-2 py-0.5 text-[10.5px] italic text-sky-900 dark:text-sky-200 line-clamp-2">
+                                    <p className="mt-1 text-[10.5px] italic text-sky-700 dark:text-sky-300 line-clamp-2">
                                       &ldquo;{onlineSnippet}&rdquo;
                                     </p>
                                   )}
@@ -2148,7 +2148,7 @@ export const OperatorConsole: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`shrink-0 rounded border px-1.5 py-0.2 text-[9px] font-bold uppercase ${getCategoryBadgeStyle(
+                            className={`shrink-0 text-[10px] font-bold uppercase ${getCategoryBadgeStyle(
                               entry.group
                             )}`}
                           >
@@ -2162,7 +2162,7 @@ export const OperatorConsole: React.FC = () => {
                           {entry.artist}
                         </p>
                         {matchedSnippet && (
-                          <p className="mt-1 rounded-md bg-emerald-100/70 dark:bg-emerald-500/10 border border-emerald-300/60 dark:border-emerald-500/25 px-2 py-0.5 text-[10.5px] italic text-emerald-900 dark:text-emerald-200 line-clamp-2">
+                          <p className="mt-1 text-[10.5px] italic text-emerald-700 dark:text-emerald-300 line-clamp-2">
                             Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
                           </p>
                         )}
@@ -2174,7 +2174,7 @@ export const OperatorConsole: React.FC = () => {
                         ) : cachedLocal ? (
                           <span
                             title="Sudah tersimpan offline"
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                            className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400"
                           >
                             <Check className="h-3 w-3" />
                             Siap
@@ -2182,9 +2182,9 @@ export const OperatorConsole: React.FC = () => {
                         ) : (
                           <span
                             title="Klik untuk memuat lirik"
-                            className="inline-flex items-center gap-1 rounded-md bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300"
+                            className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-600 dark:text-sky-400"
                           >
-                            <CloudDownload className="h-3 w-3 text-sky-600 dark:text-sky-400" />
+                            <CloudDownload className="h-3 w-3" />
                             Muat
                           </span>
                         )}
@@ -2365,10 +2365,10 @@ export const OperatorConsole: React.FC = () => {
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-xs font-semibold truncate">{book.name}</span>
                             <span
-                              className={`shrink-0 rounded px-1 text-[9px] font-bold ${
+                              className={`shrink-0 text-[9.5px] font-bold ${
                                 book.testament === 'PL'
-                                  ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                                  : 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-indigo-600 dark:text-indigo-400'
                               }`}
                             >
                               {book.testament}
@@ -2503,7 +2503,7 @@ export const OperatorConsole: React.FC = () => {
                       <h1 className="text-base font-bold text-slate-900 dark:text-white">
                         {bibleBook.name} {bibleChapter}
                       </h1>
-                      <span className="rounded-md bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-300 dark:border-indigo-500/40 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
+                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
                         {bibleTranslation}
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -2646,17 +2646,18 @@ export const OperatorConsole: React.FC = () => {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="inline-block rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300">
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
                               {bibleBook.name} {bibleChapter}:{slide.startVerse}
                               {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
                             </span>
                             {isLive && (
-                              <span className="inline-flex items-center rounded-full bg-amber-500 dark:bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 tracking-wider">
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                                 LIVE
                               </span>
                             )}
                             {isQueued && (
-                              <span className="inline-flex items-center rounded-full bg-sky-600 dark:bg-sky-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                              <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
                                 {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
                               </span>
                             )}
@@ -2694,13 +2695,13 @@ export const OperatorConsole: React.FC = () => {
                         {selectedSong.title}
                       </h1>
                       {selectedSong.musicalKey && (
-                        <span className="rounded-md bg-amber-100 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                          Nada: {selectedSong.musicalKey}
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                          • Nada {selectedSong.musicalKey}
                         </span>
                       )}
                       {liveState.songId === selectedSong.id && liveState.mode === 'live' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                          <Radio className="h-2.5 w-2.5 animate-pulse" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <Radio className="h-3 w-3 animate-pulse" />
                           SEDANG TAMPIL
                         </span>
                       )}
@@ -2827,7 +2828,7 @@ export const OperatorConsole: React.FC = () => {
                       >
                         <div className="flex items-center justify-between gap-2 mb-2.5">
                           <span
-                            className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${getSectionBadgeClasses(
+                            className={`text-[11px] font-bold uppercase tracking-wide ${getSectionBadgeClasses(
                               slide.type
                             )}`}
                           >
@@ -2835,12 +2836,13 @@ export const OperatorConsole: React.FC = () => {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isThisSlideLive && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 dark:bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 tracking-wider">
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                                 LIVE
                               </span>
                             )}
                             {isThisSlideQueued && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 dark:bg-sky-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                              <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
                                 {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
                               </span>
                             )}
@@ -2913,14 +2915,14 @@ export const OperatorConsole: React.FC = () => {
                   3. Layar Proyektor
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                     liveState.mode === 'live'
-                      ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
+                      ? 'text-emerald-600 dark:text-emerald-400'
                       : liveState.mode === 'clear'
-                      ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40'
+                      ? 'text-sky-600 dark:text-sky-400'
                       : liveState.mode === 'logo'
-                      ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   <span
@@ -3058,9 +3060,9 @@ export const OperatorConsole: React.FC = () => {
               </select>
               <span
                 title="Font ini otomatis tersimpan & tidak berubah saat ganti lagu"
-                className="inline-flex items-center gap-0.5 rounded bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0"
+                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
               >
-                <Lock className="h-2.5 w-2.5" />
+                <Lock className="h-3 w-3" />
                 Tetap
               </span>
             </div>

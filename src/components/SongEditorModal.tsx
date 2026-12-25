@@ -325,7 +325,7 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span
-                        className={`inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${getSectionBadgeClasses(
+                        className={`text-[11px] font-bold uppercase tracking-wide ${getSectionBadgeClasses(
                           slide.type
                         )}`}
                       >
