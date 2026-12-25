@@ -2142,9 +2142,9 @@ export const OperatorConsole: React.FC = () => {
                           slide.type
                         )} ${
                           isThisSlideLive
-                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-slate-900 dark:to-slate-900 shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
                             : isThisSlideQueued
-                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-sky-950/30 ring-2 ring-sky-400/40'
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
                             : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
                         }`}
                       >
