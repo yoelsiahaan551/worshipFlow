@@ -3391,9 +3391,6 @@ export const OperatorConsole: React.FC = () => {
                           className="h-14 w-full relative"
                           style={{ background: preset.previewGradient }}
                         >
-                          <span className="absolute top-1.5 left-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white/95 backdrop-blur-sm">
-                            {preset.mood}
-                          </span>
                           {active && (
                             <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-400 text-slate-950">
                               <Check className="h-3 w-3 stroke-[3]" />
