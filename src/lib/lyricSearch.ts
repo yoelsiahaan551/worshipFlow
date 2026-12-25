@@ -9,18 +9,40 @@
 export function normalizeForSearch(text: string): string {
   return text
     .toLowerCase()
+    // Normalize common Indonesian worship apostrophe contractions BEFORE stripping punctuation
+    .replace(/\bt['’`]?lah\b/g, 'telah')
+    .replace(/\bs['’`]?gala\b/g, 'segala')
+    .replace(/\bs['’`]?bab\b/g, 'sebab')
+    .replace(/\bs['’`]?lalu\b/g, 'selalu')
+    .replace(/\bs['’`]?lamanya\b/g, 'selamanya')
+    .replace(/\bs['’`]?mua(?:nya)?\b/g, (m) => (m.endsWith('nya') ? 'semuanya' : 'semua'))
+    .replace(/\bs['’`]?karang\b/g, 'sekarang')
+    .replace(/\bs['’`]?perti\b/g, 'seperti')
+    .replace(/\bkar['’`]?na\b/g, 'karena')
+    .replace(/\bb['’`]?rikan\b/g, 'berikan')
+    .replace(/\bb['’`]?ri\b/g, 'beri')
+    .replace(/\bt['’`]?rima\b/g, 'terima')
+    .replace(/\bkes['’`]?lamatan\b|\bkeselamatan\b/g, 'selamat')
+    .replace(/\bs['’`]?lamat\b|\bselamat\b/g, 'selamat')
+    .replace(/\bk['’`]?rajaan\b/g, 'kerajaan')
+    .replace(/\bp['’`]?nuh\b/g, 'penuh')
+    .replace(/\bd['’`]?ngan\b/g, 'dengan')
+    .replace(/\bs['’`]?nang\b/g, 'senang')
     .replace(/['’`".,!?;:()[\]{}]/g, ' ')
-    .replace(/-+/g, '')
+    .replace(/-+/g, ' ')
     .replace(
-      /\b(ku)\s+(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi|bri|beri|datang|angkat|lihat|dengar|hilang|dapat|rindu|cinta|kasihi|menang|yakin|bawa|punya|tunggu|cari|berseru|menari|berdiri|memuji|tinggikan)\b/g,
+      /\b(ku)\s+(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi|beri|datang|angkat|lihat|dengar|hilang|dapat|rindu|cinta|kasihi|menang|yakin|bawa|punya|tunggu|cari|berseru|menari|berdiri|memuji|tinggikan)\b/g,
       '$1$2'
     )
     .replace(/([a-z]{3,})\s+(ku|mu|nya)\b/g, '$1$2')
     .replace(/\bmaha\s+(besar|kuasa|kudus|tinggi|mulia|kasih|esa|adil|tahu)\b/g, 'maha$1')
     .replace(/\bkehidupan\b/g, 'hidup')
-    .replace(/\bkeselamatan\b|\bkeslamatan\b|\bslamat\b/g, 'selamat')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function toSpaceless(normText: string): string {
+  return normText.replace(/\s+/g, '');
 }
 
 const INDONESIAN_STOPWORDS = new Set([
@@ -90,7 +112,16 @@ export function matchLyricFragment(haystack: string, query: string): number {
 
   // Strongest: exact normalized phrase match
   if (hNorm.includes(qNorm)) {
-    return 125 + Math.min(40, qNorm.length);
+    return 130 + Math.min(40, qNorm.length);
+  }
+
+  // Space-insensitive phrase match: handles wrong/missing/extra spaces (e.g. "hariini hari yang telah", "suka suka mu tuhan", "ratakantanah")
+  const qNoSpace = toSpaceless(qNorm);
+  if (qNoSpace.length >= 5) {
+    const hNoSpace = toSpaceless(hNorm);
+    if (hNoSpace.includes(qNoSpace)) {
+      return 120 + Math.min(35, qNoSpace.length);
+    }
   }
 
   // Multi-word fragment matching (handles forgotten/extra words in a lyric line)
@@ -158,6 +189,10 @@ export function highlightSnippetParts(snippet: string, query: string): Highlight
   if (queryTokens.length === 0) return [{ text: snippet, matched: false }];
 
   const allowPrefix = queryTokens.length === 1;
+  const qNoSpace = toSpaceless(qNorm);
+  const snippetNoSpace = toSpaceless(normalizeForSearch(snippet));
+  const isSpacelessPhraseHit = qNoSpace.length >= 5 && snippetNoSpace.includes(qNoSpace);
+
   // Tokenize preserving whitespace and punctuation cleanly
   const chunks = snippet.split(/(\s+)/);
   const parts: HighlightPart[] = [];
@@ -171,6 +206,7 @@ export function highlightSnippetParts(snippet: string, query: string): Highlight
 
     // Check if this display word (including hyphenated Indonesian words like "Suka-suka-Mu") matches any query token
     const chunkNorm = normalizeForSearch(chunk);
+    const chunkNoSpace = toSpaceless(chunkNorm);
     const subWords = chunk
       .toLowerCase()
       .replace(/['’`".,!?;:()[\]{}]/g, '')
@@ -178,22 +214,27 @@ export function highlightSnippetParts(snippet: string, query: string): Highlight
       .filter(Boolean);
 
     let isMatch = false;
-    for (const qt of queryTokens) {
-      const qtStem = qt.replace(/^([a-z]{3,})(ku|mu|nya)$/, '$1');
-      if (
-        hasWordToken(chunkNorm, qt, allowPrefix) ||
-        subWords.some(
-          (sw) =>
-            sw === qt ||
-            sw === qtStem ||
-            sw === `${qt}ku` ||
-            sw === `${qt}mu` ||
-            sw === `${qt}nya` ||
-            (allowPrefix && qt.length >= 4 && sw.startsWith(qt))
-        )
-      ) {
-        isMatch = true;
-        break;
+    if (isSpacelessPhraseHit && chunkNoSpace.length >= 3 && qNoSpace.includes(chunkNoSpace)) {
+      isMatch = true;
+    }
+    if (!isMatch) {
+      for (const qt of queryTokens) {
+        const qtStem = qt.replace(/^([a-z]{3,})(ku|mu|nya)$/, '$1');
+        if (
+          hasWordToken(chunkNorm, qt, allowPrefix) ||
+          subWords.some(
+            (sw) =>
+              sw === qt ||
+              sw === qtStem ||
+              sw === `${qt}ku` ||
+              sw === `${qt}mu` ||
+              sw === `${qt}nya` ||
+              (allowPrefix && qt.length >= 4 && sw.startsWith(qt))
+          )
+        ) {
+          isMatch = true;
+          break;
+        }
       }
     }
 
@@ -280,10 +321,12 @@ export function extractMatchingSnippet(
   let bestLine = '';
   let bestScore = 0;
 
+  const qNoSpace = toSpaceless(qNorm);
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const lineNorm = normalizeForSearch(line);
-    if (lineNorm.includes(qNorm)) {
+    if (lineNorm.includes(qNorm) || (qNoSpace.length >= 5 && toSpaceless(lineNorm).includes(qNoSpace))) {
       bestIdx = i;
       bestLine = line;
       bestScore = 1000;
@@ -305,7 +348,7 @@ export function extractMatchingSnippet(
     for (let i = 0; i < lines.length - 1; i++) {
       const pair = `${lines[i]} — ${lines[i + 1]}`;
       const pairNorm = normalizeForSearch(pair);
-      if (pairNorm.includes(qNorm)) {
+      if (pairNorm.includes(qNorm) || (qNoSpace.length >= 5 && toSpaceless(pairNorm).includes(qNoSpace))) {
         bestLine = pair;
         bestScore = 999;
         break;

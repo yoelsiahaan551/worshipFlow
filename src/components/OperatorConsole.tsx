@@ -675,52 +675,61 @@ export const OperatorConsole: React.FC = () => {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim();
-    const pool = allCatalogEntries.filter((entry) => {
-      if (categoryFilter === 'saved') return false;
-      if (categoryFilter !== 'all' && entry.group !== categoryFilter) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!q) {
-      return pool.map((entry) => ({ entry, matchedSnippet: null as string | null }));
-    }
+    if (categoryFilter === 'saved') return [];
 
     const localById = new Map<string, Song>();
     for (const s of onlineCacheSongs) localById.set(s.id, s);
     for (const s of songs) localById.set(s.id, s);
 
-    const scored: { entry: CatalogSongEntry; score: number; matchedSnippet: string | null }[] = [];
-    for (const entry of pool) {
-      const metaText = `${entry.title} ${entry.artist} ${entry.category} ${entry.hymnCode || ''}`;
-      const metaScore = matchLyricFragment(metaText, q);
-
-      const localSong =
-        (entry.builtinSongId ? localById.get(entry.builtinSongId) : undefined) ||
-        localById.get(entry.id);
-
-      const hooks = getCatalogLyricHooks(entry);
-      const snippetBank = entry.lyricSnippets || extraSnippets[entry.id] || '';
-      const combinedLyricBank = [
-        localSong?.rawLyrics || '',
-        hooks ? hooks.replace(/\s*\/\s*/g, '\n') : '',
-        snippetBank,
-      ]
-        .filter(Boolean)
-        .join('\n');
-
-      const lyricScore = combinedLyricBank ? matchLyricFragment(combinedLyricBank, q) : 0;
-      const best = Math.max(metaScore * 1.4, lyricScore);
-      if (best > 0) {
-        const snippet =
-          lyricScore > 0 ? extractMatchingSnippet(combinedLyricBank, q, 104) : null;
-        scored.push({ entry, score: best, matchedSnippet: snippet });
+    const runSearch = (entries: CatalogSongEntry[]) => {
+      if (!q) {
+        return entries.map((entry) => ({ entry, matchedSnippet: null as string | null }));
       }
+      const scored: { entry: CatalogSongEntry; score: number; matchedSnippet: string | null }[] = [];
+      for (const entry of entries) {
+        const metaText = `${entry.title} ${entry.artist} ${entry.category} ${entry.hymnCode || ''}`;
+        const metaScore = matchLyricFragment(metaText, q);
+
+        const localSong =
+          (entry.builtinSongId ? localById.get(entry.builtinSongId) : undefined) ||
+          localById.get(entry.id);
+
+        const hooks = getCatalogLyricHooks(entry);
+        const snippetBank = entry.lyricSnippets || extraSnippets[entry.id] || '';
+        const combinedLyricBank = [
+          localSong?.rawLyrics || '',
+          hooks ? hooks.replace(/\s*\/\s*/g, '\n') : '',
+          snippetBank,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const lyricScore = combinedLyricBank ? matchLyricFragment(combinedLyricBank, q) : 0;
+        const best = Math.max(metaScore * 1.4, lyricScore);
+        if (best > 0) {
+          const snippet =
+            lyricScore > 0 ? extractMatchingSnippet(combinedLyricBank, q, 104) : null;
+          scored.push({ entry, score: best, matchedSnippet: snippet });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score);
+      return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
+    };
+
+    const primaryPool =
+      categoryFilter === 'all'
+        ? allCatalogEntries
+        : allCatalogEntries.filter((entry) => entry.group === categoryFilter);
+
+    const primaryResults = runSearch(primaryPool);
+
+    // If user forgot a category filter pill was selected and gets 0 matches while searching,
+    // automatically search ALL categories so they never hit a dead end!
+    if (q.length >= 2 && categoryFilter !== 'all' && primaryResults.length === 0) {
+      return runSearch(allCatalogEntries);
     }
 
-    scored.sort((a, b) => b.score - a.score);
-    return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
+    return primaryResults;
   }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(

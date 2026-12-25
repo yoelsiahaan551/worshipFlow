@@ -814,4 +814,29 @@ Semua saling mengasihi
 Betapa s'nang ku menjadi
 Keluarganya Tuhan`,
   },
+  {
+    id: 'builtin-bersuka-dalam-tuhan',
+    title: 'Bersuka Dalam Tuhan',
+    artist: 'Mazmur 118:24 / Pujian Rohani',
+    language: 'ID',
+    musicalKey: 'G',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Hari ini hari yang telah dijadikan Tuhan
+Mari kita bersuka
+Hari ini hari yang telah dijadikan Tuhan
+Mari kita bersuka
+
+[Bait 2]
+Di dalam Tuhan bersuka
+Di dalam Tuhan bersuka
+
+[Reff]
+Bersuka, bersuka dalam Tuhan
+Mari bersuka, bersukacitalah
+Bersuka, bersuka dalam Tuhan
+S'karang bersuka, bersukacitalah`,
+  },
 ];

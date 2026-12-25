@@ -1479,10 +1479,11 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
   {
     id: 'cat-puj-sukacita-melimpah',
     title: 'Bersuka Dalam Tuhan',
-    artist: 'True Worshippers / Pujian Rohani',
+    artist: 'Mazmur 118:24 / Pujian Rohani',
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Bersuka Dalam Tuhan',
+    builtinSongId: 'builtin-bersuka-dalam-tuhan',
   },
   {
     id: 'cat-puj-bapa-ku-rindu',
