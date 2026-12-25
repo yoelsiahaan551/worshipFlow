@@ -58,7 +58,34 @@ export interface BackgroundPreset {
 
 export type ProjectionMode = 'live' | 'clear' | 'black' | 'logo';
 
-export type FontFamilyOption = 'sans' | 'serif' | 'display' | 'clean';
+export type FontFamilyOption =
+  | 'sans'
+  | 'display'
+  | 'clean'
+  | 'rounded'
+  | 'serif'
+  | 'lora'
+  | 'classic'
+  | 'condensed';
+
+export interface FontPresetMeta {
+  id: FontFamilyOption;
+  label: string;
+  familyName: string;
+  className: string;
+}
+
+export const FONT_PRESETS: FontPresetMeta[] = [
+  { id: 'sans', label: 'Modern Sans', familyName: 'Plus Jakarta Sans', className: 'font-sans' },
+  { id: 'display', label: 'Bold Worship', familyName: 'Montserrat', className: 'font-display' },
+  { id: 'clean', label: 'Clean Inter', familyName: 'Inter', className: 'font-clean' },
+  { id: 'rounded', label: 'Soft Poppins', familyName: 'Poppins', className: 'font-rounded' },
+  { id: 'serif', label: 'Elegant Serif', familyName: 'Playfair Display', className: 'font-serif' },
+  { id: 'lora', label: 'Warm Lora', familyName: 'Lora', className: 'font-lora' },
+  { id: 'classic', label: 'Classic Book', familyName: 'Merriweather', className: 'font-classic' },
+  { id: 'condensed', label: 'Cinema Tall', familyName: 'Oswald', className: 'font-condensed' },
+];
+
 export type TextShadowOption = 'soft' | 'strong' | 'outline';
 export type TransitionOption = 'fade' | 'slide' | 'zoom' | 'none';
 

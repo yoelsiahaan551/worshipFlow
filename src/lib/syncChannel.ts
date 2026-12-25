@@ -1,4 +1,5 @@
 import { DEFAULT_PROJECTION_STATE, LiveProjectionState } from '@/types/worship';
+import { loadTypographySettings } from '@/lib/storage';
 
 export const PROJECTION_CHANNEL_NAME = 'worshipflow-projection-v1';
 export const PROJECTION_STORAGE_KEY = 'worshipflow-live-state-v1';
@@ -21,9 +22,15 @@ export function saveLiveStateToStorage(state: LiveProjectionState): void {
 
 export function loadLiveStateFromStorage(): LiveProjectionState {
   if (typeof window === 'undefined') return DEFAULT_PROJECTION_STATE;
+  const savedTypography = loadTypographySettings();
   try {
     const raw = localStorage.getItem(PROJECTION_STORAGE_KEY);
-    if (!raw) return DEFAULT_PROJECTION_STATE;
+    if (!raw) {
+      return {
+        ...DEFAULT_PROJECTION_STATE,
+        typography: savedTypography,
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<LiveProjectionState>;
     return {
       ...DEFAULT_PROJECTION_STATE,
@@ -31,10 +38,14 @@ export function loadLiveStateFromStorage(): LiveProjectionState {
       typography: {
         ...DEFAULT_PROJECTION_STATE.typography,
         ...(parsed.typography || {}),
+        ...savedTypography,
       },
     };
   } catch {
-    return DEFAULT_PROJECTION_STATE;
+    return {
+      ...DEFAULT_PROJECTION_STATE,
+      typography: savedTypography,
+    };
   }
 }
 

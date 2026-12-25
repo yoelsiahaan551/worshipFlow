@@ -39,6 +39,8 @@ import {
   CloudDownload,
   Sun,
   Moon,
+  Type,
+  Lock,
 } from 'lucide-react';
 import {
   CATEGORY_LABELS,
@@ -52,6 +54,7 @@ import {
   BackgroundPresetId,
   DEFAULT_PROJECTION_STATE,
   DEFAULT_TYPOGRAPHY,
+  FONT_PRESETS,
   FontFamilyOption,
   LiveProjectionState,
   OnlineSongResult,
@@ -140,6 +143,7 @@ export const OperatorConsole: React.FC = () => {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const projectorWindowRef = useRef<Window | null>(null);
   const liveStateRef = useRef<LiveProjectionState>(liveState);
+  const lockedTypographyRef = useRef<TypographySettings>(DEFAULT_TYPOGRAPHY);
   const lastHeartbeatRef = useRef<number>(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const bgUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -173,12 +177,17 @@ export const OperatorConsole: React.FC = () => {
   }, []);
 
   const broadcastLiveState = useCallback((nextState: LiveProjectionState) => {
-    setLiveState(nextState);
-    liveStateRef.current = nextState;
-    saveLiveStateToStorage(nextState);
+    // Always enforce the user's saved/locked font & typography across all song switches
+    const enforcedState: LiveProjectionState = {
+      ...nextState,
+      typography: { ...lockedTypographyRef.current },
+    };
+    setLiveState(enforcedState);
+    liveStateRef.current = enforcedState;
+    saveLiveStateToStorage(enforcedState);
     channelRef.current?.postMessage({
       type: 'STATE_UPDATE',
-      payload: nextState,
+      payload: enforcedState,
     } satisfies SyncMessage);
   }, []);
 
@@ -216,15 +225,19 @@ export const OperatorConsole: React.FC = () => {
       }
     });
 
+    const lockedTypo: TypographySettings = {
+      ...DEFAULT_TYPOGRAPHY,
+      ...initialTypography,
+    };
+    lockedTypographyRef.current = lockedTypo;
+
     const mergedLive: LiveProjectionState = {
       ...storedLive,
-      typography: {
-        ...DEFAULT_TYPOGRAPHY,
-        ...initialTypography,
-      },
+      typography: lockedTypo,
     };
     setLiveState(mergedLive);
     liveStateRef.current = mergedLive;
+    saveLiveStateToStorage(mergedLive);
 
     if (mergedLive.songId) {
       const found = initialSongs.find((s) => s.id === mergedLive.songId);
@@ -565,19 +578,34 @@ export const OperatorConsole: React.FC = () => {
   );
 
   const updateTypography = useCallback(
-    (patch: Partial<TypographySettings>) => {
+    (patch: Partial<TypographySettings>, toastMsg?: string) => {
       const nextTypography: TypographySettings = {
-        ...liveStateRef.current.typography,
+        ...lockedTypographyRef.current,
         ...patch,
       };
+      lockedTypographyRef.current = nextTypography;
       saveTypographySettings(nextTypography);
       broadcastLiveState({
         ...liveStateRef.current,
         typography: nextTypography,
         updatedAt: Date.now(),
       });
+      if (toastMsg) {
+        showToast(toastMsg);
+      }
     },
-    [broadcastLiveState]
+    [broadcastLiveState, showToast]
+  );
+
+  const handleSelectFont = useCallback(
+    (fontId: FontFamilyOption) => {
+      const meta = FONT_PRESETS.find((f) => f.id === fontId);
+      updateTypography(
+        { fontFamily: fontId },
+        meta ? `Font "${meta.label}" disimpan — tetap dipakai untuk semua lagu` : undefined
+      );
+    },
+    [updateTypography]
   );
 
   const openProjectorWindow = useCallback(() => {
@@ -2188,6 +2216,33 @@ export const OperatorConsole: React.FC = () => {
                 Hitam
               </button>
             </div>
+
+            {/* Quick Always-Visible Persistent Font Picker */}
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                <Type className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                <span>Font Lirik</span>
+              </div>
+              <select
+                aria-label="Pilih Font Lirik"
+                value={liveState.typography.fontFamily}
+                onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
+                className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
+              >
+                {FONT_PRESETS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} ({f.familyName})
+                  </option>
+                ))}
+              </select>
+              <span
+                title="Font ini otomatis tersimpan & tidak berubah saat ganti lagu"
+                className="inline-flex items-center gap-0.5 rounded bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0"
+              >
+                <Lock className="h-2.5 w-2.5" />
+                Tetap
+              </span>
+            </div>
           </div>
 
           {/* BOTTOM DOCK: BACKGROUND & ATUR TEKS */}
@@ -2308,31 +2363,43 @@ export const OperatorConsole: React.FC = () => {
               /* ATUR TEKS & TAMPILAN */
               <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                    Jenis Huruf (Font)
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Pilihan Font Lirik (8 Gaya)
+                    </label>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      <Lock className="h-2.5 w-2.5" />
+                      Otomatis tersimpan untuk semua lagu
+                    </span>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        { id: 'sans', label: 'Modern Sans' },
-                        { id: 'serif', label: 'Classic Serif' },
-                        { id: 'display', label: 'Bold Tebal' },
-                        { id: 'clean', label: 'Clean Inter' },
-                      ] as { id: FontFamilyOption; label: string }[]
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => updateTypography({ fontFamily: f.id })}
-                        className={`rounded-lg border py-1.5 px-2 text-xs font-semibold transition cursor-pointer ${
-                          liveState.typography.fontFamily === f.id
-                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                    {FONT_PRESETS.map((f) => {
+                      const active = liveState.typography.fontFamily === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => handleSelectFont(f.id)}
+                          className={`rounded-lg border py-2 px-2.5 text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${
+                            active
+                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 ring-1 ring-amber-400/50'
+                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className={`text-sm font-bold leading-tight truncate ${f.className}`}>
+                              {f.label}
+                            </div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                              {f.familyName}
+                            </div>
+                          </div>
+                          {active && (
+                            <Check className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

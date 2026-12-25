@@ -1,5 +1,14 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Playfair_Display, Montserrat, Inter } from 'next/font/google';
+import {
+  Plus_Jakarta_Sans,
+  Playfair_Display,
+  Montserrat,
+  Inter,
+  Poppins,
+  Lora,
+  Oswald,
+  Merriweather,
+} from 'next/font/google';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -26,6 +35,32 @@ const inter = Inter({
   display: 'swap',
 });
 
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-poppins',
+  display: 'swap',
+});
+
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-lora',
+  display: 'swap',
+});
+
+const oswald = Oswald({
+  subsets: ['latin'],
+  variable: '--font-oswald',
+  display: 'swap',
+});
+
+const merriweather = Merriweather({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-merriweather',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Worshell — Lirik Rohani & Presentasi Ibadah',
   description:
@@ -40,7 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${inter.variable} dark`}
+      className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${inter.variable} ${poppins.variable} ${lora.variable} ${oswald.variable} ${merriweather.variable} dark`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-slate-50 text-slate-900 dark:bg-[#070a10] dark:text-slate-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">

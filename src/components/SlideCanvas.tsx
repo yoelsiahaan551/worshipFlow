@@ -25,6 +25,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         return 'font-display';
       case 'clean':
         return 'font-clean';
+      case 'rounded':
+        return 'font-rounded';
+      case 'lora':
+        return 'font-lora';
+      case 'classic':
+        return 'font-classic';
+      case 'condensed':
+        return 'font-condensed';
       default:
         return 'font-sans';
     }

@@ -8,6 +8,10 @@
     --font-serif: var(--font-playfair), Georgia, Cambria, "Times New Roman", Times, serif;
     --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
     --font-clean: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-rounded: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+    --font-lora-face: var(--font-lora), Georgia, serif;
+    --font-condensed: var(--font-oswald), ui-sans-serif, system-ui, sans-serif;
+    --font-classic: var(--font-merriweather), Georgia, serif;
   }
 
   html,
@@ -23,6 +27,22 @@
 
 .font-clean {
   font-family: var(--font-clean);
+}
+
+.font-rounded {
+  font-family: var(--font-rounded);
+}
+
+.font-lora {
+  font-family: var(--font-lora-face);
+}
+
+.font-condensed {
+  font-family: var(--font-condensed);
+}
+
+.font-classic {
+  font-family: var(--font-classic);
 }
 
 @keyframes fadeIn {
