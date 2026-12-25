@@ -17,10 +17,12 @@
     "directories": {
       "output": "dist"
     },
+    "afterPack": "./afterPack.js",
     "files": [
       "main.js",
       "preload.js",
       "icon.png",
+      "icon.ico",
       "package.json"
     ],
     "extraResources": [
@@ -42,7 +44,7 @@
         }
       ],
       "signAndEditExecutable": false,
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "artifactName": "Worshell-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -50,11 +52,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Worshell"
+      "shortcutName": "Worshell",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico"
     }
   },
   "devDependencies": {
     "electron": "^35.0.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "rcedit": "^5.0.2"
   }
 }

@@ -3,6 +3,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('app.worshell.multimedia');
+}
+
+const APP_ICON_PATH = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+
 const PREFERRED_PORT = 43821;
 let localServer = null;
 let serverOrigin = '';
@@ -206,7 +212,7 @@ function openNativeProjectorWindow(options = {}) {
     autoHideMenuBar: true,
     backgroundColor: '#000000',
     title: 'Worshell — Layar Proyektor Jemaat',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: APP_ICON_PATH,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -278,7 +284,7 @@ function createMainWindow() {
     minHeight: 680,
     backgroundColor: '#000000',
     title: 'Worshell Multimedia',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: APP_ICON_PATH,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
