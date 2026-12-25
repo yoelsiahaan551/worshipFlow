@@ -830,4 +830,167 @@ Him whose birth the angels sing
 Come, adore on bended knee
 Christ the Lord, the newborn King`,
   },
+  {
+    id: 'builtin-yesus-jalan-kebenaran-glory',
+    title: 'Yesus Jalan Kebenaran dan Jalan Kehidupan (Glory Haleluya)',
+    artist: 'Pujian Rohani Klasik / Sekolah Minggu',
+    language: 'ID',
+    musicalKey: 'G',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Yesus jalan kebenaran
+Dan jalan kehidupan
+Itu yang Yesus katakan
+Aku percaya, Amin
+
+[Bait 2]
+Di dalam nama-Nya
+Ada kes'lamatan kekal
+Di dalam nama-Nya
+Ada kes'lamatan kekal
+
+[Reff]
+Glory Haleluya
+Glory Haleluya
+Glory Haleluya
+Glory Haleluya
+Di dalam nama-Nya ada kes'lamatan kekal`,
+  },
+  {
+    id: 'builtin-bapa-terima-kasih',
+    title: 'Bapa Terima Kasih',
+    artist: 'Pujian Rohani Tradisional',
+    language: 'ID',
+    musicalKey: 'C',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Bapa terima kasih
+Bapa terima kasih
+Bapa di dalam surga
+Ku berterima kasih
+Amin`,
+  },
+  {
+    id: 'builtin-hari-ini-kurasa-bahagia',
+    title: 'Hari Ini Kurasa Bahagia',
+    artist: 'Pujian Rohani Klasik',
+    language: 'ID',
+    musicalKey: 'C',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Hari ini kurasa bahagia
+Berkumpul bersama saudara seiman
+Tuhan Yesus t'lah satukan kita
+Tanpa memandang di antara kita
+
+[Bait 2]
+Bergandengan tangan dalam kasih
+Dalam satu hati
+Berjalan dalam terang kasih Tuhan
+
+[Reff]
+Kau saudaraku, kau sahabatku
+Tiada yang dapat memisahkan kita
+Kau saudaraku, kau sahabatku
+Tiada yang dapat memisahkan kita`,
+  },
+  {
+    id: 'builtin-kasihnya-seperti-sungai',
+    title: 'KasihNya Seperti Sungai',
+    artist: 'Pujian Rohani Klasik',
+    language: 'ID',
+    musicalKey: 'C',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Kasih-Nya seperti sungai
+Kasih-Nya seperti sungai
+Kasih-Nya seperti sungai di hatiku
+
+[Bait 2]
+Mengalir di waktu hujan
+Mengalir di waktu panas
+Kasih-Nya seperti sungai di hatiku
+
+[Bait 3]
+Damai-Nya seperti sungai
+Damai-Nya seperti sungai
+Damai-Nya seperti sungai di hatiku
+
+[Bait 4]
+Sukacita seperti sungai
+Sukacita seperti sungai
+Sukacita seperti sungai di hatiku`,
+  },
+  {
+    id: 'builtin-tuhan-memberkati-dan-melindungi',
+    title: 'Tuhan Memberkati dan Melindungi (Doa Berkat)',
+    artist: 'Bilangan 6:24–26 / Pujian Gereja',
+    language: 'ID',
+    musicalKey: 'F',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Tuhan memberkati engkau
+Dan melindungi engkau
+Tuhan menyinari engkau
+Dengan wajah-Nya
+Dan memberi engkau kasih karunia
+
+[Bait 2]
+Tuhan menghadapkan wajah-Nya kepadamu
+Dan memberi engkau damai sejahtera
+Amin, amin, amin`,
+  },
+  {
+    id: 'builtin-sungguh-alangkah-baiknya',
+    title: 'Sungguh Alangkah Baiknya',
+    artist: 'Mazmur 133 / Pujian Gereja',
+    language: 'ID',
+    musicalKey: 'D',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Sungguh alangkah baiknya
+Sungguh alangkah indahnya
+Bila saudara semua
+Hidup rukun bersama
+
+[Reff]
+Seperti minyak di kepala Harun
+Yang ke janggut dan jubahnya turun
+Seperti embun di bukit Hermon
+Mengalir ke bukit Sion
+
+[Ending]
+Ke sanalah Tuhan memerintahkan
+Agar berkat-berkat dicurahkan
+Kehidupan untuk selamanya
+Oh betapa indahnya`,
+  },
+  {
+    id: 'builtin-kucinta-keluarga-tuhan',
+    title: 'Kucinta Keluarga Tuhan',
+    artist: 'Pujian Rohani Klasik',
+    language: 'ID',
+    musicalKey: 'G',
+    category: 'Pujian & Penyembahan',
+    source: 'builtin',
+    updatedAt: NOW,
+    rawLyrics: `[Bait 1]
+Kucinta keluarga Tuhan
+Terjalin mesra sekali
+Semua saling mengasihi
+Betapa s'nang ku menjadi
+Keluarganya Tuhan`,
+  },
 ];

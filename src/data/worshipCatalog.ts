@@ -10,6 +10,7 @@ export type WorshipCategory =
   | 'np'
   | 'ppk'
   | 'kpri'
+  | 'kpka'
   | 'natal'
   | 'katolik'
   | 'western';
@@ -21,9 +22,10 @@ export interface CatalogSongEntry {
   group: WorshipCategory;
   category: string;
   hymnCode?: string;
-  hymnBook?: 'KJ' | 'PKJ' | 'NKB' | 'KK' | 'NP' | 'PPK' | 'KPRI';
+  hymnBook?: 'KJ' | 'PKJ' | 'NKB' | 'KK' | 'NP' | 'PPK' | 'KPRI' | 'KPKA';
   hymnNumber?: number;
   referenceUrl?: string;
+  lrclibId?: string;
   lyricHooks?: string;
   searchQuery: string;
   builtinSongId?: string;
@@ -43,19 +45,25 @@ export const CATEGORY_LABELS: { id: 'all' | WorshipCategory; label: string }[] =
   { id: 'np', label: 'NP' },
   { id: 'ppk', label: 'PPK' },
   { id: 'kpri', label: 'KPRI' },
+  { id: 'kpka', label: 'KPKA' },
   { id: 'natal', label: 'Natal' },
   { id: 'katolik', label: 'Katolik' },
   { id: 'western', label: 'Barat' },
 ];
 
-export type ExtraHymnJson = Record<
-  'KK' | 'NP' | 'PPK' | 'KPRI',
-  [string, string, string][]
->;
+export interface ExtraHymnJson {
+  KK?: [string, string, string][];
+  NP?: [string, string, string][];
+  PPK?: [string, string, string][];
+  KPRI?: [string, string, string][];
+  KPKA?: [string, string, string][];
+  PRO_ID?: [string, string, string, string][];
+  PRO_EN?: [string, string, string, string][];
+}
 
 export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[] {
   const bookMeta: {
-    code: 'KK' | 'NP' | 'PPK' | 'KPRI';
+    code: 'KK' | 'NP' | 'PPK' | 'KPRI' | 'KPKA';
     group: WorshipCategory;
     fullName: string;
   }[] = [
@@ -63,6 +71,7 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
     { code: 'NP', group: 'np', fullName: 'Nyanyian Pujian' },
     { code: 'PPK', group: 'ppk', fullName: 'Puji-Pujian Kristen' },
     { code: 'KPRI', group: 'kpri', fullName: 'Kidung Persekutuan Reformed Injili' },
+    { code: 'KPKA', group: 'kpka', fullName: 'Kidung Pasamuan Kristen Anyar' },
   ];
 
   const entries: CatalogSongEntry[] = [];
@@ -83,6 +92,33 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
       });
     }
   }
+
+  for (const [lrclibId, title, artist, hook] of json.PRO_ID || []) {
+    entries.push({
+      id: `cat-pro-id-${lrclibId}`,
+      title,
+      artist,
+      group: 'pujian',
+      category: 'Pujian & Penyembahan',
+      lrclibId,
+      lyricHooks: hook || undefined,
+      searchQuery: `${title} ${artist}`,
+    });
+  }
+
+  for (const [lrclibId, title, artist, hook] of json.PRO_EN || []) {
+    entries.push({
+      id: `cat-pro-en-${lrclibId}`,
+      title,
+      artist,
+      group: 'western',
+      category: 'Pujian Internasional',
+      lrclibId,
+      lyricHooks: hook || undefined,
+      searchQuery: `${title} ${artist}`,
+    });
+  }
+
   return entries;
 }
 
@@ -955,6 +991,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Hari Ini Kurasa Bahagia',
+    builtinSongId: 'builtin-hari-ini-kurasa-bahagia',
   },
   {
     id: 'cat-puj-kumasuki-gerbangnya',
@@ -1123,6 +1160,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Bapa Terima Kasih',
+    builtinSongId: 'builtin-bapa-terima-kasih',
   },
   {
     id: 'cat-puj-ku-diberi-kuasa',
@@ -1235,6 +1273,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Sungguh Alangkah Baiknya',
+    builtinSongId: 'builtin-sungguh-alangkah-baiknya',
   },
   {
     id: 'cat-puj-kucinta-keluarga-tuhan',
@@ -1243,6 +1282,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Kucinta Keluarga Tuhan',
+    builtinSongId: 'builtin-kucinta-keluarga-tuhan',
   },
   {
     id: 'cat-puj-hatiku-percaya',
@@ -1651,6 +1691,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Tuhan Memberkati dan Melindungi',
+    builtinSongId: 'builtin-tuhan-memberkati-dan-melindungi',
   },
   {
     id: 'cat-puj-di-tengah-ombak',
@@ -1661,12 +1702,21 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     searchQuery: 'Di Tengah Ombak',
   },
   {
-    id: 'cat-puj-yesus-jalan-kebenaran',
-    title: 'Yesus Jalan Kebenaran dan Hidup',
-    artist: 'Pujian Rohani Indonesia',
+    id: 'cat-puj-yesus-jalan-kebenaran-glory',
+    title: 'Yesus Jalan Kebenaran dan Jalan Kehidupan (Glory Haleluya)',
+    artist: 'Pujian Rohani Klasik / Sekolah Minggu',
     group: 'pujian',
     category: 'Pujian & Penyembahan',
-    searchQuery: 'Yesus Jalan Kebenaran',
+    searchQuery: 'Yesus Jalan Kebenaran dan Jalan Kehidupan',
+    builtinSongId: 'builtin-yesus-jalan-kebenaran-glory',
+  },
+  {
+    id: 'cat-puj-yesus-jalan-kebenaran',
+    title: 'Yesus Jalan Kebenaran dan Hidup',
+    artist: 'Pdt. Dr. Ir. Niko Njotorahardjo',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Yesus Jalan Kebenaran Dan Hidup',
   },
   {
     id: 'cat-puj-dalamnya-kasihmu-bapa',
@@ -1747,6 +1797,7 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'KasihNya Seperti Sungai',
+    builtinSongId: 'builtin-kasihnya-seperti-sungai',
   },
   {
     id: 'cat-puj-saat-indah-kuberhadapan',

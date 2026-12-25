@@ -162,6 +162,8 @@ export const CATALOG_LYRIC_HOOKS: Record<string, string> = {
   'cat-puj-kasihnya-seperti-sungai': 'di hatiku / mengalir di waktu hujan mengalir di waktu panas / kasihNya seperti sungai di hatiku',
   'cat-puj-saat-indah-kuberhadapan': 'memandang wajahMu Yesus kekasih jiwaku / bawa daku erat dalam pelukanMu / menikmati kasih dan indahnya hadiratMu',
   'cat-puj-tuhan-memberkati-dan-melindungi': 'Tuhan menyinari dengan wajahNya / dan memberi engkau kasih karunia / memberi engkau damai sejahtera',
+  'cat-puj-yesus-jalan-kebenaran-glory': 'Yesus jalan kebenaran dan jalan kehidupan / itu yang Yesus katakan aku percaya amin / di dalam namaNya ada keslamatan kekal / glory haleluya',
+  'cat-puj-yesus-jalan-kebenaran': 'Yesus jalan kebenaran dan hidup / Yesus Tuhan Allahku / tak seorang pun datang pada Bapa hanya melalui Dia / haleluya amin',
 
   // Barat / International Worship
   'cat-en-how-great-is-our-god': 'the splendor of the King clothed in majesty / let all the earth rejoice / sing with me how great is our God',

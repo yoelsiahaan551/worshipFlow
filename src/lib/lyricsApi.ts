@@ -181,6 +181,36 @@ function computeWorshipScore(item: OnlineSongResult, query: string): number {
   return score;
 }
 
+export async function fetchLrcLibById(
+  lrclibId: string | number,
+  signal?: AbortSignal
+): Promise<OnlineSongResult | null> {
+  try {
+    const res = await fetch(`https://lrclib.net/api/get/${encodeURIComponent(String(lrclibId))}`, {
+      signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    const item = (await res.json()) as LrcLibItem;
+    if (!item || item.instrumental) return null;
+    const raw = chooseFullestLyrics(item);
+    if (!raw || raw.length < 15) return null;
+
+    return {
+      id: `lrclib-${item.id}`,
+      title: (item.trackName || item.name || 'Tanpa Judul').trim(),
+      artist: (item.artistName || 'Unknown Artist').trim(),
+      album: item.albumName?.trim() || undefined,
+      duration: item.duration,
+      rawLyrics: normalizeLyricsSpacing(raw),
+      provider: 'LRCLIB',
+    };
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') throw err;
+    return null;
+  }
+}
+
 async function fetchLrcLib(query: string, signal?: AbortSignal): Promise<LrcLibItem[]> {
   const url = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -203,8 +233,8 @@ function buildQueryVariants(rawQuery: string): string[] {
   const trimmed = rawQuery.trim();
   const variants: string[] = [trimmed];
 
-  // Expand Kidung Jemaat / NKB / PKJ codes like "KJ 40" or "kj64"
-  const hymnMatch = trimmed.match(/^(kj|nkb|pkj)\s*[-.]?\s*(\d+)$/i);
+  // Expand hymn codes like "KJ 40", "NKB 138", "PKJ 15", "KK 10", "NP 64", "PPK 12", "KPRI 5", "KPKA 1"
+  const hymnMatch = trimmed.match(/^(kj|nkb|pkj|kk|np|ppk|kpri|kpka)\s*[-.]?\s*(\d+[a-z]?)$/i);
   if (hymnMatch) {
     const code = `${hymnMatch[1].toUpperCase()} ${hymnMatch[2]}`;
     const catalogMatch = WORSHIP_CATALOG.find(
@@ -243,6 +273,15 @@ function buildQueryVariants(rawQuery: string): string[] {
   const hyphenSuffix = cleaned.replace(/([a-z]{3,})(mu|nya)\b/gi, '$1-$2').trim();
   if (hyphenSuffix && !variants.some((v) => v.toLowerCase() === hyphenSuffix.toLowerCase())) {
     variants.push(hyphenSuffix);
+  }
+
+  // For long lyric lines (4+ words), also query the first 3 meaningful words so LRCLIB matches shorter titles
+  const words = cleaned.split(/\s+/).filter((w) => w.length >= 2);
+  if (words.length >= 4) {
+    const shortPrefix = words.slice(0, 3).join(' ');
+    if (shortPrefix && !variants.some((v) => v.toLowerCase() === shortPrefix.toLowerCase())) {
+      variants.push(shortPrefix);
+    }
   }
 
   return Array.from(new Set(variants));
@@ -314,7 +353,7 @@ export async function searchKidungByLyricFragment(
       if (rawSnippet.includes('#[[')) continue;
       if (NON_SONG_WIKI_TITLE.test(title)) continue;
 
-      const codeMatch = title.match(/\((KJ|PKJ|NKB|KK|NP|PPK|NRM|NR|DSL|KLIK)\)\s*(\d+[a-z]?)/i);
+      const codeMatch = title.match(/\((KJ|PKJ|NKB|KK|NP|PPK|KPRI|KPKA|NRM|NR|DSL|KLIK)\)\s*(\d+[a-z]?)/i);
       // Require either a hymn code or standard "Book - Title" format so index pages don't leak in
       if (!codeMatch && !title.includes(' - ')) continue;
 
@@ -356,8 +395,10 @@ export interface KidungLyricsData {
 function cleanWikitextValue(raw: string): string {
   return raw
     .replace(/<!--[\s\S]*?-->/g, '')
+    // Strip Aksara Jawa <span lang="jv"...>...</span> blocks in KPKA so clean Latin text displays
+    .replace(/<span[^>]*lang=["']?jv["']?[^>]*>[\s\S]*?<\/span>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?(?:i|em|b|strong|span|div|p|small|sup|sub)[^>]*>/gi, '')
+    .replace(/<\/?(?:poem|i|em|b|strong|span|div|p|small|sup|sub)[^>]*>/gi, '')
     .replace(/'''([^']+)'''/g, '$1')
     .replace(/''([^']+)''/g, '$1')
     .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1')

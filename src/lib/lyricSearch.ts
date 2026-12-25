@@ -17,9 +17,36 @@ export function normalizeForSearch(text: string): string {
     )
     .replace(/([a-z]{3,})\s+(ku|mu|nya)\b/g, '$1$2')
     .replace(/\bmaha\s+(besar|kuasa|kudus|tinggi|mulia|kasih|esa|adil|tahu)\b/g, 'maha$1')
+    .replace(/\bkehidupan\b/g, 'hidup')
+    .replace(/\bkeselamatan\b|\bkeslamatan\b|\bslamat\b/g, 'selamat')
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+const INDONESIAN_STOPWORDS = new Set([
+  'dan',
+  'yang',
+  'di',
+  'ke',
+  'dari',
+  'itu',
+  'ini',
+  'pada',
+  'dalam',
+  'untuk',
+  'bagi',
+  'oleh',
+  'dengan',
+  'lah',
+  'pun',
+  'the',
+  'and',
+  'of',
+  'to',
+  'in',
+  'is',
+  'for',
+]);
 
 export function tokenizeQuery(query: string): string[] {
   const norm = normalizeForSearch(query);
@@ -43,9 +70,12 @@ export function matchLyricFragment(haystack: string, query: string): number {
     return 100 + Math.min(40, qNorm.length);
   }
 
-  // Multi-word fragment matching (handles forgotten words in the middle of a lyric line)
-  const tokens = qNorm.split(' ').filter((t) => t.length >= 2);
-  if (tokens.length === 0) return 0;
+  // Multi-word fragment matching (handles forgotten/extra words in a lyric line)
+  const rawTokens = Array.from(new Set(qNorm.split(' ').filter((t) => t.length >= 2)));
+  if (rawTokens.length === 0) return 0;
+
+  const meaningfulTokens = rawTokens.filter((t) => !INDONESIAN_STOPWORDS.has(t));
+  const tokens = meaningfulTokens.length >= 2 ? meaningfulTokens : rawTokens;
 
   let matched = 0;
   for (const token of tokens) {
@@ -54,8 +84,14 @@ export function matchLyricFragment(haystack: string, query: string): number {
     }
   }
 
-  // Require all tokens for 1-3 words; allow missing 1 word for 4+ word fragments
-  const required = tokens.length <= 3 ? tokens.length : tokens.length - 1;
+  // Require all tokens for 1-3 words; allow >= 65% meaningful word overlap for 4+ word lyric lines
+  const required =
+    tokens.length <= 2
+      ? tokens.length
+      : tokens.length === 3
+      ? 3
+      : Math.max(2, Math.ceil(tokens.length * 0.65));
+
   if (matched >= required) {
     return 50 + Math.round((matched / tokens.length) * 40);
   }

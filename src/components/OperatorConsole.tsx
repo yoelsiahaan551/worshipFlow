@@ -89,6 +89,7 @@ import {
 import {
   KidungFragmentResult,
   fetchKidungLyrics,
+  fetchLrcLibById,
   searchKidungByLyricFragment,
   searchOnlineLyrics,
 } from '@/lib/lyricsApi';
@@ -687,7 +688,9 @@ export const OperatorConsole: React.FC = () => {
       }
       const byCatalogId = songs.find((s) => s.id === entry.id);
       if (byCatalogId) return byCatalogId;
-      const cleanTitle = entry.title.replace(/^(KJ|NKB|PKJ)\s*\d+[a-z]?\s*[—-]\s*/i, '').toLowerCase();
+      const cleanTitle = entry.title
+        .replace(/^(KJ|NKB|PKJ|KK|NP|PPK|KPRI|KPKA)\s*\d+[a-z]?\s*[—-]\s*/i, '')
+        .toLowerCase();
       return songs.find((s) => s.title.toLowerCase().includes(cleanTitle));
     },
     [songs]
@@ -705,7 +708,7 @@ export const OperatorConsole: React.FC = () => {
 
     setLoadingCatalogId(entry.id);
     try {
-      // 1) For KJ / PKJ / NKB / NP / KK hymns with kidung.co reference, fetch structured verses directly!
+      // 1) For KJ / PKJ / NKB / KK / NP / PPK / KPRI / KPKA hymns with kidung.co reference, fetch structured verses directly!
       if (entry.referenceUrl || pageId) {
         const kidungData = await fetchKidungLyrics({
           referenceUrl: entry.referenceUrl,
@@ -734,7 +737,32 @@ export const OperatorConsole: React.FC = () => {
         }
       }
 
-      // 2) Otherwise (or if kidung.co didn't have lyrics), fetch from LRCLIB online search
+      // 2) For verified Protestant catalog entries with exact LRCLIB ID, fetch directly (guaranteed full lyrics!)
+      if (entry.lrclibId) {
+        const exactRes = await fetchLrcLibById(entry.lrclibId);
+        if (exactRes) {
+          const newSong: Song = {
+            id: entry.id,
+            title: entry.title,
+            artist: exactRes.artist || entry.artist,
+            language: entry.group === 'western' ? 'EN' : 'ID',
+            category: entry.category,
+            rawLyrics: exactRes.rawLyrics,
+            source: 'custom',
+            updatedAt: Date.now(),
+          };
+          const updated = [newSong, ...songs.filter((s) => s.id !== newSong.id)];
+          setSongs(updated);
+          saveSongs(updated);
+          setSelectedSong(newSong);
+          setAltVersions([]);
+          setAltVersionIdx(0);
+          showToast(`"${entry.title}" berhasil dimuat & disimpan offline!`);
+          return;
+        }
+      }
+
+      // 3) Otherwise (or if direct lookup didn't have lyrics), fetch from LRCLIB online search
       const results = await searchOnlineLyrics(entry.searchQuery);
       if (results.length > 0) {
         const best = results[0];
@@ -1403,6 +1431,7 @@ export const OperatorConsole: React.FC = () => {
       case 'np':
       case 'ppk':
       case 'kpri':
+      case 'kpka':
         return 'text-emerald-600 dark:text-emerald-400';
       case 'natal':
         return 'text-red-600 dark:text-red-400';
@@ -2258,9 +2287,40 @@ export const OperatorConsole: React.FC = () => {
                   </button>
                 )}
 
-                {/* Auto Online Fallback right inside Daftar tab when user searches any song */}
+                {/* Auto Online & Kidung Full-Text Fallback right inside Daftar tab when user searches any song */}
                 {catalogSearch.trim().length >= 2 && (
                   <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800/70 space-y-2">
+                    {kidungFragmentResults.length > 0 && (
+                      <div className="space-y-1.5 pb-1">
+                        <span className="inline-flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                          <BookOpen className="h-3 w-3" />
+                          Cocok Lirik di Buku Kidung ({kidungFragmentResults.length})
+                        </span>
+                        {kidungFragmentResults.slice(0, 5).map((hit) => (
+                          <button
+                            key={hit.pageId}
+                            type="button"
+                            onClick={() => handleSelectKidungFragment(hit)}
+                            className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-emerald-400 dark:hover:border-emerald-500/40 p-2.5 transition cursor-pointer"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="shrink-0 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                {hit.hymnCode || 'KIDUNG'}
+                              </span>
+                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                {hit.title}
+                              </p>
+                            </div>
+                            {hit.snippet && (
+                              <p className="mt-0.5 text-[10.5px] italic text-slate-500 dark:text-slate-400 line-clamp-2">
+                                &ldquo;{hit.snippet}&rdquo;
+                              </p>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between px-1">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
                         <Globe className="h-3 w-3" />
