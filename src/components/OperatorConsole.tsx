@@ -2467,7 +2467,7 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={openProjectorWindow}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md transition cursor-pointer ${
+            className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md transition cursor-pointer ${
               projectorConnected
                 ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-emerald-500/20 hover:bg-emerald-500 dark:hover:bg-emerald-400'
                 : 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300'
@@ -4395,11 +4395,18 @@ export const OperatorConsole: React.FC = () => {
                         className={`rounded-xl border p-2.5 space-y-2 transition ${
                           isLiveAnn
                             ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
-                            : 'border-slate-200 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/45'
+                            : 'border-slate-200 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/45 hover:border-emerald-400/70 dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
+                          <div
+                            onClick={() => {
+                              if (!isEditing) {
+                                projectAnnouncement(item, idx, announcements.length, true);
+                              }
+                            }}
+                            className={`min-w-0 flex-1 ${!isEditing ? 'cursor-pointer' : ''}`}
+                          >
                             <div className="flex items-center gap-1.5">
                               {isLiveAnn && (
                                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />

@@ -166,7 +166,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               {state.announcementTitle && (
                 <div className="flex flex-col items-center mb-[2.2cqw]">
                   <h2
-                    className={`font-bold text-amber-200 tracking-wide uppercase ${fontClass}`}
+                    className="font-sans font-bold text-amber-200 tracking-wide uppercase"
                     style={{
                       fontSize: '3.6cqw',
                       textShadow: '0 4px 20px rgba(0,0,0,0.9)',
@@ -188,7 +188,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   />
                   {slideLines.length > 0 && (
                     <div
-                      className={`flex-1 text-left leading-[1.45] break-words ${fontClass} ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
+                      className={`flex-1 text-left leading-[1.45] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                       style={{
                         fontSize: `${effectiveFontSizeCqw}cqw`,
                         ...styledTextVisual.textStyle,
@@ -204,7 +204,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 </div>
               ) : (
                 <div
-                  className={`max-w-[84cqw] leading-[1.48] break-words ${fontClass} ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
+                  className={`max-w-[84cqw] leading-[1.48] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                   style={{
                     fontSize: `${effectiveFontSizeCqw}cqw`,
                     ...styledTextVisual.textStyle,
