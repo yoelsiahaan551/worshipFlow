@@ -37,6 +37,10 @@ export interface OnlineSongResult {
 }
 
 export type BackgroundPresetId =
+  | '3d-worship-waves'
+  | '3d-glory-tunnel'
+  | '3d-sacred-prism'
+  | '3d-stage-rays'
   | 'golden-rays'
   | 'aurora-worship'
   | 'celestial-nebula'
@@ -145,6 +149,34 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
 };
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  {
+    id: '3d-worship-waves',
+    name: '3D Luminous Waves',
+    subtitle: 'Gelombang cahaya 3D menyala',
+    mood: 'Semi 3D',
+    previewGradient: 'linear-gradient(135deg, #050b1f 0%, #1d2671 42%, #00b4d8 78%, #ffd166 100%)',
+  },
+  {
+    id: '3d-glory-tunnel',
+    name: '3D Glory Tunnel',
+    subtitle: 'Lorong cahaya emas 3D',
+    mood: 'Semi 3D',
+    previewGradient: 'linear-gradient(135deg, #120624 0%, #4c1d95 45%, #d97706 82%, #fde68a 100%)',
+  },
+  {
+    id: '3d-sacred-prism',
+    name: '3D Sacred Prism',
+    subtitle: 'Kristal & bias cahaya 3D',
+    mood: 'Semi 3D',
+    previewGradient: 'linear-gradient(135deg, #0b061d 0%, #6d28d9 45%, #ec4899 78%, #fbbf24 100%)',
+  },
+  {
+    id: '3d-stage-rays',
+    name: '3D Sanctuary Lights',
+    subtitle: 'Sorot lampu ibadah 3D',
+    mood: 'Semi 3D',
+    previewGradient: 'linear-gradient(135deg, #070d1e 0%, #1e3a8a 42%, #b45309 80%, #fef08a 100%)',
+  },
   {
     id: 'golden-rays',
     name: 'Golden Sanctuary',

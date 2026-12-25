@@ -90,6 +90,28 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       colorIndex: Math.floor(Math.random() * 4),
     }));
 
+    // 3D depth particles for semi-3D church backgrounds
+    const stars3D = Array.from({ length: isPreview ? 42 : 110 }, () => ({
+      x: (Math.random() - 0.5) * 2.4,
+      y: (Math.random() - 0.5) * 1.6,
+      z: 0.2 + Math.random() * 2.8,
+      hue: Math.random() > 0.45 ? 40 : 198,
+      size: 0.8 + Math.random() * 2.2,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    // 3D prism shards for 3d-sacred-prism
+    const prisms3D = Array.from({ length: isPreview ? 7 : 14 }, (_, i) => ({
+      x: (Math.random() - 0.5) * 1.8,
+      y: (Math.random() - 0.5) * 1.1,
+      z: 0.9 + (i / (isPreview ? 7 : 14)) * 2.1,
+      rotSpeedX: (Math.random() - 0.5) * 0.35,
+      rotSpeedY: (Math.random() - 0.5) * 0.45,
+      scale: 0.12 + Math.random() * 0.16,
+      hue: [275, 325, 42, 200][i % 4],
+      phase: Math.random() * Math.PI * 2,
+    }));
+
     const startTime = performance.now();
 
     const draw = (now: number) => {
@@ -97,7 +119,412 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       const w = width;
       const h = height;
 
-      if (presetId === 'golden-rays') {
+      if (presetId === '3d-worship-waves') {
+        // Deep royal sanctuary horizon gradient
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#040819');
+        bg.addColorStop(0.46, '#0d1840');
+        bg.addColorStop(0.68, '#132459');
+        bg.addColorStop(1, '#040713');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Radiant volumetric horizon glow
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const horizonY = h * 0.46;
+        const hGlow = ctx.createRadialGradient(
+          w * (0.5 + Math.sin(t * 0.22) * 0.08),
+          horizonY,
+          0,
+          w * 0.5,
+          horizonY,
+          Math.max(w, h) * 0.72
+        );
+        hGlow.addColorStop(0, 'rgba(255, 214, 130, 0.36)');
+        hGlow.addColorStop(0.28, 'rgba(56, 189, 248, 0.24)');
+        hGlow.addColorStop(0.62, 'rgba(99, 102, 241, 0.14)');
+        hGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = hGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // 3D perspective undulating luminous wave mesh
+        const rows = isPreview ? 12 : 20;
+        const cols = isPreview ? 18 : 34;
+        const focal = Math.min(w, h) * 0.92;
+        const camY = 0.58;
+
+        for (let r = rows - 1; r >= 0; r--) {
+          const z = 0.75 + (r / rows) * 4.4;
+          const depthRatio = 1 - r / rows; // 1 = closest, 0 = horizon
+          const lineAlpha = 0.12 + depthRatio * 0.48;
+          const isGoldenRibbon = r % 3 === 0;
+
+          ctx.beginPath();
+          const pts: { sx: number; sy: number; crest: number }[] = [];
+          for (let c = 0; c <= cols; c++) {
+            const x3 = ((c / cols) - 0.5) * 6.8;
+            const wave =
+              Math.sin(x3 * 1.15 + t * 0.95 + z * 0.65) * 0.24 +
+              Math.cos(x3 * 0.62 - t * 0.68 + z * 1.1) * 0.16;
+            const y3 = camY - wave;
+            const scale = focal / z;
+            const sx = w * 0.5 + x3 * scale;
+            const sy = horizonY + y3 * scale * 0.58;
+            pts.push({ sx, sy, crest: wave });
+            if (c === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+
+          ctx.strokeStyle = isGoldenRibbon
+            ? `rgba(255, 206, 104, ${lineAlpha * 0.85})`
+            : `rgba(56, 205, 255, ${lineAlpha * 0.78})`;
+          ctx.lineWidth = Math.max(0.8, (0.9 + depthRatio * 1.8) * (w / 1000));
+          ctx.stroke();
+
+          // Glowing 3D light nodes along wave crests
+          for (let c = 0; c < pts.length; c += isPreview ? 2 : 1) {
+            const pt = pts[c];
+            if (pt.sx < -20 || pt.sx > w + 20 || pt.sy < -20 || pt.sy > h + 20) continue;
+            const nodeR = Math.max(0.9, (1.1 + depthRatio * 2.5 + Math.max(0, pt.crest) * 2.2) * (w / 1100));
+            ctx.fillStyle = isGoldenRibbon
+              ? `rgba(255, 232, 165, ${lineAlpha * 0.95})`
+              : `rgba(148, 233, 255, ${lineAlpha * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(pt.sx, pt.sy, nodeR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Upper atmospheric 3D drifting glow motes
+        for (const s of stars3D) {
+          s.z -= 0.0045;
+          if (s.z < 0.25) s.z = 3.0;
+          const sx = w * 0.5 + (s.x / s.z) * w * 0.42;
+          const sy = h * 0.42 + (s.y / s.z) * h * 0.36;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          const rad = Math.max(0.8, s.size * prox * (w / 620));
+          ctx.fillStyle =
+            s.hue === 40
+              ? `rgba(255, 224, 150, ${prox * 0.8})`
+              : `rgba(125, 226, 255, ${prox * 0.7})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === '3d-glory-tunnel') {
+        // Deep cathedral indigo-violet backdrop
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        bg.addColorStop(0, '#2a124a');
+        bg.addColorStop(0.45, '#130829');
+        bg.addColorStop(1, '#05020d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * (0.5 + Math.sin(t * 0.25) * 0.045);
+        const cy = h * (0.5 + Math.cos(t * 0.2) * 0.035);
+
+        // Radiant vanishing-point glory burst
+        const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.55);
+        coreGlow.addColorStop(0, 'rgba(255, 244, 200, 0.55)');
+        coreGlow.addColorStop(0.22, 'rgba(255, 178, 60, 0.32)');
+        coreGlow.addColorStop(0.55, 'rgba(139, 92, 246, 0.16)');
+        coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Volumetric rays radiating from the 3D tunnel center
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * Math.PI * 2 + t * 0.09;
+          const spread = 0.08 + (i % 2) * 0.04;
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.72);
+          const pulse = 0.08 + 0.05 * Math.sin(t * 0.9 + i * 1.4);
+          rayGrad.addColorStop(0, `rgba(255, 218, 128, ${pulse * 1.8})`);
+          rayGrad.addColorStop(0.55, `rgba(196, 120, 255, ${pulse * 0.75})`);
+          rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.75, ang - spread, ang + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 3D perspective rotating glowing octagonal rings flying toward the viewer
+        const ringCount = isPreview ? 9 : 14;
+        const sides = 8;
+        const maxZ = 4.2;
+        const speed = 0.42;
+
+        for (let i = 0; i < ringCount; i++) {
+          const rawZ = ((i / ringCount) * maxZ - ((t * speed) % maxZ) + maxZ) % maxZ;
+          const z = Math.max(0.18, rawZ);
+          const prox = Math.max(0, 1 - z / maxZ);
+          const fade = Math.sin(prox * Math.PI); // smooth fade-in at center, smooth fade-out near camera
+          const radius = (Math.min(w, h) * 0.56) / z;
+          const rot = t * 0.14 + z * 0.22;
+
+          ctx.beginPath();
+          for (let s = 0; s <= sides; s++) {
+            const a = rot + (s / sides) * Math.PI * 2;
+            const px = cx + Math.cos(a) * radius * 1.18;
+            const py = cy + Math.sin(a) * radius * 0.84;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+
+          const isWarm = i % 2 === 0;
+          ctx.strokeStyle = isWarm
+            ? `rgba(255, 198, 92, ${fade * 0.62})`
+            : `rgba(167, 139, 250, ${fade * 0.52})`;
+          ctx.lineWidth = Math.max(1, (1.2 + prox * 3.8) * (w / 1000));
+          ctx.stroke();
+
+          // Corner spark highlights on each 3D ring vertex
+          for (let s = 0; s < sides; s++) {
+            const a = rot + (s / sides) * Math.PI * 2;
+            const px = cx + Math.cos(a) * radius * 1.18;
+            const py = cy + Math.sin(a) * radius * 0.84;
+            if (px < -15 || px > w + 15 || py < -15 || py > h + 15) continue;
+            ctx.fillStyle = `rgba(255, 240, 196, ${fade * 0.85})`;
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(1, (1.2 + prox * 2.4) * (w / 1000)), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 3D streaking light particles flying out of the tunnel
+        for (const s of stars3D) {
+          s.z -= 0.011;
+          if (s.z < 0.18) {
+            s.z = 3.0;
+            s.x = (Math.random() - 0.5) * 2.2;
+            s.y = (Math.random() - 0.5) * 1.5;
+          }
+          const sx = cx + (s.x / s.z) * w * 0.38;
+          const sy = cy + (s.y / s.z) * h * 0.38;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          ctx.fillStyle = `rgba(255, 232, 175, ${prox * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.8, s.size * prox * (w / 620)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === '3d-sacred-prism') {
+        // Rich sapphire-magenta sanctuary base
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#090418');
+        bg.addColorStop(0.5, '#1e0b3b');
+        bg.addColorStop(1, '#0b0820');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Diagonal glowing prism light bands
+        const bandColors = [
+          'rgba(168, 85, 247, 0.22)',
+          'rgba(236, 72, 153, 0.18)',
+          'rgba(251, 191, 36, 0.18)',
+          'rgba(56, 189, 248, 0.16)',
+        ];
+        for (let i = 0; i < 4; i++) {
+          const offset = Math.sin(t * 0.28 + i * 1.5) * w * 0.12;
+          const bx = w * (0.2 + i * 0.22) + offset;
+          const grad = ctx.createLinearGradient(bx - w * 0.18, 0, bx + w * 0.18, h);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(0.5, bandColors[i]);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(bx - w * 0.25, 0);
+          ctx.lineTo(bx + w * 0.08, 0);
+          ctx.lineTo(bx + w * 0.34, h);
+          ctx.lineTo(bx + w * 0.01, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // True 3D rotating crystal octahedron prisms with glowing translucent facets
+        const baseVerts: [number, number, number][] = [
+          [0, 1.35, 0],
+          [0, -1.35, 0],
+          [1, 0, 0],
+          [-1, 0, 0],
+          [0, 0, 1],
+          [0, 0, -1],
+        ];
+        const faces: [number, number, number][] = [
+          [0, 2, 4],
+          [0, 4, 3],
+          [0, 3, 5],
+          [0, 5, 2],
+          [1, 4, 2],
+          [1, 3, 4],
+          [1, 5, 3],
+          [1, 2, 5],
+        ];
+
+        for (const pr of prisms3D) {
+          const ax = t * pr.rotSpeedX + pr.phase;
+          const ay = t * pr.rotSpeedY + pr.phase * 0.7;
+          const cosX = Math.cos(ax);
+          const sinX = Math.sin(ax);
+          const cosY = Math.cos(ay);
+          const sinY = Math.sin(ay);
+
+          const driftX = pr.x + Math.sin(t * 0.2 + pr.phase) * 0.12;
+          const driftY = pr.y + Math.cos(t * 0.24 + pr.phase) * 0.09;
+          const persp = Math.min(w, h) * 0.62;
+          const cx = w * 0.5 + (driftX / pr.z) * persp;
+          const cy = h * 0.5 + (driftY / pr.z) * persp;
+          const rad = (pr.scale * persp) / pr.z;
+          const depthAlpha = Math.max(0.14, 1 - pr.z / 3.4);
+
+          const projected = baseVerts.map(([vx, vy, vz]) => {
+            // Rotate Y then X
+            const x1 = vx * cosY - vz * sinY;
+            const z1 = vx * sinY + vz * cosY;
+            const y2 = vy * cosX - z1 * sinX;
+            const z2 = vy * sinX + z1 * cosX;
+            const s = 1 / (2.6 - z2 * 0.35);
+            return { x: cx + x1 * rad * s * 2.1, y: cy + y2 * rad * s * 2.1, z: z2 };
+          });
+
+          for (const [a, b, c] of faces) {
+            const pa = projected[a];
+            const pb = projected[b];
+            const pc = projected[c];
+            const avgZ = (pa.z + pb.z + pc.z) / 3;
+            const facetLight = 0.05 + Math.max(0, (avgZ + 0.8) / 1.8) * 0.14 * depthAlpha;
+
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.lineTo(pc.x, pc.y);
+            ctx.closePath();
+
+            ctx.fillStyle = `hsla(${pr.hue}, 88%, 68%, ${facetLight})`;
+            ctx.fill();
+            ctx.strokeStyle = `hsla(${pr.hue}, 95%, 80%, ${depthAlpha * 0.34})`;
+            ctx.lineWidth = Math.max(0.7, (w / 1200) * depthAlpha * 1.4);
+            ctx.stroke();
+          }
+        }
+
+        // Sparkling foreground light motes
+        for (const s of stars3D) {
+          const sx = w * 0.5 + (s.x / s.z) * w * 0.45 + Math.sin(t * 0.4 + s.phase) * 14;
+          const sy = h * 0.5 + (s.y / s.z) * h * 0.45 + Math.cos(t * 0.35 + s.phase) * 10;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const tw = 0.35 + 0.65 * Math.sin(t * 2.1 + s.phase);
+          ctx.fillStyle = `rgba(255, 238, 210, ${tw * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.8, s.size * (w / 950)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === '3d-stage-rays') {
+        // Modern worship concert / sanctuary stage haze
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#040916');
+        bg.addColorStop(0.55, '#0b1838');
+        bg.addColorStop(1, '#120d0a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Floor atmospheric golden-blue reflection horizon
+        const floorGlow = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.92,
+          0,
+          w * 0.5,
+          h * 0.92,
+          Math.max(w, h) * 0.72
+        );
+        floorGlow.addColorStop(0, 'rgba(251, 191, 36, 0.32)');
+        floorGlow.addColorStop(0.42, 'rgba(37, 99, 235, 0.22)');
+        floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = floorGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // 5 Volumetric 3D stage truss spotlights sweeping gracefully across haze
+        const spots = [
+          { x: 0.14, baseAngle: 0.32, sway: 0.14, speed: 0.38, color: 'rgba(56, 189, 248,' },
+          { x: 0.32, baseAngle: 0.14, sway: 0.12, speed: 0.31, color: 'rgba(251, 191, 36,' },
+          { x: 0.5, baseAngle: 0.0, sway: 0.1, speed: 0.24, color: 'rgba(255, 236, 179,' },
+          { x: 0.68, baseAngle: -0.14, sway: 0.12, speed: 0.33, color: 'rgba(251, 191, 36,' },
+          { x: 0.86, baseAngle: -0.32, sway: 0.14, speed: 0.4, color: 'rgba(96, 165, 250,' },
+        ];
+
+        for (let i = 0; i < spots.length; i++) {
+          const sp = spots[i];
+          const originX = w * sp.x;
+          const originY = -h * 0.04;
+          const angle = sp.baseAngle + Math.sin(t * sp.speed + i * 1.4) * sp.sway;
+          const beamW = w * 0.13;
+
+          // Bright lamp source flare at top truss
+          const flare = ctx.createRadialGradient(originX, h * 0.02, 0, originX, h * 0.02, w * 0.12);
+          flare.addColorStop(0, 'rgba(255, 252, 235, 0.72)');
+          flare.addColorStop(0.35, `${sp.color} 0.32)`);
+          flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = flare;
+          ctx.fillRect(originX - w * 0.14, 0, w * 0.28, w * 0.16);
+
+          // Sweeping volumetric cone
+          ctx.save();
+          ctx.translate(originX, originY);
+          ctx.rotate(angle);
+          const coneGrad = ctx.createLinearGradient(0, 0, 0, h * 1.35);
+          const intensity = 0.16 + 0.06 * Math.sin(t * 0.7 + i * 2.1);
+          coneGrad.addColorStop(0, `${sp.color} ${intensity * 1.6})`);
+          coneGrad.addColorStop(0.55, `${sp.color} ${intensity * 0.65})`);
+          coneGrad.addColorStop(1, `${sp.color} 0)`);
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(-beamW * 0.12, 0);
+          ctx.lineTo(beamW * 0.12, 0);
+          ctx.lineTo(beamW * 1.45, h * 1.35);
+          ctx.lineTo(-beamW * 1.45, h * 1.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 3D depth-drifting glowing haze particles
+        for (const s of stars3D) {
+          s.z -= 0.005;
+          if (s.z < 0.25) {
+            s.z = 3.0;
+            s.x = (Math.random() - 0.5) * 2.4;
+            s.y = (Math.random() - 0.5) * 1.5;
+          }
+          const sx = w * 0.5 + (s.x / s.z) * w * 0.44;
+          const sy = h * 0.52 + (s.y / s.z) * h * 0.42;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          ctx.fillStyle =
+            s.hue === 40
+              ? `rgba(255, 224, 150, ${prox * 0.78})`
+              : `rgba(147, 210, 255, ${prox * 0.68})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.8, s.size * prox * (w / 620)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'golden-rays') {
         const bg = ctx.createLinearGradient(0, 0, w, h);
         bg.addColorStop(0, '#130b04');
         bg.addColorStop(0.5, '#2b1908');
