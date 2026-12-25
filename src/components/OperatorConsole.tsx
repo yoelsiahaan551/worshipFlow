@@ -512,12 +512,21 @@ export const OperatorConsole: React.FC = () => {
   }, [liveSongRef]);
 
   const projectSlide = useCallback(
-    (song: Song, slideIndex: number) => {
+    (song: Song, slideIndex: number, forceLive = false) => {
       const slides = parseLyricsToSlides(song.rawLyrics);
       if (slides.length === 0) return;
       const safeIndex = Math.max(0, Math.min(slideIndex, slides.length - 1));
       const slide = slides[safeIndex];
       setLiveSongRef(song);
+
+      // EasyWorship Clear Lock: if Clear (or Black) is active, keep it locked even when clicking other slides
+      // until the operator explicitly switches back to "Lirik"
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        !forceLive && (currentMode === 'clear' || currentMode === 'black')
+          ? currentMode
+          : 'live';
+
       broadcastLiveState({
         ...liveStateRef.current,
         songId: song.id,
@@ -527,7 +536,7 @@ export const OperatorConsole: React.FC = () => {
         slideLabel: slide.label,
         slideLines: slide.lines,
         totalSlides: slides.length,
-        mode: 'live',
+        mode: nextMode,
         updatedAt: Date.now(),
       });
     },
@@ -552,7 +561,7 @@ export const OperatorConsole: React.FC = () => {
   const setProjectionMode = useCallback(
     (mode: ProjectionMode) => {
       if (mode === 'live' && liveStateRef.current.slideLines.length === 0 && selectedSong) {
-        projectSlide(selectedSong, 0);
+        projectSlide(selectedSong, 0, true);
         return;
       }
       broadcastLiveState({
@@ -1999,14 +2008,34 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
+              {/* Clear / Black Lock Banner so operator knows lyrics are hidden while browsing slides */}
+              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
+                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-sky-800 dark:text-sky-200 font-medium">
+                    {liveState.mode === 'clear'
+                      ? 'Mode Clear sedang aktif — klik slide lain tetap Clear sampai Anda ubah ke Lirik.'
+                      : 'Mode Layar Hitam sedang aktif — klik slide lain tetap Hitam sampai Anda ubah ke Lirik.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('live')}
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                  >
+                    Ubah ke Lirik
+                  </button>
+                </div>
+              )}
+
               {/* Slide Cards Grid */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3.5">
                   {selectedSlides.map((slide, idx) => {
-                    const isThisSlideLive =
-                      liveState.songId === selectedSong.id &&
-                      liveState.slideIndex === idx &&
-                      liveState.mode === 'live';
+                    const isThisSlideSelected =
+                      liveState.songId === selectedSong.id && liveState.slideIndex === idx;
+                    const isThisSlideLive = isThisSlideSelected && liveState.mode === 'live';
+                    const isThisSlideQueued =
+                      isThisSlideSelected &&
+                      (liveState.mode === 'clear' || liveState.mode === 'black');
 
                     return (
                       <button
@@ -2018,6 +2047,8 @@ export const OperatorConsole: React.FC = () => {
                         )} ${
                           isThisSlideLive
                             ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-slate-900 dark:to-slate-900 shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            : isThisSlideQueued
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-sky-950/30 ring-2 ring-sky-400/40'
                             : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
                         }`}
                       >
@@ -2033,6 +2064,11 @@ export const OperatorConsole: React.FC = () => {
                             {isThisSlideLive && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 dark:bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
                                 LIVE
+                              </span>
+                            )}
+                            {isThisSlideQueued && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 dark:bg-sky-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
                               </span>
                             )}
                             <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
@@ -2064,7 +2100,7 @@ export const OperatorConsole: React.FC = () => {
                     <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
                       C
                     </kbd>{' '}
-                    Hapus Teks
+                    Clear
                   </span>
                   <span>
                     <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
@@ -2122,7 +2158,7 @@ export const OperatorConsole: React.FC = () => {
                   {liveState.mode === 'live'
                     ? 'Tampil Lirik'
                     : liveState.mode === 'clear'
-                    ? 'Hapus Teks'
+                    ? 'Clear'
                     : liveState.mode === 'logo'
                     ? 'Sambutan'
                     : 'Layar Hitam'}
@@ -2179,7 +2215,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProjectionMode('clear')}
-                title="Hapus teks saja, background tetap jalan (C)"
+                title="Clear teks (background tetap jalan, klik slide lain tetap Clear sampai ubah ke Lirik) — Shortcut: C"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'clear'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
@@ -2187,7 +2223,7 @@ export const OperatorConsole: React.FC = () => {
                 }`}
               >
                 <EyeOff className="h-3.5 w-3.5" />
-                Hapus Teks
+                Clear
               </button>
               <button
                 type="button"

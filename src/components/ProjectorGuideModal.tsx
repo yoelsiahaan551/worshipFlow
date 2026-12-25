@@ -114,7 +114,7 @@ export const ProjectorGuideModal: React.FC<ProjectorGuideModalProps> = ({
                 <kbd className="rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-800 dark:text-slate-200">
                   C
                 </kbd>{' '}
-                Hapus Teks
+                Clear
               </div>
               <div>
                 <kbd className="rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-800 dark:text-slate-200">
