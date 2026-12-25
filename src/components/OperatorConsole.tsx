@@ -655,9 +655,7 @@ export const OperatorConsole: React.FC = () => {
       const slide = bibleSlides[safeIdx];
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode =
-        !forceLive && (currentMode === 'clear' || currentMode === 'black')
-          ? currentMode
-          : 'live';
+        !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
       broadcastLiveState({
         ...liveStateRef.current,
@@ -695,8 +693,7 @@ export const OperatorConsole: React.FC = () => {
         setCenterView('bible');
       }
       const currentMode = liveStateRef.current.mode;
-      const nextMode: ProjectionMode =
-        currentMode === 'clear' || currentMode === 'black' ? currentMode : 'live';
+      const nextMode: ProjectionMode = currentMode !== 'live' ? currentMode : 'live';
       const ref = `${hit.bookName} ${hit.chapter}:${hit.verse} (${hit.translation})`;
       broadcastLiveState({
         ...liveStateRef.current,
@@ -746,8 +743,7 @@ export const OperatorConsole: React.FC = () => {
           const verseRangeRef = start === end ? `${start}` : `${start}–${end}`;
           const ref = `${parsedBibleRef.book.name} ${parsedBibleRef.chapter}:${verseRangeRef} (${bibleTranslation})`;
           const currentMode = liveStateRef.current.mode;
-          const nextMode: ProjectionMode =
-            currentMode === 'clear' || currentMode === 'black' ? currentMode : 'live';
+          const nextMode: ProjectionMode = currentMode !== 'live' ? currentMode : 'live';
           broadcastLiveState({
             ...liveStateRef.current,
             contentType: 'scripture',
@@ -1063,13 +1059,11 @@ export const OperatorConsole: React.FC = () => {
       const slide = slides[safeIndex];
       setLiveSongRef(song);
 
-      // EasyWorship Clear Lock: if Clear (or Black) is active, keep it locked even when clicking other slides
-      // until the operator explicitly switches back to "Lirik"
+      // EasyWorship Mode Lock: if Clear, Sambutan (logo), or Gelap (black) is active,
+      // keep it locked even when clicking other slides so operator can prepare safely until clicking "Lirik"
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode =
-        !forceLive && (currentMode === 'clear' || currentMode === 'black')
-          ? currentMode
-          : 'live';
+        !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
       broadcastLiveState({
         ...liveStateRef.current,
@@ -1098,12 +1092,10 @@ export const OperatorConsole: React.FC = () => {
   );
 
   const projectAnnouncement = useCallback(
-    (item: AnnouncementSlide, idx: number, total: number, forceLive = true) => {
+    (item: AnnouncementSlide, idx: number, total: number, forceLive = false) => {
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode =
-        !forceLive && (currentMode === 'clear' || currentMode === 'black')
-          ? currentMode
-          : 'live';
+        !forceLive && currentMode !== 'live' ? currentMode : 'live';
       const lines = item.body
         .replace(/\r\n/g, '\n')
         .split('\n')
@@ -1223,12 +1215,10 @@ export const OperatorConsole: React.FC = () => {
   }, []);
 
   const projectMediaItem = useCallback(
-    (item: MediaItem, forceLive = true, listSnapshot?: MediaItem[]) => {
+    (item: MediaItem, forceLive = false, listSnapshot?: MediaItem[]) => {
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode =
-        !forceLive && (currentMode === 'clear' || currentMode === 'black')
-          ? currentMode
-          : 'live';
+        !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
       if (item.type === 'video') {
         const blob = mediaBlobsRef.current.get(item.id);
@@ -1274,9 +1264,7 @@ export const OperatorConsole: React.FC = () => {
       const slide = deck.slides[safeIdx];
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode =
-        !forceLive && (currentMode === 'clear' || currentMode === 'black')
-          ? currentMode
-          : 'live';
+        !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
       broadcastLiveState({
         ...liveStateRef.current,
@@ -1363,7 +1351,7 @@ export const OperatorConsole: React.FC = () => {
           setSelectedPptId(firstDeck.id);
           setLeftTab('media');
           setCenterView('ppt');
-          projectPptSlide(firstDeck, 0, true);
+          projectPptSlide(firstDeck, 0, false);
         }
 
         if (newMedia.length > 0) {
@@ -1371,23 +1359,30 @@ export const OperatorConsole: React.FC = () => {
           setMediaItems(nextMediaList);
           setLeftTab('media');
           if (newDecks.length === 0) {
-            projectMediaItem(newMedia[0], true, nextMediaList);
+            projectMediaItem(newMedia[0], false, nextMediaList);
           }
         }
 
+        const isLockedMode = liveStateRef.current.mode !== 'live';
+        const lockedSuffix = isLockedMode
+          ? ' (siap tayang — proyektor tetap terkunci)'
+          : ' & langsung tayang!';
+
         if (newDecks.length > 0 && newMedia.length > 0) {
           showToast(
-            `${newDecks.length} PPT & ${newMedia.length} media berhasil dimuat dan langsung tayang!`
+            `${newDecks.length} PPT & ${newMedia.length} media berhasil dimuat${lockedSuffix}`
           );
         } else if (newDecks.length > 0) {
           showToast(
-            `PPT "${newDecks[0].name}" (${newDecks[0].slides.length} slide) berhasil dimuat & tayang!`
+            `PPT "${newDecks[0].name}" (${newDecks[0].slides.length} slide) berhasil dimuat${lockedSuffix}`
           );
         } else if (newMedia.length > 0) {
           showToast(
             newMedia.length === 1
-              ? `Media "${newMedia[0].name}" langsung ditampilkan ke proyektor!`
-              : `${newMedia.length} file media berhasil dimuat & tayang!`
+              ? isLockedMode
+                ? `Media "${newMedia[0].name}" dimuat (siap tayang — proyektor tetap terkunci)`
+                : `Media "${newMedia[0].name}" langsung ditampilkan ke proyektor!`
+              : `${newMedia.length} file media berhasil dimuat${lockedSuffix}`
           );
         } else if (unsupportedLegacyPpt) {
           showToast(
@@ -3819,7 +3814,7 @@ export const OperatorConsole: React.FC = () => {
                         return (
                           <div
                             key={item.id}
-                            onClick={() => projectMediaItem(item, true)}
+                            onClick={() => projectMediaItem(item, false)}
                             className={`group relative overflow-hidden rounded-xl border transition cursor-pointer ${
                               isLive
                                 ? 'border-emerald-500 ring-2 ring-emerald-500/35'
@@ -4171,10 +4166,24 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
-                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-sky-800 dark:text-sky-200 font-medium">
-                    {liveState.mode === 'clear'
+              {liveState.mode !== 'live' && (
+                <div
+                  className={`shrink-0 border-b px-4 py-2 flex items-center justify-between gap-2 text-xs ${
+                    liveState.mode === 'logo'
+                      ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30'
+                      : 'border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35'
+                  }`}
+                >
+                  <span
+                    className={`font-medium ${
+                      liveState.mode === 'logo'
+                        ? 'text-amber-800 dark:text-amber-200'
+                        : 'text-sky-800 dark:text-sky-200'
+                    }`}
+                  >
+                    {liveState.mode === 'logo'
+                      ? 'Mode Sambutan sedang aktif — klik ayat / atur multimedia tetap menampilkan Sambutan sampai Anda ubah ke Lirik.'
+                      : liveState.mode === 'clear'
                       ? 'Mode Clear sedang aktif — klik ayat lain tetap Clear sampai Anda ubah ke Lirik.'
                       : 'Mode Layar Gelap sedang aktif — klik ayat lain tetap Gelap sampai Anda ubah ke Lirik.'}
                   </span>
@@ -4205,8 +4214,7 @@ export const OperatorConsole: React.FC = () => {
                       const isSelected =
                         liveState.songId === activeKey && liveState.slideIndex === idx;
                       const isLive = isSelected && liveState.mode === 'live';
-                      const isQueued =
-                        isSelected && (liveState.mode === 'clear' || liveState.mode === 'black');
+                      const isQueued = isSelected && liveState.mode !== 'live';
                       const isHighlighted =
                         highlightedVerse !== null &&
                         highlightedVerse >= slide.startVerse &&
@@ -4256,7 +4264,9 @@ export const OperatorConsole: React.FC = () => {
                             )}
                             {isQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear'
+                                {liveState.mode === 'logo'
+                                  ? 'SIAP TAYANG • SAMBUTAN'
+                                  : liveState.mode === 'clear'
                                   ? 'SIAP TAYANG • CLEAR'
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
@@ -4330,10 +4340,24 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
-                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-sky-800 dark:text-sky-200 font-medium">
-                    {liveState.mode === 'clear'
+              {liveState.mode !== 'live' && (
+                <div
+                  className={`shrink-0 border-b px-4 py-2 flex items-center justify-between gap-2 text-xs ${
+                    liveState.mode === 'logo'
+                      ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30'
+                      : 'border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35'
+                  }`}
+                >
+                  <span
+                    className={`font-medium ${
+                      liveState.mode === 'logo'
+                        ? 'text-amber-800 dark:text-amber-200'
+                        : 'text-sky-800 dark:text-sky-200'
+                    }`}
+                  >
+                    {liveState.mode === 'logo'
+                      ? 'Mode Sambutan sedang aktif — klik slide PPT / atur multimedia tetap menampilkan Sambutan sampai Anda ubah ke Lirik.'
+                      : liveState.mode === 'clear'
                       ? 'Mode Clear sedang aktif — klik slide PPT lain tetap Clear sampai Anda ubah ke Lirik.'
                       : 'Mode Layar Gelap sedang aktif — klik slide PPT lain tetap Gelap sampai Anda ubah ke Lirik.'}
                   </span>
@@ -4355,8 +4379,7 @@ export const OperatorConsole: React.FC = () => {
                       liveState.songId === `ppt:${selectedPptDeck.id}` &&
                       liveState.slideIndex === idx;
                     const isLive = isSelected && liveState.mode === 'live';
-                    const isQueued =
-                      isSelected && (liveState.mode === 'clear' || liveState.mode === 'black');
+                    const isQueued = isSelected && liveState.mode !== 'live';
 
                     return (
                       <button
@@ -4396,7 +4419,9 @@ export const OperatorConsole: React.FC = () => {
                             )}
                             {isQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear'
+                                {liveState.mode === 'logo'
+                                  ? 'SIAP TAYANG • SAMBUTAN'
+                                  : liveState.mode === 'clear'
                                   ? 'SIAP TAYANG • CLEAR'
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
@@ -4554,11 +4579,25 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* Clear / Black Lock Banner so operator knows lyrics are hidden while browsing slides */}
-              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
-                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-sky-800 dark:text-sky-200 font-medium">
-                    {liveState.mode === 'clear'
+              {/* Sambutan / Clear / Black Lock Banner so operator knows lyrics are hidden while preparing */}
+              {liveState.mode !== 'live' && (
+                <div
+                  className={`shrink-0 border-b px-4 py-2 flex items-center justify-between gap-2 text-xs ${
+                    liveState.mode === 'logo'
+                      ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30'
+                      : 'border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35'
+                  }`}
+                >
+                  <span
+                    className={`font-medium ${
+                      liveState.mode === 'logo'
+                        ? 'text-amber-800 dark:text-amber-200'
+                        : 'text-sky-800 dark:text-sky-200'
+                    }`}
+                  >
+                    {liveState.mode === 'logo'
+                      ? 'Mode Sambutan sedang aktif — klik slide / atur multimedia tetap menampilkan Sambutan sampai Anda ubah ke Lirik.'
+                      : liveState.mode === 'clear'
                       ? 'Mode Clear sedang aktif — klik slide lain tetap Clear sampai Anda ubah ke Lirik.'
                       : 'Mode Layar Gelap sedang aktif — klik slide lain tetap Gelap sampai Anda ubah ke Lirik.'}
                   </span>
@@ -4579,9 +4618,7 @@ export const OperatorConsole: React.FC = () => {
                     const isThisSlideSelected =
                       liveState.songId === selectedSong.id && liveState.slideIndex === idx;
                     const isThisSlideLive = isThisSlideSelected && liveState.mode === 'live';
-                    const isThisSlideQueued =
-                      isThisSlideSelected &&
-                      (liveState.mode === 'clear' || liveState.mode === 'black');
+                    const isThisSlideQueued = isThisSlideSelected && liveState.mode !== 'live';
 
                     return (
                       <button
@@ -4627,7 +4664,9 @@ export const OperatorConsole: React.FC = () => {
                             )}
                             {isThisSlideQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear'
+                                {liveState.mode === 'logo'
+                                  ? 'SIAP TAYANG • SAMBUTAN'
+                                  : liveState.mode === 'clear'
                                   ? 'SIAP TAYANG • CLEAR'
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
@@ -4844,7 +4883,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProjectionMode('logo')}
-                title="Tampilkan layar sambutan (L)"
+                title="Tampilkan layar sambutan (tetap terkunci walau klik bagian lain sampai ubah ke Lirik) — Shortcut: L"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'logo'
                     ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
@@ -5301,7 +5340,7 @@ export const OperatorConsole: React.FC = () => {
                           <div
                             onClick={() => {
                               if (!isEditing) {
-                                projectAnnouncement(item, idx, announcements.length, true);
+                                projectAnnouncement(item, idx, announcements.length, false);
                               }
                             }}
                             className={`min-w-0 flex-1 ${!isEditing ? 'cursor-pointer' : ''}`}
