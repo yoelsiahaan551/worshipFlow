@@ -86,6 +86,7 @@ import {
 } from '@/lib/lyricsParser';
 import {
   KidungFragmentResult,
+  fetchKidungLyrics,
   searchKidungByLyricFragment,
   searchOnlineLyrics,
 } from '@/lib/lyricsApi';
@@ -670,7 +671,7 @@ export const OperatorConsole: React.FC = () => {
     [songs]
   );
 
-  const handleSelectCatalogEntry = async (entry: CatalogSongEntry) => {
+  const handleSelectCatalogEntry = async (entry: CatalogSongEntry, pageId?: number) => {
     setCenterView('song');
     const localMatch = findLocalMatchForCatalog(entry);
     if (localMatch) {
@@ -682,6 +683,36 @@ export const OperatorConsole: React.FC = () => {
 
     setLoadingCatalogId(entry.id);
     try {
+      // 1) For KJ / PKJ / NKB / NP / KK hymns with kidung.co reference, fetch structured verses directly!
+      if (entry.referenceUrl || pageId) {
+        const kidungData = await fetchKidungLyrics({
+          referenceUrl: entry.referenceUrl,
+          pageId,
+        });
+        if (kidungData && kidungData.rawLyrics.length > 10) {
+          const newSong: Song = {
+            id: entry.id,
+            title: entry.title,
+            artist: entry.artist,
+            language: 'ID',
+            musicalKey: kidungData.musicalKey,
+            category: entry.category,
+            rawLyrics: kidungData.rawLyrics,
+            source: 'custom',
+            updatedAt: Date.now(),
+          };
+          const updated = [newSong, ...songs.filter((s) => s.id !== newSong.id)];
+          setSongs(updated);
+          saveSongs(updated);
+          setSelectedSong(newSong);
+          setAltVersions([]);
+          setAltVersionIdx(0);
+          showToast(`"${entry.title}" berhasil dimuat & disimpan offline!`);
+          return;
+        }
+      }
+
+      // 2) Otherwise (or if kidung.co didn't have lyrics), fetch from LRCLIB online search
       const results = await searchOnlineLyrics(entry.searchQuery);
       if (results.length > 0) {
         const best = results[0];
@@ -734,7 +765,7 @@ export const OperatorConsole: React.FC = () => {
         (c) => c.hymnCode?.toLowerCase() === hit.hymnCode?.toLowerCase()
       );
       if (catMatch) {
-        await handleSelectCatalogEntry(catMatch);
+        await handleSelectCatalogEntry(catMatch, hit.pageId);
         return;
       }
     }
@@ -749,7 +780,7 @@ export const OperatorConsole: React.FC = () => {
       referenceUrl: hit.referenceUrl,
       searchQuery: hit.searchQuery,
     };
-    await handleSelectCatalogEntry(syntheticEntry);
+    await handleSelectCatalogEntry(syntheticEntry, hit.pageId);
   };
 
   const handleCycleAltVersion = () => {

@@ -348,6 +348,147 @@ export async function searchKidungByLyricFragment(
   }
 }
 
+export interface KidungLyricsData {
+  rawLyrics: string;
+  musicalKey?: string;
+}
+
+function cleanWikitextValue(raw: string): string {
+  return raw
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(?:i|em|b|strong|span|div|p|small|sup|sub)[^>]*>/gi, '')
+    .replace(/'''([^']+)'''/g, '$1')
+    .replace(/''([^']+)''/g, '$1')
+    .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^(?:kembali ke reff\.?|ulang reff\.?|reff\.?)$/i.test(line))
+    .join('\n')
+    .trim();
+}
+
+function extractMusicalKey(nadaDasar?: string): string | undefined {
+  if (!nadaDasar) return undefined;
+  const m = nadaDasar.match(/(?:do|1)\s*=\s*([A-Ga-g][#b]?)/i);
+  if (!m) return undefined;
+  return m[1].charAt(0).toUpperCase() + m[1].slice(1);
+}
+
+function parseKidungWikitext(wikitext: string): KidungLyricsData | null {
+  if (!wikitext || wikitext.length < 20) return null;
+
+  // Parse MediaWiki template fields: |Key = Value (multiline until next |Key= or }})
+  const fields = new Map<string, string>();
+  const fieldRegex = /^\|\s*([A-Za-z0-9_]+)\s*=\s*([\s\S]*?)(?=\n\|\s*[A-Za-z0-9_]+\s*=|\n\}\}|$)/gm;
+  let match: RegExpExecArray | null;
+  while ((match = fieldRegex.exec(wikitext)) !== null) {
+    const key = match[1].trim();
+    const val = match[2].replace(/\}\}\s*$/, '').trim();
+    if (val) {
+      fields.set(key.toLowerCase(), val);
+    }
+  }
+
+  const verses: { num: number; label: string; text: string }[] = [];
+  const refrains: { num: number; label: string; text: string }[] = [];
+
+  for (const [key, rawVal] of fields.entries()) {
+    const bMatch = key.match(/^b(\d+)([a-z]?)$/i);
+    if (bMatch) {
+      const cleaned = cleanWikitextValue(rawVal);
+      if (cleaned) {
+        const num = parseInt(bMatch[1], 10);
+        const suffix = bMatch[2] ? bMatch[2].toUpperCase() : '';
+        verses.push({ num, label: `Bait ${num}${suffix}`, text: cleaned });
+      }
+      continue;
+    }
+
+    const rMatch = key.match(/^(?:r|ref|reff)(\d*)$/i);
+    if (rMatch) {
+      const cleaned = cleanWikitextValue(rawVal);
+      if (cleaned) {
+        const num = rMatch[1] ? parseInt(rMatch[1], 10) : 0;
+        refrains.push({
+          num,
+          label: num > 0 ? `Reff ${num}` : 'Reff',
+          text: cleaned,
+        });
+      }
+    }
+  }
+
+  verses.sort((a, b) => a.num - b.num || a.label.localeCompare(b.label));
+  refrains.sort((a, b) => a.num - b.num);
+
+  const sections: string[] = [];
+  if (verses.length > 0) {
+    // Put Bait 1 first, then Reff (if any), then remaining verses (Bait 2, 3, ...)
+    sections.push(`[${verses[0].label}]\n${verses[0].text}`);
+    for (const r of refrains) {
+      sections.push(`[${r.label}]\n${r.text}`);
+    }
+    for (const v of verses.slice(1)) {
+      sections.push(`[${v.label}]\n${v.text}`);
+    }
+  } else if (refrains.length > 0) {
+    for (const r of refrains) {
+      sections.push(`[${r.label}]\n${r.text}`);
+    }
+  }
+
+  if (sections.length === 0) return null;
+
+  return {
+    rawLyrics: sections.join('\n\n'),
+    musicalKey: extractMusicalKey(fields.get('nada_dasar')),
+  };
+}
+
+/**
+ * Fetches full structured verses & chorus directly from kidung.co MediaWiki API (CORS enabled via origin=*).
+ * Supports all 478 KJ, 308 PKJ, 230 NKB, plus NP, KK, PPK songs automatically!
+ */
+export async function fetchKidungLyrics(
+  options: { referenceUrl?: string; pageId?: number },
+  signal?: AbortSignal
+): Promise<KidungLyricsData | null> {
+  try {
+    let apiUrl = '';
+    if (options.pageId) {
+      apiUrl = `https://www.kidung.co/api.php?action=parse&pageid=${options.pageId}&prop=wikitext&format=json&origin=*`;
+    } else if (options.referenceUrl) {
+      const parsed = new URL(options.referenceUrl);
+      const pageTitle = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
+      if (!pageTitle) return null;
+      apiUrl = `https://www.kidung.co/api.php?action=parse&page=${encodeURIComponent(
+        pageTitle
+      )}&redirects=1&prop=wikitext&format=json&origin=*`;
+    } else {
+      return null;
+    }
+
+    const res = await fetch(apiUrl, { signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      parse?: { wikitext?: { '*'?: string } };
+    };
+    const wikitext = data?.parse?.wikitext?.['*'];
+    if (!wikitext) return null;
+
+    return parseKidungWikitext(wikitext);
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') throw err;
+    return null;
+  }
+}
+
 export async function searchOnlineLyrics(
   query: string,
   signal?: AbortSignal
