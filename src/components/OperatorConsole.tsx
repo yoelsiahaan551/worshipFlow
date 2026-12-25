@@ -351,10 +351,33 @@ export const OperatorConsole: React.FC = () => {
     };
     lockedTypographyRef.current = lockedTypo;
 
-    const mergedLive: LiveProjectionState = {
+    let mergedLive: LiveProjectionState = {
       ...storedLive,
       typography: lockedTypo,
     };
+
+    // On first visit (no active slide yet), immediately start alive with Slide 1 of the first song ready to project
+    if (mergedLive.slideLines.length === 0 && initialSongs.length > 0) {
+      const firstSong = initialSongs[0];
+      const firstSlides = parseLyricsToSlides(firstSong.rawLyrics);
+      if (firstSlides.length > 0) {
+        mergedLive = {
+          ...mergedLive,
+          contentType: 'song',
+          songId: firstSong.id,
+          songTitle: firstSong.title,
+          songArtist: firstSong.artist,
+          slideIndex: 0,
+          slideLabel: firstSlides[0].label,
+          slideLines: firstSlides[0].lines,
+          totalSlides: firstSlides.length,
+          mode: 'live',
+          updatedAt: Date.now(),
+        };
+        setLiveSongRef(firstSong);
+      }
+    }
+
     setLiveState(mergedLive);
     liveStateRef.current = mergedLive;
     saveLiveStateToStorage(mergedLive);
