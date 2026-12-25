@@ -2581,7 +2581,20 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     disabled={bibleSlides.length === 0}
-                    onClick={() => projectBibleSlide(0)}
+                    onClick={() => {
+                      const targetIdx =
+                        highlightedVerse !== null
+                          ? Math.max(
+                              0,
+                              bibleSlides.findIndex(
+                                (s) =>
+                                  highlightedVerse >= s.startVerse &&
+                                  highlightedVerse <= s.endVerse
+                              )
+                            )
+                          : 0;
+                      projectBibleSlide(targetIdx, true);
+                    }}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
@@ -2589,52 +2602,99 @@ export const OperatorConsole: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Chapter Navigation + Verses Per Slide */}
+                {/* Chapter + Verse Navigation & Verses Per Slide */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
-                    <button
-                      type="button"
-                      disabled={bibleChapter <= 1}
-                      onClick={() => {
-                        setBibleChapter((c) => Math.max(1, c - 1));
-                        setHighlightedVerse(null);
-                      }}
-                      title="Pasal Sebelumnya"
-                      className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <select
-                      aria-label="Pilih Pasal"
-                      value={bibleChapter}
-                      onChange={(e) => {
-                        setBibleChapter(parseInt(e.target.value, 10));
-                        setHighlightedVerse(null);
-                      }}
-                      className="bg-transparent px-2.5 py-1 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
-                    >
-                      {Array.from({ length: bibleBook.chapters }, (_, i) => i + 1).map((ch) => (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                      <button
+                        type="button"
+                        disabled={bibleChapter <= 1}
+                        onClick={() => {
+                          setBibleChapter((c) => Math.max(1, c - 1));
+                          setHighlightedVerse(null);
+                        }}
+                        title="Pasal Sebelumnya"
+                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <select
+                        aria-label="Pilih Pasal"
+                        value={bibleChapter}
+                        onChange={(e) => {
+                          setBibleChapter(parseInt(e.target.value, 10));
+                          setHighlightedVerse(null);
+                        }}
+                        className="bg-transparent px-2.5 py-1 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                      >
+                        {Array.from({ length: bibleBook.chapters }, (_, i) => i + 1).map((ch) => (
+                          <option
+                            key={ch}
+                            value={ch}
+                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                          >
+                            Pasal {ch}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={bibleChapter >= bibleBook.chapters}
+                        onClick={() => {
+                          setBibleChapter((c) => Math.min(bibleBook.chapters, c + 1));
+                          setHighlightedVerse(null);
+                        }}
+                        title="Pasal Berikutnya"
+                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Quick Verse Selector right beside Pasal */}
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                      <select
+                        aria-label="Pilih Ayat"
+                        disabled={bibleVerses.length === 0}
+                        value={highlightedVerse ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (!val) {
+                            setHighlightedVerse(null);
+                            return;
+                          }
+                          const verseNum = parseInt(val, 10);
+                          setHighlightedVerse(verseNum);
+                          const targetIdx = bibleSlides.findIndex(
+                            (s) => verseNum >= s.startVerse && verseNum <= s.endVerse
+                          );
+                          if (targetIdx >= 0) {
+                            requestAnimationFrame(() => {
+                              document
+                                .getElementById(`bible-slide-${targetIdx}`)
+                                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            });
+                          }
+                        }}
+                        className="bg-transparent px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer disabled:opacity-40"
+                      >
                         <option
-                          key={ch}
-                          value={ch}
-                          className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                          value=""
+                          className="bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400"
                         >
-                          Pasal {ch}
+                          Pilih Ayat ({bibleVerses.length})
                         </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={bibleChapter >= bibleBook.chapters}
-                      onClick={() => {
-                        setBibleChapter((c) => Math.min(bibleBook.chapters, c + 1));
-                        setHighlightedVerse(null);
-                      }}
-                      title="Pasal Berikutnya"
-                      className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                        {bibleVerses.map((v) => (
+                          <option
+                            key={v.verse}
+                            value={v.verse}
+                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                          >
+                            Ayat {v.verse}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-0.5 text-[11px]">
@@ -2700,8 +2760,12 @@ export const OperatorConsole: React.FC = () => {
                       return (
                         <button
                           key={slide.id}
+                          id={`bible-slide-${idx}`}
                           type="button"
-                          onClick={() => projectBibleSlide(idx)}
+                          onClick={() => {
+                            setHighlightedVerse(slide.startVerse);
+                            projectBibleSlide(idx);
+                          }}
                           className={`text-left rounded-xl border border-l-4 border-l-indigo-500 dark:border-l-indigo-400 p-4 transition-all cursor-pointer flex flex-col justify-start ${
                             isLive
                               ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
