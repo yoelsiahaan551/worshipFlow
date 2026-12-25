@@ -227,6 +227,10 @@ export const OperatorConsole: React.FC = () => {
 
   // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
   const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements'>('backgrounds');
+  const [openTopMenu, setOpenTopMenu] = useState<
+    'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
+  >(null);
+  const topMenuRef = useRef<HTMLDivElement | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementSlide[]>([]);
   const [editingAnnId, setEditingAnnId] = useState<string | null>(null);
   const [customBgUrlInput, setCustomBgUrlInput] = useState('');
@@ -1423,9 +1427,64 @@ export const OperatorConsole: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [singleScreenFullscreen]);
 
+  // Close top desktop menu bar on click outside
+  useEffect(() => {
+    if (!openTopMenu) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (topMenuRef.current && !topMenuRef.current.contains(e.target as Node)) {
+        setOpenTopMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [openTopMenu]);
+
   // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && openTopMenu) {
+        e.preventDefault();
+        setOpenTopMenu(null);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'f') {
+          e.preventDefault();
+          setOpenTopMenu(null);
+          setLeftTab('songs');
+          setCenterView('song');
+          setTimeout(() => searchInputRef.current?.focus(), 0);
+          return;
+        }
+        if (k === 'o') {
+          e.preventDefault();
+          setOpenTopMenu(null);
+          importInputRef.current?.click();
+          return;
+        }
+        if (k === 's') {
+          e.preventDefault();
+          setOpenTopMenu(null);
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            app: 'Worshell',
+            songs,
+            scheduleIds,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `worshell-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup lagu & jadwal berhasil disimpan (.json)');
+          return;
+        }
+      }
+
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (isTyping || editingSong !== undefined) return;
@@ -1470,6 +1529,10 @@ export const OperatorConsole: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     editingSong,
+    openTopMenu,
+    songs,
+    scheduleIds,
+    showToast,
     stepLiveSlide,
     setProjectionMode,
     singleScreenFullscreen,
@@ -1624,6 +1687,47 @@ export const OperatorConsole: React.FC = () => {
     showToast('Backup daftar lagu berhasil diunduh (.json)');
   };
 
+  const handleNewSchedule = () => {
+    setScheduleIds([]);
+    saveScheduleIds([]);
+    setLeftTab('schedule');
+    showToast('Jadwal baru dibuat — silakan tambahkan lagu untuk ibadah ini.');
+  };
+
+  const handleExportScheduleOnly = () => {
+    const scheduledSongs = scheduleIds
+      .map((id) => songs.find((s) => s.id === id))
+      .filter((s): s is Song => Boolean(s));
+    const payload = {
+      type: 'worshell-schedule',
+      exportedAt: new Date().toISOString(),
+      app: 'Worshell',
+      scheduleIds,
+      songs: scheduledSongs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `worshell-jadwal-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Jadwal ibadah (${scheduledSongs.length} lagu) berhasil disimpan (.json)`);
+  };
+
+  const handleStartFirstScheduleSong = () => {
+    if (scheduleSongs.length === 0) {
+      setLeftTab('schedule');
+      showToast('Jadwal ibadah masih kosong — tambahkan lagu dulu ke Jadwal.');
+      return;
+    }
+    const first = scheduleSongs[0];
+    setSelectedSong(first);
+    setCenterView('song');
+    projectSlide(first, 0, true);
+    showToast(`Menayangkan lagu pertama jadwal: "${first.title}"`);
+  };
+
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -1631,6 +1735,7 @@ export const OperatorConsole: React.FC = () => {
     const existingIds = new Set(songs.map((s) => s.id));
     const existingTitles = new Set(songs.map((s) => s.title.toLowerCase()));
     const added: Song[] = [];
+    let importedScheduleIds: string[] | null = null;
 
     for (const file of files) {
       const text = await file.text();
@@ -1647,6 +1752,9 @@ export const OperatorConsole: React.FC = () => {
               existingIds.add(s.id);
               added.push(s);
             }
+          }
+          if (Array.isArray(parsed?.scheduleIds) && parsed.scheduleIds.length > 0) {
+            importedScheduleIds = parsed.scheduleIds.filter((id: unknown) => typeof id === 'string');
           }
         } catch {
           // Skip invalid JSON
@@ -1670,14 +1778,28 @@ export const OperatorConsole: React.FC = () => {
       }
     }
 
-    if (added.length === 0) {
-      showToast('Tidak ada lagu baru yang ditemukan dari file yang dipilih.');
-    } else {
+    if (added.length > 0) {
       const merged = [...added, ...songs];
       setSongs(merged);
       saveSongs(merged);
       setSelectedSong(added[0]);
+      setLeftTab('songs');
+      setCenterView('song');
+    }
+
+    if (importedScheduleIds && importedScheduleIds.length > 0) {
+      setScheduleIds(importedScheduleIds);
+      saveScheduleIds(importedScheduleIds);
+      setLeftTab('schedule');
+      showToast(
+        added.length > 0
+          ? `Berhasil mengimpor ${added.length} lagu & jadwal ibadah (${importedScheduleIds.length} lagu)!`
+          : `Jadwal ibadah (${importedScheduleIds.length} lagu) berhasil dibuka!`
+      );
+    } else if (added.length > 0) {
       showToast(`Berhasil mengimpor ${added.length} lagu baru!`);
+    } else {
+      showToast('Tidak ada lagu baru yang ditemukan dari file yang dipilih.');
     }
     e.target.value = '';
   };
@@ -1830,18 +1952,426 @@ export const OperatorConsole: React.FC = () => {
       />
 
       {/* TOP HEADER BAR */}
-      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-20 shadow-xs">
-        {/* Brand + Live Status */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2.5">
+      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shadow-xs">
+        {/* Brand + Desktop Menu Bar + Live Status */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-orange-500/25 rounded-lg" />
             <div className="font-bold text-[17px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
               Worshell
-              <span className="hidden sm:inline-block text-[11px] font-extrabold tracking-wider text-orange-500 dark:text-[#FF6B00]">
+              <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-orange-500 dark:text-[#FF6B00]">
                 MULTIMEDIA
               </span>
             </div>
           </div>
+
+          {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan) */}
+          <nav
+            ref={topMenuRef}
+            aria-label="Menu Utama"
+            className="hidden md:flex items-center gap-0.5 ml-1"
+          >
+            {(
+              [
+                { id: 'file', label: 'File' },
+                { id: 'schedule', label: 'Jadwal' },
+                { id: 'songs', label: 'Lagu' },
+                { id: 'live', label: 'Live' },
+                { id: 'settings', label: 'Pengaturan' },
+              ] as const
+            ).map((menu) => {
+              const isOpen = openTopMenu === menu.id;
+              return (
+                <div key={menu.id} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setOpenTopMenu(isOpen ? null : menu.id)}
+                    onMouseEnter={() => {
+                      if (openTopMenu !== null && openTopMenu !== menu.id) {
+                        setOpenTopMenu(menu.id);
+                      }
+                    }}
+                    className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      isOpen
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-950 dark:text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                    }`}
+                  >
+                    {menu.label}
+                  </button>
+
+                  {isOpen && (
+                    <div className="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-[#111622] p-1.5 shadow-2xl z-50 text-xs">
+                      {menu.id === 'file' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              handleNewSchedule();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Jadwal Baru</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              importInputRef.current?.click();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Buka Jadwal / Import...</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              Ctrl+O
+                            </kbd>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              handleExportScheduleOnly();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Simpan Jadwal Ibadah (.json)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              handleExportBackup();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Simpan Backup Lengkap</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              Ctrl+S
+                            </kbd>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              bgUploadInputRef.current?.click();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Upload Background Video / Gambar...</span>
+                          </button>
+                        </>
+                      )}
+
+                      {menu.id === 'schedule' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setLeftTab('schedule');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Buka Tab Jadwal ({scheduleSongs.length})</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!selectedSong}
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              if (selectedSong) toggleInSchedule(selectedSong);
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                          >
+                            <span>
+                              {isSelectedInSchedule
+                                ? 'Hapus Lagu Ini dari Jadwal'
+                                : 'Tambah Lagu Ini ke Jadwal'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              handleStartFirstScheduleSong();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Mulai dari Lagu Pertama</span>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              handleNewSchedule();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                          >
+                            <span>Kosongkan Jadwal</span>
+                          </button>
+                        </>
+                      )}
+
+                      {menu.id === 'songs' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setEditingReferenceUrl(undefined);
+                              setEditingSong(null);
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Tambah Lagu Baru</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!selectedSong}
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              if (selectedSong) {
+                                setEditingReferenceUrl(undefined);
+                                setEditingSong(selectedSong);
+                              }
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                          >
+                            <span>Edit Lirik Lagu Ini</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setLeftTab('songs');
+                              setCenterView('song');
+                              setTimeout(() => searchInputRef.current?.focus(), 0);
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Cari Lagu / Sepenggal Lirik</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              Ctrl+F
+                            </kbd>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setLeftTab('bible');
+                              setCenterView('bible');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Buka Alkitab (66 Kitab)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setStudioTab('announcements');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Buka Pengumuman / Warta</span>
+                          </button>
+                        </>
+                      )}
+
+                      {menu.id === 'live' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              void openProjectorWindow();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Tayangkan ke Proyektor</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              void openExternalProjectorWindow();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Kirim ke Monitor 2 (Proyektor)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              void toggleSingleScreenFullscreen();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Mode 1 Layar Fullscreen</span>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setProjectionMode('live');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Tampilkan Lirik</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setProjectionMode('clear');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Clear Teks</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              C
+                            </kbd>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setProjectionMode('logo');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Layar Sambutan</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              L
+                            </kbd>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setProjectionMode('black');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Layar Gelap</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              B
+                            </kbd>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              stepLiveSlide(-1);
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Slide Sebelumnya</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              ←
+                            </kbd>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              stepLiveSlide(1);
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Slide Berikutnya</span>
+                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              →
+                            </kbd>
+                          </button>
+                        </>
+                      )}
+
+                      {menu.id === 'settings' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              toggleTheme();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>
+                              Ganti ke Mode {theme === 'dark' ? 'Terang (Light)' : 'Gelap (Dark)'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setStudioTab('backgrounds');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Pilih Background Ibadah</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setStudioTab('typography');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Atur Teks Sambutan & Ukuran</span>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              updateTypography(
+                                { textColor: '#ffffff' },
+                                'Warna teks dikembalikan ke default (Putih)'
+                              );
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Kembalikan Warna Teks Putih</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              updateTypography(
+                                {
+                                  fontFamily: 'sans',
+                                  fontSize: DEFAULT_TYPOGRAPHY.fontSize,
+                                  textColor: '#ffffff',
+                                  textAlign: 'center',
+                                  uppercase: false,
+                                  textShadow: 'strong',
+                                  overlayOpacity: DEFAULT_TYPOGRAPHY.overlayOpacity,
+                                },
+                                'Pengaturan teks dikembalikan ke default'
+                              );
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Reset Tampilan Teks Default</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
 
           {projectorConnected && (
             <>
