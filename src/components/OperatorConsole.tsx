@@ -171,6 +171,10 @@ type MultiScreenWindow = Window & {
   documentPictureInPicture?: DocumentPictureInPictureAPI;
 };
 
+type ExtendedScreen = Screen & {
+  isExtended?: boolean;
+};
+
 export const OperatorConsole: React.FC = () => {
   // Theme (Dark / Light mode for Multimedia comfort)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -1320,10 +1324,12 @@ export const OperatorConsole: React.FC = () => {
     }
 
     const win = window as MultiScreenWindow;
+    const isExtended = Boolean((window.screen as ExtendedScreen).isExtended);
 
-    // Always launch the clean Always-on-Top Document Picture-in-Picture projector first
-    // (NO Edge address bar https://..., ALWAYS stays locked on top when clicking lyrics, 0ms instant React sync!)
-    if (win.documentPictureInPicture?.requestWindow) {
+    // If a real 2nd screen (HDMI / VGA church projector in Extend mode) IS connected,
+    // launch directly onto Monitor 2 (Projector) at full resolution!
+    // Otherwise (only 1 screen), launch the sleek Always-on-Top Document PiP window.
+    if (!isExtended && win.documentPictureInPicture?.requestWindow) {
       try {
         // Close any old /projector/ popup if still open
         if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
