@@ -27,6 +27,7 @@ export interface CatalogSongEntry {
   referenceUrl?: string;
   lrclibId?: string;
   lyricHooks?: string;
+  lyricWords?: string;
   searchQuery: string;
   builtinSongId?: string;
 }
@@ -59,6 +60,7 @@ export interface ExtraHymnJson {
   KPKA?: [string, string, string][];
   PRO_ID?: [string, string, string, string][];
   PRO_EN?: [string, string, string, string][];
+  WORDS?: Record<string, string>;
 }
 
 export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[] {
@@ -93,7 +95,7 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
     }
   }
 
-  for (const [lrclibId, title, artist, hook] of json.PRO_ID || []) {
+  for (const [lrclibId, title, artist, words] of json.PRO_ID || []) {
     entries.push({
       id: `cat-pro-id-${lrclibId}`,
       title,
@@ -101,12 +103,12 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
       group: 'pujian',
       category: 'Pujian & Penyembahan',
       lrclibId,
-      lyricHooks: hook || undefined,
+      lyricWords: words || undefined,
       searchQuery: `${title} ${artist}`,
     });
   }
 
-  for (const [lrclibId, title, artist, hook] of json.PRO_EN || []) {
+  for (const [lrclibId, title, artist, words] of json.PRO_EN || []) {
     entries.push({
       id: `cat-pro-en-${lrclibId}`,
       title,
@@ -114,7 +116,7 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
       group: 'western',
       category: 'Pujian Internasional',
       lrclibId,
-      lyricHooks: hook || undefined,
+      lyricWords: words || undefined,
       searchQuery: `${title} ${artist}`,
     });
   }

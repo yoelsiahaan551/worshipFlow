@@ -100,6 +100,56 @@ export function matchLyricFragment(haystack: string, query: string): number {
 }
 
 /**
+ * Matches 1-word or multi-word queries against an alphabetical unique word-set index
+ * (covering every word in Bait, Pre-Chorus, Reff/Chorus, Bridge, and Outro of a song).
+ * Supports single-word prefix/substring matching AND multi-word Bait/Reff matching.
+ */
+export function matchWordIndex(wordSet: string, query: string): number {
+  const qNorm = normalizeForSearch(query);
+  if (!qNorm || qNorm.length < 2 || !wordSet) return 0;
+
+  const rawTokens = Array.from(new Set(qNorm.split(' ').filter((t) => t.length >= 2)));
+  if (rawTokens.length === 0) return 0;
+
+  const meaningful = rawTokens.filter((t) => !INDONESIAN_STOPWORDS.has(t));
+  const tokens = meaningful.length >= 1 ? meaningful : rawTokens;
+
+  // Pad with spaces for fast whole-word / word-prefix boundary checks
+  const padded = ` ${wordSet} `;
+  let exactWordHits = 0;
+  let prefixOrSubHits = 0;
+
+  for (const token of tokens) {
+    // Also check stem without Indonesian clitic suffix (ku/mu/nya)
+    const stem = token.replace(/^([a-z]{3,})(ku|mu|nya)$/, '$1');
+    if (padded.includes(` ${token} `) || (stem !== token && padded.includes(` ${stem} `))) {
+      exactWordHits += 1;
+      prefixOrSubHits += 1;
+    } else if (
+      padded.includes(` ${token}`) ||
+      (token.length >= 4 && padded.includes(token)) ||
+      (stem !== token && stem.length >= 3 && padded.includes(` ${stem}`))
+    ) {
+      prefixOrSubHits += 1;
+    }
+  }
+
+  // Require all tokens for 1-3 words; allow >= 65% overlap for 4+ word queries
+  const required =
+    tokens.length <= 2
+      ? tokens.length
+      : tokens.length === 3
+      ? 3
+      : Math.max(2, Math.ceil(tokens.length * 0.65));
+
+  if (prefixOrSubHits >= required) {
+    return 45 + Math.round((exactWordHits / tokens.length) * 35) + Math.round((prefixOrSubHits / tokens.length) * 15);
+  }
+
+  return 0;
+}
+
+/**
  * Extracts the best matching lyric line/snippet from raw lyrics or lyric hooks
  * so the operator immediately sees WHY this song matched their fragment.
  */

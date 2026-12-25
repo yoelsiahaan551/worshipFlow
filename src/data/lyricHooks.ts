@@ -26,7 +26,7 @@ export const CATALOG_LYRIC_HOOKS: Record<string, string> = {
   'cat-90-sungguh-ku-bangga-bapa': 'punya Allah seperti Engkau / sungguh ku bangga Yesus / atas sgala pengorbananMu',
   'cat-90-kumasuk-ruang-maha-kudus': 'dengan darah Anak Domba / ku masuk dengan hati tulus / menyembah Yang Maha Kuasa',
   'cat-90-kasihmu-tiada-duanya': 'belum pernah ada kasih di dunia / sanggup menerima diriku apa adanya / selain kasihMu Yesus',
-  'cat-90-jangan-lelah': 'bekerja di ladangnya Tuhan / Roh Kudus yang bri kekuatan / mengajar dan menopang',
+  'cat-90-jangan-lelah': 'bekerja di ladangnya Tuhan / Roh Kudus yang bri kekuatan / mengajar dan menopang / ratakan tanah bergelombang / timbunlah tanah yang berlubang / menjadi siap dibangun di atas dasar iman',
   'cat-90-ku-mau-cinta-yesus': 'meskipun badai silih berganti dalam hidupku / ya Abba Bapa ini aku anakMu / layakkanlah seluruh hidupku',
   'cat-90-satukanlah-hati-kami': 'tuk memuji dan menyembah / oh Yesus Tuhan dan Rajaku / eratkanlah tali kasih di antara kami semua',
   'cat-90-sungguh-indah-kau-tuhan': 'penuh kasih dan sayang / Kau tempat penghiburanku / bagi setiap hati yang terluka',

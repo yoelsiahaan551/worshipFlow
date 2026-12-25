@@ -93,7 +93,7 @@ import {
   searchKidungByLyricFragment,
   searchOnlineLyrics,
 } from '@/lib/lyricsApi';
-import { extractMatchingSnippet, matchLyricFragment } from '@/lib/lyricSearch';
+import { extractMatchingSnippet, matchLyricFragment, matchWordIndex } from '@/lib/lyricSearch';
 import {
   createSyncChannel,
   loadLiveStateFromStorage,
@@ -144,6 +144,7 @@ export const OperatorConsole: React.FC = () => {
   const [songs, setSongs] = useState<Song[]>([]);
   const [onlineCacheSongs, setOnlineCacheSongs] = useState<Song[]>([]);
   const [extraCatalog, setExtraCatalog] = useState<CatalogSongEntry[]>([]);
+  const [extraWordIndex, setExtraWordIndex] = useState<Record<string, string>>({});
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -271,12 +272,15 @@ export const OperatorConsole: React.FC = () => {
       setSelectedSong(initialSongs[0]);
     }
 
-    // Lazily load 1,595 extra hymnbook entries (KK 802, NP 363, PPK 255, KPRI 175) so First Load JS stays fast
+    // Lazily load extra hymnbooks + verified Protestant catalog + full-song Bait/Reff word index
     fetch('/hymn-catalog-extra.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((json: ExtraHymnJson | null) => {
         if (json) {
           setExtraCatalog(buildExtraCatalogEntries(json));
+          if (json.WORDS) {
+            setExtraWordIndex(json.WORDS);
+          }
         }
       })
       .catch(() => {
@@ -666,11 +670,15 @@ export const OperatorConsole: React.FC = () => {
       const metaScore = matchLyricFragment(metaText, q);
       const hooks = getCatalogLyricHooks(entry);
       const hookScore = hooks ? matchLyricFragment(hooks, q) : 0;
-      const best = Math.max(metaScore * 1.35, hookScore);
+      const wordSet = entry.lyricWords || extraWordIndex[entry.id] || '';
+      const wordScore = wordSet ? matchWordIndex(wordSet, q) : 0;
+      const best = Math.max(metaScore * 1.4, hookScore * 1.05, wordScore);
       if (best > 0) {
         const snippet =
           hookScore > 0
             ? extractMatchingSnippet(hooks.replace(/\s*\/\s*/g, '\n'), q, 84)
+            : wordScore > 0 && metaScore === 0
+            ? 'Cocok di lirik / reff'
             : null;
         scored.push({ entry, score: best, matchedSnippet: snippet });
       }
@@ -678,7 +686,7 @@ export const OperatorConsole: React.FC = () => {
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
-  }, [allCatalogEntries, leftTab, catalogSearch, searchQuery, categoryFilter]);
+  }, [allCatalogEntries, extraWordIndex, leftTab, catalogSearch, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -1952,7 +1960,7 @@ export const OperatorConsole: React.FC = () => {
                       </span>
                     </div>
                     <div className="space-y-1">
-                      {filteredCatalog.slice(0, 8).map(({ entry, matchedSnippet }) => {
+                      {filteredCatalog.slice(0, 15).map(({ entry, matchedSnippet }) => {
                         const cachedLocal = findLocalMatchForCatalog(entry);
                         const isLoading = loadingCatalogId === entry.id;
                         return (
