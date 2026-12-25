@@ -1776,7 +1776,7 @@ export const OperatorConsole: React.FC = () => {
                       setSearchQuery(e.target.value);
                       setCatalogLimit(80);
                     }}
-                    placeholder="Cari judul, nomor KJ/PKJ/NKB, atau sepenggal lirik..."
+                    placeholder="Cari judul lagu atau sepenggal lirik..."
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
                   />
                   {searchQuery && (

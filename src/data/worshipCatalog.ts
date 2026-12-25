@@ -38,16 +38,7 @@ export function getCatalogLyricHooks(entry: CatalogSongEntry): string {
 export const CATEGORY_LABELS: { id: 'all' | WorshipCategory; label: string }[] = [
   { id: 'all', label: 'Semua' },
   { id: 'pujian', label: 'Pujian' },
-  { id: 'kj', label: 'KJ' },
-  { id: 'pkj', label: 'PKJ' },
-  { id: 'nkb', label: 'NKB' },
-  { id: 'kk', label: 'KK' },
-  { id: 'np', label: 'NP' },
-  { id: 'ppk', label: 'PPK' },
-  { id: 'kpri', label: 'KPRI' },
-  { id: 'kpka', label: 'KPKA' },
   { id: 'natal', label: 'Natal' },
-  { id: 'western', label: 'Barat' },
 ];
 
 export interface ExtraHymnJson {
