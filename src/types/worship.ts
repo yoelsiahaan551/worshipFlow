@@ -90,10 +90,88 @@ export const FONT_PRESETS: FontPresetMeta[] = [
   { id: 'condensed', label: 'Cinema Tall', familyName: 'Oswald', className: 'font-condensed' },
 ];
 
+export type TextStyleOption =
+  | 'clean-worship'
+  | 'golden-glow'
+  | 'neon-glory'
+  | 'gold-gradient'
+  | 'glass-card'
+  | 'cinema-bold'
+  | 'royal-serif'
+  | 'outline-stroke';
+
+export interface TextStylePresetMeta {
+  id: TextStyleOption;
+  label: string;
+  subtitle: string;
+  fontFamily: FontFamilyOption;
+  sampleText: string;
+}
+
+export const TEXT_STYLE_PRESETS: TextStylePresetMeta[] = [
+  {
+    id: 'clean-worship',
+    label: 'Klasik Bersih',
+    subtitle: 'Putih tegas & bayangan halus',
+    fontFamily: 'sans',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'golden-glow',
+    label: 'Cahaya Emas',
+    subtitle: 'Kilau emas hangat menyala',
+    fontFamily: 'display',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'neon-glory',
+    label: 'Neon Menyala',
+    subtitle: 'Aura biru-putih panggung LED',
+    fontFamily: 'display',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'gold-gradient',
+    label: 'Gradasi Emas 3D',
+    subtitle: 'Kilau metalik emas-putih mewah',
+    fontFamily: 'display',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'glass-card',
+    label: 'Kaca Modern',
+    subtitle: 'Bingkai kaca buram super jelas',
+    fontFamily: 'rounded',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'cinema-bold',
+    label: 'Sinema Konser',
+    subtitle: 'Huruf tinggi tebal gaya konser',
+    fontFamily: 'condensed',
+    sampleText: 'HALELUYA',
+  },
+  {
+    id: 'royal-serif',
+    label: 'Elegan Sakral',
+    subtitle: 'Serif anggun nuansa keemasan',
+    fontFamily: 'serif',
+    sampleText: 'Haleluya',
+  },
+  {
+    id: 'outline-stroke',
+    label: 'Garis Tegas',
+    subtitle: 'Outline hitam tajam anti-silau',
+    fontFamily: 'display',
+    sampleText: 'Haleluya',
+  },
+];
+
 export type TextShadowOption = 'soft' | 'strong' | 'outline';
 export type TransitionOption = 'fade' | 'slide' | 'zoom' | 'none';
 
 export interface TypographySettings {
+  textStyle?: TextStyleOption;
   fontFamily: FontFamilyOption;
   fontSize: number; // percentage scale 3.2 - 7.5 cqw
   textAlign: 'center' | 'left';
@@ -136,6 +214,7 @@ export interface LiveProjectionState {
 }
 
 export const DEFAULT_TYPOGRAPHY: TypographySettings = {
+  textStyle: 'clean-worship',
   fontFamily: 'sans',
   fontSize: 4.8,
   textAlign: 'center',

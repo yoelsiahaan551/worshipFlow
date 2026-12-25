@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { LiveProjectionState } from '@/types/worship';
+import { LiveProjectionState, TextStyleOption } from '@/types/worship';
 import { MotionBackground } from '@/components/MotionBackground';
 
 interface SlideCanvasProps {
@@ -57,6 +57,101 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         };
     }
   }, [typography.textShadow]);
+
+  const activeTextStyle: TextStyleOption = typography.textStyle ?? 'clean-worship';
+
+  const styledTextVisual = useMemo(() => {
+    switch (activeTextStyle) {
+      case 'golden-glow':
+        return {
+          wrapperClass: '',
+          textClass: 'font-bold tracking-tight',
+          textStyle: {
+            color: '#FFF9E2',
+            textShadow:
+              '0 0 24px rgba(251,191,36,0.85), 0 0 50px rgba(245,158,11,0.48), 0 4px 20px rgba(0,0,0,0.95)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'neon-glory':
+        return {
+          wrapperClass: '',
+          textClass: 'font-bold tracking-wide',
+          textStyle: {
+            color: '#FFFFFF',
+            textShadow:
+              '0 0 18px rgba(56,189,248,0.95), 0 0 42px rgba(59,130,246,0.68), 0 0 70px rgba(99,102,241,0.45), 0 3px 16px rgba(0,0,0,0.95)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'gold-gradient':
+        return {
+          wrapperClass: '',
+          textClass: 'font-extrabold tracking-tight',
+          textStyle: {
+            filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.94)) drop-shadow(0 1px 4px rgba(0,0,0,0.95))',
+          } as React.CSSProperties,
+          lineStyle: {
+            backgroundImage: 'linear-gradient(180deg, #FFFFFF 0%, #FEF08A 52%, #F59E0B 100%)',
+            WebkitBackgroundClip: 'text',
+            backgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            color: 'transparent',
+          } as React.CSSProperties,
+        };
+      case 'glass-card':
+        return {
+          wrapperClass:
+            'rounded-[2.2cqw] border border-white/25 bg-black/48 px-[4.4cqw] py-[2.8cqw] backdrop-blur-md shadow-[0_16px_48px_rgba(0,0,0,0.58)]',
+          textClass: 'text-white font-semibold tracking-tight',
+          textStyle: {
+            textShadow: '0 2px 14px rgba(0,0,0,0.75)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'cinema-bold':
+        return {
+          wrapperClass: '',
+          textClass: 'text-white font-bold uppercase tracking-[0.08em]',
+          textStyle: {
+            textShadow:
+              '0 6px 26px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.95)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'royal-serif':
+        return {
+          wrapperClass: '',
+          textClass: 'font-semibold tracking-[0.02em]',
+          textStyle: {
+            color: '#FFF6E3',
+            textShadow:
+              '0 0 22px rgba(253,224,71,0.34), 0 4px 22px rgba(0,0,0,0.92)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'outline-stroke':
+        return {
+          wrapperClass: '',
+          textClass: 'text-white font-extrabold tracking-tight',
+          textStyle: {
+            WebkitTextStroke: '0.045em rgba(0,0,0,0.92)',
+            paintOrder: 'stroke fill',
+            textShadow:
+              '-2px -2px 0 rgba(0,0,0,0.92), 2px -2px 0 rgba(0,0,0,0.92), -2px 2px 0 rgba(0,0,0,0.92), 2px 2px 0 rgba(0,0,0,0.92), 0 5px 20px rgba(0,0,0,0.95)',
+          } as React.CSSProperties,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+      case 'clean-worship':
+      default:
+        return {
+          wrapperClass: '',
+          textClass: 'text-white font-semibold tracking-tight',
+          textStyle: textShadowStyle,
+          lineStyle: undefined as React.CSSProperties | undefined,
+        };
+    }
+  }, [activeTextStyle, textShadowStyle]);
 
   const transitionAnimClass = useMemo(() => {
     switch (typography.transition) {
@@ -168,14 +263,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   />
                   {slideLines.length > 0 && (
                     <div
-                      className={`flex-1 text-left text-white font-medium leading-[1.45] break-words ${fontClass}`}
+                      className={`flex-1 text-left leading-[1.45] break-words ${fontClass} ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                       style={{
                         fontSize: `${effectiveFontSizeCqw}cqw`,
-                        ...textShadowStyle,
+                        ...styledTextVisual.textStyle,
                       }}
                     >
                       {slideLines.map((line, idx) => (
-                        <div key={idx} className="my-[0.26em]">
+                        <div key={idx} className="my-[0.26em]" style={styledTextVisual.lineStyle}>
                           {line}
                         </div>
                       ))}
@@ -184,14 +279,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 </div>
               ) : (
                 <div
-                  className={`max-w-[84cqw] text-white font-medium leading-[1.48] break-words ${fontClass}`}
+                  className={`max-w-[84cqw] leading-[1.48] break-words ${fontClass} ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                   style={{
                     fontSize: `${effectiveFontSizeCqw}cqw`,
-                    ...textShadowStyle,
+                    ...styledTextVisual.textStyle,
                   }}
                 >
                   {slideLines.map((line, idx) => (
-                    <div key={idx} className="my-[0.26em]">
+                    <div key={idx} className="my-[0.26em]" style={styledTextVisual.lineStyle}>
                       {line}
                     </div>
                   ))}
@@ -211,18 +306,18 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               )}
             </div>
           ) : state.contentType === 'scripture' ? (
-            <div className="max-w-[86cqw] max-h-full flex flex-col justify-center">
+            <div className={`max-w-[86cqw] max-h-full flex flex-col justify-center ${styledTextVisual.wrapperClass}`}>
               <div
-                className={`text-white font-medium tracking-tight leading-[1.42] break-words ${fontClass} ${
+                className={`leading-[1.42] break-words ${fontClass} ${styledTextVisual.textClass} ${
                   typography.uppercase ? 'uppercase tracking-[0.03em]' : ''
                 }`}
                 style={{
                   fontSize: `${effectiveFontSizeCqw}cqw`,
-                  ...textShadowStyle,
+                  ...styledTextVisual.textStyle,
                 }}
               >
                 {slideLines.map((line, idx) => (
-                  <div key={idx} className="my-[0.26em]">
+                  <div key={idx} className="my-[0.26em]" style={styledTextVisual.lineStyle}>
                     {line}
                   </div>
                 ))}
@@ -249,16 +344,16 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             </div>
           ) : (
             <div
-              className={`max-w-[86cqw] max-h-full text-white font-semibold tracking-tight leading-[1.3] break-words ${fontClass} ${
+              className={`max-w-[86cqw] max-h-full leading-[1.3] break-words ${fontClass} ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass} ${
                 typography.uppercase ? 'uppercase tracking-[0.04em]' : ''
               }`}
               style={{
                 fontSize: `${effectiveFontSizeCqw}cqw`,
-                ...textShadowStyle,
+                ...styledTextVisual.textStyle,
               }}
             >
               {slideLines.map((line, idx) => (
-                <div key={idx} className="my-[0.16em]">
+                <div key={idx} className="my-[0.16em]" style={styledTextVisual.lineStyle}>
                   {line}
                 </div>
               ))}
@@ -289,28 +384,32 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           key="mode-logo"
           className={`absolute inset-0 flex flex-col items-center justify-center text-center px-[8cqw] ${transitionAnimClass}`}
         >
-          <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mb-[2.4cqw]" />
-          <h1
-            className={`text-white font-bold tracking-wide ${fontClass}`}
-            style={{
-              fontSize: '5.6cqw',
-              textShadow: '0 6px 32px rgba(0,0,0,0.85)',
-            }}
-          >
-            {typography.churchName || 'Selamat Beribadah'}
-          </h1>
-          {typography.welcomeMessage && (
-            <p
-              className="text-amber-100/85 font-medium mt-[1.4cqw] tracking-wider"
+          <div className={`flex flex-col items-center ${styledTextVisual.wrapperClass}`}>
+            <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mb-[2.4cqw]" />
+            <h1
+              className={`tracking-wide ${fontClass} ${styledTextVisual.textClass}`}
               style={{
-                fontSize: '2.3cqw',
-                textShadow: '0 2px 14px rgba(0,0,0,0.8)',
+                fontSize: '5.6cqw',
+                ...styledTextVisual.textStyle,
               }}
             >
-              {typography.welcomeMessage}
-            </p>
-          )}
-          <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mt-[2.4cqw]" />
+              <span style={styledTextVisual.lineStyle}>
+                {typography.churchName || 'Selamat Beribadah'}
+              </span>
+            </h1>
+            {typography.welcomeMessage && (
+              <p
+                className="text-amber-100/85 font-medium mt-[1.4cqw] tracking-wider"
+                style={{
+                  fontSize: '2.3cqw',
+                  textShadow: '0 2px 14px rgba(0,0,0,0.8)',
+                }}
+              >
+                {typography.welcomeMessage}
+              </p>
+            )}
+            <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mt-[2.4cqw]" />
+          </div>
         </div>
       )}
 

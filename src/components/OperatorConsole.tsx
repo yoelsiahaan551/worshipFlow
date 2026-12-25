@@ -36,7 +36,7 @@ import {
   CloudDownload,
   Sun,
   Moon,
-  Type,
+  Sparkles,
   Lock,
   BookMarked,
   Megaphone,
@@ -71,13 +71,13 @@ import {
   BackgroundPresetId,
   DEFAULT_PROJECTION_STATE,
   DEFAULT_TYPOGRAPHY,
-  FONT_PRESETS,
-  FontFamilyOption,
   LiveProjectionState,
   OnlineSongResult,
   ProjectionMode,
   Song,
+  TEXT_STYLE_PRESETS,
   TextShadowOption,
+  TextStyleOption,
   TransitionOption,
   TypographySettings,
 } from '@/types/worship';
@@ -1162,12 +1162,13 @@ export const OperatorConsole: React.FC = () => {
     [broadcastLiveState, showToast]
   );
 
-  const handleSelectFont = useCallback(
-    (fontId: FontFamilyOption) => {
-      const meta = FONT_PRESETS.find((f) => f.id === fontId);
+  const handleSelectTextStyle = useCallback(
+    (styleId: TextStyleOption) => {
+      const preset = TEXT_STYLE_PRESETS.find((s) => s.id === styleId);
+      if (!preset) return;
       updateTypography(
-        { fontFamily: fontId },
-        meta ? `Font "${meta.label}" disimpan — tetap dipakai untuk semua lagu` : undefined
+        { textStyle: styleId, fontFamily: preset.fontFamily },
+        `Style "${preset.label}" disimpan — tetap dipakai untuk semua lagu`
       );
     },
     [updateTypography]
@@ -3301,26 +3302,26 @@ export const OperatorConsole: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Always-Visible Persistent Font Picker */}
+            {/* Quick Always-Visible Persistent Text Style Picker */}
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-                <Type className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-                <span>Font Lirik</span>
+                <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                <span>Style Teks</span>
               </div>
               <select
-                aria-label="Pilih Font Lirik"
-                value={liveState.typography.fontFamily}
-                onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
+                aria-label="Pilih Style Teks"
+                value={liveState.typography.textStyle ?? 'clean-worship'}
+                onChange={(e) => handleSelectTextStyle(e.target.value as TextStyleOption)}
                 className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
               >
-                {FONT_PRESETS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label} ({f.familyName})
+                {TEXT_STYLE_PRESETS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label} — {s.subtitle}
                   </option>
                 ))}
               </select>
               <span
-                title="Font ini otomatis tersimpan & tidak berubah saat ganti lagu"
+                title="Style ini otomatis tersimpan & tidak berubah saat ganti lagu"
                 className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
               >
                 <Lock className="h-3 w-3" />
@@ -3489,40 +3490,172 @@ export const OperatorConsole: React.FC = () => {
                 </div>
 
                 <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between mb-2">
                     <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Pilihan Font Lirik (8 Gaya)
+                      Pilihan Style Teks (8 Gaya)
                     </label>
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                       <Lock className="h-2.5 w-2.5" />
-                      Otomatis tersimpan untuk semua lagu
+                      Otomatis tersimpan
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {FONT_PRESETS.map((f) => {
-                      const active = liveState.typography.fontFamily === f.id;
+                  <div className="grid grid-cols-2 gap-2">
+                    {TEXT_STYLE_PRESETS.map((s) => {
+                      const active = (liveState.typography.textStyle ?? 'clean-worship') === s.id;
+                      const previewFontClass =
+                        s.fontFamily === 'serif'
+                          ? 'font-serif'
+                          : s.fontFamily === 'display'
+                          ? 'font-display'
+                          : s.fontFamily === 'rounded'
+                          ? 'font-rounded'
+                          : s.fontFamily === 'condensed'
+                          ? 'font-condensed'
+                          : 'font-sans';
+
+                      const renderPreviewSample = () => {
+                        switch (s.id) {
+                          case 'golden-glow':
+                            return (
+                              <span
+                                className={`text-[15px] font-bold tracking-tight ${previewFontClass}`}
+                                style={{
+                                  color: '#FFF9E2',
+                                  textShadow:
+                                    '0 0 12px rgba(251,191,36,0.9), 0 0 24px rgba(245,158,11,0.55), 0 2px 6px rgba(0,0,0,0.95)',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'neon-glory':
+                            return (
+                              <span
+                                className={`text-[15px] font-bold tracking-wide text-white ${previewFontClass}`}
+                                style={{
+                                  textShadow:
+                                    '0 0 10px rgba(56,189,248,0.95), 0 0 22px rgba(59,130,246,0.75), 0 2px 6px rgba(0,0,0,0.95)',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'gold-gradient':
+                            return (
+                              <span
+                                className={`text-[15px] font-extrabold tracking-tight ${previewFontClass}`}
+                                style={{
+                                  backgroundImage:
+                                    'linear-gradient(180deg, #FFFFFF 0%, #FEF08A 52%, #F59E0B 100%)',
+                                  WebkitBackgroundClip: 'text',
+                                  backgroundClip: 'text',
+                                  WebkitTextFillColor: 'transparent',
+                                  filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.95))',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'glass-card':
+                            return (
+                              <span
+                                className={`rounded-md border border-white/25 bg-black/50 px-2.5 py-0.5 text-[13px] font-semibold text-white backdrop-blur-sm ${previewFontClass}`}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'cinema-bold':
+                            return (
+                              <span
+                                className={`text-[16px] font-bold uppercase tracking-[0.12em] text-white ${previewFontClass}`}
+                                style={{
+                                  textShadow: '0 3px 10px rgba(0,0,0,0.95)',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'royal-serif':
+                            return (
+                              <span
+                                className={`text-[15px] font-semibold tracking-wide ${previewFontClass}`}
+                                style={{
+                                  color: '#FFF6E3',
+                                  textShadow:
+                                    '0 0 10px rgba(253,224,71,0.45), 0 2px 8px rgba(0,0,0,0.95)',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'outline-stroke':
+                            return (
+                              <span
+                                className={`text-[15px] font-extrabold text-white ${previewFontClass}`}
+                                style={{
+                                  WebkitTextStroke: '1px rgba(0,0,0,0.95)',
+                                  paintOrder: 'stroke fill',
+                                  textShadow:
+                                    '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 3px 8px rgba(0,0,0,0.95)',
+                                }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                          case 'clean-worship':
+                          default:
+                            return (
+                              <span
+                                className={`text-[15px] font-semibold text-white ${previewFontClass}`}
+                                style={{ textShadow: '0 2px 8px rgba(0,0,0,0.95)' }}
+                              >
+                                {s.sampleText}
+                              </span>
+                            );
+                        }
+                      };
+
                       return (
                         <button
-                          key={f.id}
+                          key={s.id}
                           type="button"
-                          onClick={() => handleSelectFont(f.id)}
-                          className={`rounded-lg border py-2 px-2.5 text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${
+                          onClick={() => handleSelectTextStyle(s.id)}
+                          className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                             active
-                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 ring-1 ring-amber-400/50'
-                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                              ? 'border-amber-500 ring-2 ring-amber-400/40'
+                              : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className={`text-sm font-bold leading-tight truncate ${f.className}`}>
-                              {f.label}
-                            </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                              {f.familyName}
-                            </div>
+                          <div
+                            className="h-11 w-full relative flex items-center justify-center px-2"
+                            style={{
+                              background:
+                                s.id === 'neon-glory'
+                                  ? 'linear-gradient(135deg, #071127 0%, #102a5c 52%, #1d4ed8 100%)'
+                                  : s.id === 'golden-glow' || s.id === 'gold-gradient'
+                                  ? 'linear-gradient(135deg, #160c05 0%, #4b2a09 55%, #8a5112 100%)'
+                                  : s.id === 'glass-card'
+                                  ? 'linear-gradient(135deg, #1b1138 0%, #4c1d95 52%, #0e7490 100%)'
+                                  : s.id === 'outline-stroke'
+                                  ? 'linear-gradient(135deg, #1e3a5f 0%, #0ea5e9 55%, #f59e0b 100%)'
+                                  : 'linear-gradient(135deg, #0b1120 0%, #1e1b4b 55%, #312e81 100%)',
+                            }}
+                          >
+                            {renderPreviewSample()}
+                            {active && (
+                              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-slate-950">
+                                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              </span>
+                            )}
                           </div>
-                          {active && (
-                            <Check className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                          )}
+                          <div className="bg-white dark:bg-slate-900/95 px-2.5 py-1.5">
+                            <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {s.label}
+                            </p>
+                            <p className="text-[9.5px] text-slate-500 dark:text-slate-400 truncate">
+                              {s.subtitle}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}
