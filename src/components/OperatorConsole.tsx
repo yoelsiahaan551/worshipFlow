@@ -1560,13 +1560,27 @@ export const OperatorConsole: React.FC = () => {
 
       saveLiveStateToStorage(liveStateRef.current);
 
+      const isExtendedScreen = Boolean((window.screen as ExtendedScreen).isExtended);
+      const win = window as MultiScreenWindow;
       let targetScreen: ScreenDetailed | null = null;
-      let totalScreens = (window.screen as ExtendedScreen).isExtended ? 2 : 1;
+      let totalScreens = isExtendedScreen ? 2 : 1;
 
-      // Use Chromium/Edge Multi-Screen Window Management API to auto-launch directly on the Projector (2nd monitor)
+      // Only await getScreenDetails BEFORE window.open if permission is already 'granted'
+      // (so a slow permission prompt can NEVER expire the click gesture & trigger pop-up blocker!)
+      let windowMgmtPermission: PermissionState | 'unknown' = 'unknown';
       try {
-        const win = window as MultiScreenWindow;
-        if (typeof win.getScreenDetails === 'function') {
+        if (navigator.permissions?.query) {
+          const status = await navigator.permissions.query({
+            name: 'window-management' as PermissionName,
+          });
+          windowMgmtPermission = status.state;
+        }
+      } catch {
+        // Unsupported permissions API
+      }
+
+      if (typeof win.getScreenDetails === 'function' && windowMgmtPermission === 'granted') {
+        try {
           const details = await win.getScreenDetails();
           totalScreens = details.screens.length;
           targetScreen =
@@ -1574,9 +1588,9 @@ export const OperatorConsole: React.FC = () => {
             details.screens.find((s) => s !== details.currentScreen) ||
             details.screens.find((s) => !s.isPrimary) ||
             null;
+        } catch {
+          // Fallback to isExtendedScreen
         }
-      } catch {
-        // Permission declined or unsupported browser — rely on screen.isExtended
       }
 
       // VanoWorship-style behavior: when only 1 display is connected (no HDMI/VGA projector yet),
@@ -1598,6 +1612,13 @@ export const OperatorConsole: React.FC = () => {
         const height = Math.round(targetScreen.height);
         features += `,left=${left},top=${top},width=${width},height=${height}`;
         url = '/projector/?external=1';
+      } else if (isExtendedScreen) {
+        // Immediately place on Monitor 2 (right of primary screen) within the click gesture so browser NEVER blocks popup
+        const left = Math.round(window.screen.availWidth || window.screen.width || 1920);
+        const width = Math.round(window.screen.width || 1280);
+        const height = Math.round(window.screen.height || 720);
+        features += `,left=${left},top=0,width=${width},height=${height}`;
+        url = '/projector/?external=1';
       } else {
         const width = 960;
         const height = 540;
@@ -1615,12 +1636,37 @@ export const OperatorConsole: React.FC = () => {
 
       projectorWindowRef.current = popup;
 
-      if (targetScreen) {
-        try {
-          popup.moveTo(targetScreen.left, targetScreen.top);
-          popup.resizeTo(targetScreen.width, targetScreen.height);
-        } catch {
-          // Ignore cross-window move restrictions
+      // If Monitor 2 exists and we haven't queried exact coordinates yet, refine placement after opening
+      if (!targetScreen && isExtendedScreen && typeof win.getScreenDetails === 'function') {
+        void win
+          .getScreenDetails()
+          .then((details) => {
+            const ext =
+              details.screens.find((s) => s !== details.currentScreen && !s.isPrimary) ||
+              details.screens.find((s) => s !== details.currentScreen) ||
+              details.screens.find((s) => !s.isPrimary);
+            if (ext && !popup.closed) {
+              try {
+                popup.moveTo(ext.left, ext.top);
+                popup.resizeTo(ext.width, ext.height);
+              } catch {
+                // Ignore
+              }
+            }
+          })
+          .catch(() => {
+            // Permission declined — window is already open
+          });
+      }
+
+      if (targetScreen || isExtendedScreen) {
+        if (targetScreen) {
+          try {
+            popup.moveTo(targetScreen.left, targetScreen.top);
+            popup.resizeTo(targetScreen.width, targetScreen.height);
+          } catch {
+            // Ignore cross-window move restrictions
+          }
         }
         setTimeout(() => window.focus(), 250);
         showToast(

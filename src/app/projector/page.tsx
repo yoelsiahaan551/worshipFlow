@@ -81,7 +81,10 @@ export default function ProjectorPage() {
     window.addEventListener('message', onWindowMessage);
 
     const syncLatestState = () => {
-      setLiveState(loadLiveStateFromStorage());
+      const stored = loadLiveStateFromStorage();
+      setLiveState((prev) =>
+        (stored.updatedAt || 0) >= (prev.updatedAt || 0) ? stored : prev
+      );
       channel?.postMessage({ type: 'REQUEST_STATE' } satisfies SyncMessage);
       announceAlive();
     };
