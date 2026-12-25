@@ -40,7 +40,23 @@ import {
   Moon,
   Type,
   Lock,
+  BookMarked,
 } from 'lucide-react';
+import {
+  BIBLE_BOOKS,
+  BIBLE_TRANSLATIONS,
+  BibleBook,
+  BibleTestament,
+  BibleTranslationId,
+  getBibleBookById,
+  parseBibleReference,
+} from '@/data/bibleBooks';
+import {
+  BibleSearchHit,
+  BibleVerse,
+  fetchBibleChapter,
+  searchBibleVerses,
+} from '@/lib/bibleApi';
 import {
   CATEGORY_LABELS,
   CatalogSongEntry,
@@ -132,9 +148,24 @@ export const OperatorConsole: React.FC = () => {
   const [liveSongRef, setLiveSongRef] = useState<Song | null>(null);
   const [projectorConnected, setProjectorConnected] = useState(false);
 
-  // Search, Catalog & Online Lyrics
-  const [leftTab, setLeftTab] = useState<'search' | 'catalog' | 'schedule'>('search');
+  // Search, Catalog, Bible & Online Lyrics
+  const [leftTab, setLeftTab] = useState<'search' | 'catalog' | 'bible' | 'schedule'>('search');
+  const [centerView, setCenterView] = useState<'song' | 'bible'>('song');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Bible (Alkitab 66 Kitab) State
+  const [bibleTranslation, setBibleTranslation] = useState<BibleTranslationId>('TB');
+  const [bibleTestamentFilter, setBibleTestamentFilter] = useState<'all' | BibleTestament>('all');
+  const [bibleBook, setBibleBook] = useState<BibleBook>(BIBLE_BOOKS[42]); // Default: Yohanes
+  const [bibleChapter, setBibleChapter] = useState<number>(3); // Default: Pasal 3
+  const [bibleVerses, setBibleVerses] = useState<BibleVerse[]>([]);
+  const [bibleLoading, setBibleLoading] = useState<boolean>(false);
+  const [bibleError, setBibleError] = useState<string>('');
+  const [versesPerSlide, setVersesPerSlide] = useState<1 | 2 | 3>(1);
+  const [bibleQuery, setBibleQuery] = useState<string>('');
+  const [bibleSearchHits, setBibleSearchHits] = useState<BibleSearchHit[]>([]);
+  const [bibleSearching, setBibleSearching] = useState<boolean>(false);
+  const [highlightedVerse, setHighlightedVerse] = useState<number | null>(null);
   const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'online'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | WorshipCategory>('all');
   const [catalogSearch, setCatalogSearch] = useState('');
@@ -351,6 +382,219 @@ export const OperatorConsole: React.FC = () => {
     };
   }, [searchQuery, sourceFilter]);
 
+  // Fetch active Bible chapter when Alkitab view is open
+  useEffect(() => {
+    if (leftTab !== 'bible' && centerView !== 'bible') return;
+    const controller = new AbortController();
+    setBibleLoading(true);
+    setBibleError('');
+    fetchBibleChapter(bibleTranslation, bibleBook.id, bibleChapter, controller.signal)
+      .then((verses) => {
+        if (!controller.signal.aborted) {
+          setBibleVerses(verses);
+        }
+      })
+      .catch((err) => {
+        if ((err as Error).name !== 'AbortError') {
+          setBibleError('Gagal memuat pasal Alkitab. Periksa koneksi internet Anda.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setBibleLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [leftTab, centerView, bibleTranslation, bibleBook.id, bibleChapter]);
+
+  // Parsed direct Bible reference (e.g. "Yoh 3:16", "Mazmur 23:1-6")
+  const parsedBibleRef = useMemo(() => parseBibleReference(bibleQuery), [bibleQuery]);
+
+  // Debounced full-text Bible verse search across all 31,102 verses
+  useEffect(() => {
+    const q = bibleQuery.trim();
+    if (leftTab !== 'bible' || q.length < 3 || parsedBibleRef) {
+      setBibleSearchHits([]);
+      setBibleSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setBibleSearching(true);
+      try {
+        const hits = await searchBibleVerses(bibleTranslation, q, controller.signal);
+        if (!controller.signal.aborted) {
+          setBibleSearchHits(hits);
+        }
+      } catch {
+        // Ignore abort / network errors
+      } finally {
+        if (!controller.signal.aborted) {
+          setBibleSearching(false);
+        }
+      }
+    }, 450);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [leftTab, bibleQuery, bibleTranslation, parsedBibleRef]);
+
+  // Group current chapter verses into display slides (1, 2, or 3 verses per slide)
+  const bibleSlides = useMemo(() => {
+    const groups: {
+      id: string;
+      startVerse: number;
+      endVerse: number;
+      label: string;
+      reference: string;
+      lines: string[];
+    }[] = [];
+
+    for (let i = 0; i < bibleVerses.length; i += versesPerSlide) {
+      const chunk = bibleVerses.slice(i, i + versesPerSlide);
+      if (chunk.length === 0) continue;
+      const startV = chunk[0].verse;
+      const endV = chunk[chunk.length - 1].verse;
+      const rangeLabel = startV === endV ? `Ayat ${startV}` : `Ayat ${startV}–${endV}`;
+      const verseRangeRef = startV === endV ? `${startV}` : `${startV}–${endV}`;
+      const reference = `${bibleBook.name} ${bibleChapter}:${verseRangeRef} (${bibleTranslation})`;
+      const lines = chunk.map((v) => (chunk.length > 1 ? `${v.verse}. ${v.text}` : v.text));
+      groups.push({
+        id: `bible-${bibleTranslation}-${bibleBook.id}-${bibleChapter}-${startV}-${endV}`,
+        startVerse: startV,
+        endVerse: endV,
+        label: rangeLabel,
+        reference,
+        lines,
+      });
+    }
+    return groups;
+  }, [bibleVerses, versesPerSlide, bibleBook.name, bibleBook.id, bibleChapter, bibleTranslation]);
+
+  const filteredBibleBooks = useMemo(() => {
+    const q = bibleQuery.trim().toLowerCase();
+    return BIBLE_BOOKS.filter((b) => {
+      if (bibleTestamentFilter !== 'all' && b.testament !== bibleTestamentFilter) return false;
+      if (!q || parsedBibleRef) return true;
+      return (
+        b.name.toLowerCase().includes(q) ||
+        b.englishName.toLowerCase().includes(q) ||
+        b.abbr.toLowerCase().includes(q) ||
+        b.aliases.some((a) => a.includes(q))
+      );
+    });
+  }, [bibleTestamentFilter, bibleQuery, parsedBibleRef]);
+
+  const projectBibleSlide = useCallback(
+    (slideIdx: number, forceLive = false) => {
+      if (bibleSlides.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(slideIdx, bibleSlides.length - 1));
+      const slide = bibleSlides[safeIdx];
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        !forceLive && (currentMode === 'clear' || currentMode === 'black')
+          ? currentMode
+          : 'live';
+
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'scripture',
+        scriptureReference: slide.reference,
+        songId: `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`,
+        songTitle: `${bibleBook.name} ${bibleChapter}`,
+        songArtist: bibleTranslation,
+        slideIndex: safeIdx,
+        slideLabel: slide.label,
+        slideLines: slide.lines,
+        totalSlides: bibleSlides.length,
+        mode: nextMode,
+        updatedAt: Date.now(),
+      });
+    },
+    [bibleSlides, bibleTranslation, bibleBook.id, bibleBook.name, bibleChapter, broadcastLiveState]
+  );
+
+  const projectSingleBibleHit = useCallback(
+    (hit: BibleSearchHit) => {
+      const book = getBibleBookById(hit.bookId);
+      if (book) {
+        setBibleBook(book);
+        setBibleChapter(hit.chapter);
+        setHighlightedVerse(hit.verse);
+        setCenterView('bible');
+      }
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        currentMode === 'clear' || currentMode === 'black' ? currentMode : 'live';
+      const ref = `${hit.bookName} ${hit.chapter}:${hit.verse} (${hit.translation})`;
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'scripture',
+        scriptureReference: ref,
+        songId: `bible:${hit.translation}:${hit.bookId}:${hit.chapter}`,
+        songTitle: `${hit.bookName} ${hit.chapter}`,
+        songArtist: hit.translation,
+        slideIndex: Math.max(0, hit.verse - 1),
+        slideLabel: `Ayat ${hit.verse}`,
+        slideLines: [hit.text],
+        totalSlides: 1,
+        mode: nextMode,
+        updatedAt: Date.now(),
+      });
+    },
+    [broadcastLiveState]
+  );
+
+  const handleJumpToParsedRef = async () => {
+    if (!parsedBibleRef) return;
+    setBibleBook(parsedBibleRef.book);
+    setBibleChapter(parsedBibleRef.chapter);
+    setHighlightedVerse(parsedBibleRef.verseStart ?? null);
+    setCenterView('bible');
+
+    if (parsedBibleRef.verseStart) {
+      try {
+        const verses = await fetchBibleChapter(
+          bibleTranslation,
+          parsedBibleRef.book.id,
+          parsedBibleRef.chapter
+        );
+        setBibleVerses(verses);
+        const start = parsedBibleRef.verseStart;
+        const end = parsedBibleRef.verseEnd || start;
+        const matched = verses.filter((v) => v.verse >= start && v.verse <= end);
+        if (matched.length > 0) {
+          const verseRangeRef = start === end ? `${start}` : `${start}–${end}`;
+          const ref = `${parsedBibleRef.book.name} ${parsedBibleRef.chapter}:${verseRangeRef} (${bibleTranslation})`;
+          const currentMode = liveStateRef.current.mode;
+          const nextMode: ProjectionMode =
+            currentMode === 'clear' || currentMode === 'black' ? currentMode : 'live';
+          broadcastLiveState({
+            ...liveStateRef.current,
+            contentType: 'scripture',
+            scriptureReference: ref,
+            songId: `bible:${bibleTranslation}:${parsedBibleRef.book.id}:${parsedBibleRef.chapter}`,
+            songTitle: `${parsedBibleRef.book.name} ${parsedBibleRef.chapter}`,
+            songArtist: bibleTranslation,
+            slideIndex: Math.floor((start - 1) / versesPerSlide),
+            slideLabel: start === end ? `Ayat ${start}` : `Ayat ${start}–${end}`,
+            slideLines: matched.map((v) => (matched.length > 1 ? `${v.verse}. ${v.text}` : v.text)),
+            totalSlides: Math.ceil(verses.length / versesPerSlide),
+            mode: nextMode,
+            updatedAt: Date.now(),
+          });
+          showToast(`Menampilkan ${ref}`);
+        }
+      } catch {
+        // Chapter fetch effect will display error
+      }
+    }
+  };
+
   const filteredLocalSongs = useMemo(() => {
     const q = searchQuery.trim();
     if (!q) {
@@ -427,6 +671,7 @@ export const OperatorConsole: React.FC = () => {
   );
 
   const handleSelectCatalogEntry = async (entry: CatalogSongEntry) => {
+    setCenterView('song');
     const localMatch = findLocalMatchForCatalog(entry);
     if (localMatch) {
       setSelectedSong(localMatch);
@@ -558,6 +803,8 @@ export const OperatorConsole: React.FC = () => {
 
       broadcastLiveState({
         ...liveStateRef.current,
+        contentType: 'song',
+        scriptureReference: undefined,
         songId: song.id,
         songTitle: song.title,
         songArtist: song.artist,
@@ -574,6 +821,24 @@ export const OperatorConsole: React.FC = () => {
 
   const stepLiveSlide = useCallback(
     (delta: number) => {
+      if (
+        (liveStateRef.current.contentType === 'scripture' || centerView === 'bible') &&
+        bibleSlides.length > 0 &&
+        liveStateRef.current.songId === `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`
+      ) {
+        const nextIdx = Math.max(
+          0,
+          Math.min(bibleSlides.length - 1, liveStateRef.current.slideIndex + delta)
+        );
+        projectBibleSlide(nextIdx);
+        return;
+      }
+
+      if (centerView === 'bible' && bibleSlides.length > 0) {
+        projectBibleSlide(delta > 0 ? 0 : bibleSlides.length - 1);
+        return;
+      }
+
       const targetSong = liveSongRef || selectedSong;
       if (!targetSong) return;
       const slides = parseLyricsToSlides(targetSong.rawLyrics);
@@ -584,7 +849,17 @@ export const OperatorConsole: React.FC = () => {
       const nextIdx = Math.max(0, Math.min(slides.length - 1, currentIdx + delta));
       projectSlide(targetSong, nextIdx);
     },
-    [liveSongRef, selectedSong, projectSlide]
+    [
+      centerView,
+      bibleSlides,
+      bibleTranslation,
+      bibleBook.id,
+      bibleChapter,
+      projectBibleSlide,
+      liveSongRef,
+      selectedSong,
+      projectSlide,
+    ]
   );
 
   const setProjectionMode = useCallback(
@@ -876,6 +1151,7 @@ export const OperatorConsole: React.FC = () => {
   });
 
   const handleSelectOnlineSong = (res: OnlineSongResult) => {
+    setCenterView('song');
     const existing = songs.find(
       (s) =>
         s.id === `online-${res.id}` ||
@@ -1256,19 +1532,22 @@ export const OperatorConsole: React.FC = () => {
           {/* Section Label */}
           <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0d1320]">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              1. Pilih Lagu
+              1. Pilih Lagu / Alkitab
             </span>
             <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              {songs.length} tersimpan offline
+              {leftTab === 'bible' ? '66 Kitab' : `${songs.length} offline`}
             </span>
           </div>
 
-          {/* 3 Clear Tabs */}
-          <div className="grid grid-cols-3 px-2.5 pb-2.5 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
+          {/* 4 Clear Tabs */}
+          <div className="grid grid-cols-4 px-2 pb-2.5 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
             <button
               type="button"
-              onClick={() => setLeftTab('search')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              onClick={() => {
+                setLeftTab('search');
+                setCenterView('song');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
                 leftTab === 'search'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -1279,20 +1558,41 @@ export const OperatorConsole: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setLeftTab('catalog')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              onClick={() => {
+                setLeftTab('catalog');
+                setCenterView('song');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
                 leftTab === 'catalog'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
               <Library className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              Daftar Lagu
+              Daftar
             </button>
             <button
               type="button"
-              onClick={() => setLeftTab('schedule')}
-              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              onClick={() => {
+                setLeftTab('bible');
+                setCenterView('bible');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
+                leftTab === 'bible'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+              }`}
+            >
+              <BookMarked className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              Alkitab
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('schedule');
+                setCenterView('song');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition cursor-pointer ${
                 leftTab === 'schedule'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -1300,9 +1600,11 @@ export const OperatorConsole: React.FC = () => {
             >
               <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               Jadwal
-              <span className="rounded-full bg-sky-100 dark:bg-sky-500/20 px-1.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                {scheduleSongs.length}
-              </span>
+              {scheduleSongs.length > 0 && (
+                <span className="rounded-full bg-sky-100 dark:bg-sky-500/20 px-1 text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
+                  {scheduleSongs.length}
+                </span>
+              )}
             </button>
           </div>
 
@@ -1402,6 +1704,7 @@ export const OperatorConsole: React.FC = () => {
                             <div
                               key={song.id}
                               onClick={() => {
+                                setCenterView('song');
                                 setSelectedSong(song);
                                 setAltVersions([]);
                                 setAltVersionIdx(0);
@@ -1900,6 +2203,187 @@ export const OperatorConsole: React.FC = () => {
                 )}
               </div>
             </div>
+          ) : leftTab === 'bible' ? (
+            /* ALKITAB (66 KITAB — PERJANJIAN LAMA & BARU + PENCARIAN AYAT) */
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (parsedBibleRef) void handleJumpToParsedRef();
+                  }}
+                  className="relative"
+                >
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={bibleQuery}
+                    onChange={(e) => setBibleQuery(e.target.value)}
+                    placeholder="Ketik Yoh 3:16, Mzm 23, atau kata ayat..."
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
+                  />
+                  {bibleQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setBibleQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </form>
+
+                {parsedBibleRef && (
+                  <button
+                    type="button"
+                    onClick={() => void handleJumpToParsedRef()}
+                    className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer flex items-center justify-between"
+                  >
+                    <span>
+                      Buka {parsedBibleRef.book.name} {parsedBibleRef.chapter}
+                      {parsedBibleRef.verseStart
+                        ? `:${parsedBibleRef.verseStart}${
+                            parsedBibleRef.verseEnd &&
+                            parsedBibleRef.verseEnd !== parsedBibleRef.verseStart
+                              ? `–${parsedBibleRef.verseEnd}`
+                              : ''
+                          }`
+                        : ''}
+                    </span>
+                    <span className="text-[10px] opacity-90">Enter ↵</span>
+                  </button>
+                )}
+
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="Terjemahan Alkitab"
+                    value={bibleTranslation}
+                    onChange={(e) => setBibleTranslation(e.target.value as BibleTranslationId)}
+                    className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                  >
+                    {BIBLE_TRANSLATIONS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex items-center gap-1 ml-auto">
+                    {(
+                      [
+                        { id: 'all', label: 'Semua' },
+                        { id: 'PL', label: 'PL (39)' },
+                        { id: 'PB', label: 'PB (27)' },
+                      ] as { id: 'all' | BibleTestament; label: string }[]
+                    ).map((tf) => (
+                      <button
+                        key={tf.id}
+                        type="button"
+                        onClick={() => setBibleTestamentFilter(tf.id)}
+                        className={`rounded-md px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                          bibleTestamentFilter === tf.id
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        {tf.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                {bibleQuery.trim().length >= 3 && !parsedBibleRef && (
+                  <div>
+                    <div className="flex items-center justify-between px-1.5 mb-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                        Hasil Pencarian Ayat ({bibleSearchHits.length})
+                      </span>
+                      {bibleSearching && (
+                        <Loader2 className="h-3 w-3 animate-spin text-indigo-500" />
+                      )}
+                    </div>
+
+                    {bibleSearching ? (
+                      <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-500">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+                        Mencari di seluruh 66 kitab...
+                      </div>
+                    ) : bibleSearchHits.length > 0 ? (
+                      <div className="space-y-1.5 mb-3">
+                        {bibleSearchHits.map((hit, idx) => (
+                          <button
+                            key={`${hit.bookId}-${hit.chapter}-${hit.verse}-${idx}`}
+                            type="button"
+                            onClick={() => projectSingleBibleHit(hit)}
+                            className="w-full text-left rounded-xl border border-indigo-200 dark:border-indigo-500/25 bg-indigo-50/50 dark:bg-indigo-950/20 hover:border-indigo-400 dark:hover:border-indigo-500/50 p-2.5 transition cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-xs font-bold text-indigo-800 dark:text-indigo-300">
+                                {hit.bookName} {hit.chapter}:{hit.verse}
+                              </span>
+                              <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                                Tampilkan
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-700 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                              {hit.text}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+
+                <div>
+                  <div className="px-1.5 mb-1.5 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Daftar Kitab ({filteredBibleBooks.length})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {filteredBibleBooks.map((book) => {
+                      const active = bibleBook.id === book.id && centerView === 'bible';
+                      return (
+                        <button
+                          key={book.id}
+                          type="button"
+                          onClick={() => {
+                            setBibleBook(book);
+                            setBibleChapter(1);
+                            setHighlightedVerse(null);
+                            setCenterView('bible');
+                          }}
+                          className={`text-left rounded-xl border px-2.5 py-2 transition cursor-pointer ${
+                            active
+                              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-900 dark:text-indigo-200'
+                              : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold truncate">{book.name}</span>
+                            <span
+                              className={`shrink-0 rounded px-1 text-[9px] font-bold ${
+                                book.testament === 'PL'
+                                  ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                  : 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                              }`}
+                            >
+                              {book.testament}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {book.chapters} Pasal
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : (
             /* JADWAL IBADAH */
             <div className="flex-1 min-h-0 flex flex-col">
@@ -1940,7 +2424,10 @@ export const OperatorConsole: React.FC = () => {
                     return (
                       <div
                         key={song.id}
-                        onClick={() => setSelectedSong(song)}
+                        onClick={() => {
+                          setCenterView('song');
+                          setSelectedSong(song);
+                        }}
                         className={`flex items-center gap-2 rounded-xl border p-2.5 transition cursor-pointer ${
                           isSelected
                             ? 'border-amber-400 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10'
@@ -2001,9 +2488,200 @@ export const OperatorConsole: React.FC = () => {
           )}
         </section>
 
-        {/* ================= KOLOM 2 (TENGAH): KLIK SLIDE UNTUK TAMPIL KE PROYEKTOR ================= */}
+        {/* ================= KOLOM 2 (TENGAH): KLIK SLIDE / AYAT UNTUK TAMPIL KE PROYEKTOR ================= */}
         <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-slate-100/80 dark:bg-[#080c15]">
-          {selectedSong ? (
+          {centerView === 'bible' ? (
+            <>
+              {/* Bible Chapter Header Bar */}
+              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2.5">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-0.5">
+                      2. Alkitab — Klik Ayat untuk Menampilkan ke Proyektor
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-base font-bold text-slate-900 dark:text-white">
+                        {bibleBook.name} {bibleChapter}
+                      </h1>
+                      <span className="rounded-md bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-300 dark:border-indigo-500/40 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
+                        {bibleTranslation}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {bibleVerses.length} Ayat
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Chapter Navigation + Verses Per Slide */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                      <button
+                        type="button"
+                        disabled={bibleChapter <= 1}
+                        onClick={() => {
+                          setBibleChapter((c) => Math.max(1, c - 1));
+                          setHighlightedVerse(null);
+                        }}
+                        title="Pasal Sebelumnya"
+                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <select
+                        aria-label="Pilih Pasal"
+                        value={bibleChapter}
+                        onChange={(e) => {
+                          setBibleChapter(parseInt(e.target.value, 10));
+                          setHighlightedVerse(null);
+                        }}
+                        className="bg-transparent px-2 py-1 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                      >
+                        {Array.from({ length: bibleBook.chapters }, (_, i) => i + 1).map((ch) => (
+                          <option
+                            key={ch}
+                            value={ch}
+                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                          >
+                            Pasal {ch}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={bibleChapter >= bibleBook.chapters}
+                        onClick={() => {
+                          setBibleChapter((c) => Math.min(bibleBook.chapters, c + 1));
+                          setHighlightedVerse(null);
+                        }}
+                        title="Pasal Berikutnya"
+                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-0.5 text-[11px]">
+                      {([1, 2, 3] as (1 | 2 | 3)[]).map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => setVersesPerSlide(count)}
+                          className={`rounded-md px-2 py-1 font-semibold transition cursor-pointer ${
+                            versesPerSlide === count
+                              ? 'bg-indigo-600 text-white'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {count} Ayat
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={bibleSlides.length === 0}
+                      onClick={() => projectBibleSlide(0)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Tampilkan
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
+                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-sky-800 dark:text-sky-200 font-medium">
+                    {liveState.mode === 'clear'
+                      ? 'Mode Clear sedang aktif — klik ayat lain tetap Clear sampai Anda ubah ke Lirik.'
+                      : 'Mode Layar Hitam sedang aktif — klik ayat lain tetap Hitam sampai Anda ubah ke Lirik.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('live')}
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                  >
+                    Tampilkan
+                  </button>
+                </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto p-4">
+                {bibleLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-500 dark:text-slate-400">
+                    <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+                    Memuat {bibleBook.name} {bibleChapter} ({bibleTranslation})...
+                  </div>
+                ) : bibleError ? (
+                  <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-4 text-center text-xs text-rose-700 dark:text-rose-300">
+                    {bibleError}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                    {bibleSlides.map((slide, idx) => {
+                      const activeKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
+                      const isSelected =
+                        liveState.songId === activeKey && liveState.slideIndex === idx;
+                      const isLive = isSelected && liveState.mode === 'live';
+                      const isQueued =
+                        isSelected && (liveState.mode === 'clear' || liveState.mode === 'black');
+                      const isHighlighted =
+                        highlightedVerse !== null &&
+                        highlightedVerse >= slide.startVerse &&
+                        highlightedVerse <= slide.endVerse;
+
+                      return (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => projectBibleSlide(idx)}
+                          className={`text-left rounded-xl border border-l-4 border-l-indigo-500 dark:border-l-indigo-400 p-4 transition-all cursor-pointer flex flex-col justify-between ${
+                            isLive
+                              ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                              : isQueued
+                              ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
+                              : isHighlighted
+                              ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35 ring-1 ring-indigo-400/50'
+                              : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-indigo-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="inline-block rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300">
+                              {bibleBook.name} {bibleChapter}:{slide.startVerse}
+                              {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
+                            </span>
+                            {isLive && (
+                              <span className="inline-flex items-center rounded-full bg-amber-500 dark:bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                                LIVE
+                              </span>
+                            )}
+                            {isQueued && (
+                              <span className="inline-flex items-center rounded-full bg-sky-600 dark:bg-sky-400 px-2 py-0.5 text-[9px] font-extrabold text-white dark:text-slate-950 tracking-wider">
+                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[13.5px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 space-y-1">
+                            {slide.lines.map((line, i) => (
+                              <p key={i}>{line}</p>
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+                <span>Klik ayat mana saja untuk tampil di proyektor • Panah ← → untuk pindah ayat</span>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                  66 Kitab Lengkap (Kejadian – Wahyu)
+                </span>
+              </div>
+            </>
+          ) : selectedSong ? (
             <>
               {/* Song Header Bar */}
               <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2.5">
@@ -2260,9 +2938,13 @@ export const OperatorConsole: React.FC = () => {
                     : 'Layar Hitam'}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
-                {liveState.songTitle && liveState.mode === 'live'
-                  ? `Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
+                {liveState.mode === 'live'
+                  ? liveState.contentType === 'scripture'
+                    ? liveState.scriptureReference
+                    : liveState.songTitle
+                    ? `Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+                    : ''
                   : ''}
               </span>
             </div>
@@ -2277,7 +2959,11 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => stepLiveSlide(-1)}
-                disabled={liveSlides.length === 0 && selectedSlides.length === 0}
+                disabled={
+                  centerView === 'bible'
+                    ? bibleSlides.length === 0
+                    : liveSlides.length === 0 && selectedSlides.length === 0
+                }
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -2286,7 +2972,11 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => stepLiveSlide(1)}
-                disabled={liveSlides.length === 0 && selectedSlides.length === 0}
+                disabled={
+                  centerView === 'bible'
+                    ? bibleSlides.length === 0
+                    : liveSlides.length === 0 && selectedSlides.length === 0
+                }
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
               >
                 Berikutnya

@@ -103,6 +103,8 @@ export interface TypographySettings {
 }
 
 export interface LiveProjectionState {
+  contentType?: 'song' | 'scripture';
+  scriptureReference?: string;
   songId: string | null;
   songTitle: string;
   songArtist: string;
