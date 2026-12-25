@@ -1578,7 +1578,7 @@ export const OperatorConsole: React.FC = () => {
         {/* Brand + Projector Status */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2.5">
-            <WorshellLogo className="h-9 w-11 shrink-0" />
+            <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-orange-500/25 rounded-lg" />
             <div className="leading-tight">
               <div className="font-bold text-[16px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
                 Worshell
