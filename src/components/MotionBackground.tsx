@@ -115,7 +115,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     const startTime = performance.now();
 
     const draw = (now: number) => {
-      const t = (now - startTime) * 0.001;
+      const t = Math.max(0, (now - startTime) * 0.001);
       const w = width;
       const h = height;
 
@@ -226,7 +226,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         }
 
         // Expanding glowing beat shockwave ring on every kick!
-        const shockR = beatFrac * Math.max(w, h) * 0.72;
+        const shockR = Math.max(0.5, beatFrac * Math.max(w, h) * 0.72);
         const shockAlpha = Math.pow(1 - beatFrac, 1.6) * 0.85;
         ctx.strokeStyle = isAlt
           ? `rgba(255, 238, 150, ${shockAlpha})`
@@ -424,8 +424,8 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
         // Pulsing neon soundwave arcs radiating above the horizon
         for (let k = 0; k < 5; k++) {
-          const phase = (beatFrac + k / 5) % 1;
-          const arcR = (0.08 + phase * 0.62) * Math.max(w, h);
+          const phase = ((beatFrac + k / 5) % 1 + 1) % 1;
+          const arcR = Math.max(0.5, (0.08 + phase * 0.62) * Math.max(w, h));
           const alpha = Math.pow(1 - phase, 1.5) * (0.45 + beat * 0.45);
           ctx.strokeStyle =
             k % 2 === 0
@@ -543,8 +543,8 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
         // Expanding golden 3D shockwave rings on beat
         for (let r = 0; r < 2; r++) {
-          const phase = (beatFrac + r * 0.5) % 1;
-          const ringR = phase * Math.max(w, h) * 0.68;
+          const phase = ((beatFrac + r * 0.5) % 1 + 1) % 1;
+          const ringR = Math.max(0.5, phase * Math.max(w, h) * 0.68);
           const ringAlpha = Math.pow(1 - phase, 1.5) * 0.85;
           ctx.strokeStyle = `rgba(254, 240, 138, ${ringAlpha})`;
           ctx.lineWidth = Math.max(1.8, (5.5 * (1 - phase) + 1.2) * (w / 1000));
