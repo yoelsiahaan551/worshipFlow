@@ -57,6 +57,26 @@ export default function ProjectorPage() {
     };
     window.addEventListener('storage', onStorage);
 
+    const onWindowMessage = (event: MessageEvent<SyncMessage>) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (msg?.type === 'STATE_UPDATE' && msg.payload) {
+        setLiveState(msg.payload);
+      }
+    };
+    window.addEventListener('message', onWindowMessage);
+
+    const syncLatestState = () => {
+      setLiveState(loadLiveStateFromStorage());
+      channel?.postMessage({ type: 'REQUEST_STATE' } satisfies SyncMessage);
+      announceAlive();
+    };
+    const onVisibilityChange = () => {
+      if (!document.hidden) syncLatestState();
+    };
+    window.addEventListener('focus', syncLatestState);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const onBeforeUnload = () => {
       channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
     };
@@ -65,6 +85,9 @@ export default function ProjectorPage() {
     return () => {
       clearInterval(heartbeat);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('message', onWindowMessage);
+      window.removeEventListener('focus', syncLatestState);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('beforeunload', onBeforeUnload);
       channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
       channel?.close();

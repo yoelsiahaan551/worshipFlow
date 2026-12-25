@@ -270,10 +270,18 @@ export const OperatorConsole: React.FC = () => {
     setLiveState(enforcedState);
     liveStateRef.current = enforcedState;
     saveLiveStateToStorage(enforcedState);
-    channelRef.current?.postMessage({
+    const message: SyncMessage = {
       type: 'STATE_UPDATE',
       payload: enforcedState,
-    } satisfies SyncMessage);
+    };
+    channelRef.current?.postMessage(message);
+    try {
+      if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
+        projectorWindowRef.current.postMessage(message, window.location.origin);
+      }
+    } catch {
+      // Ignore cross-window messaging errors
+    }
   }, []);
 
   // Hydration + Theme + BroadcastChannel
