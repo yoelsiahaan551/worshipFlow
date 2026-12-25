@@ -996,6 +996,81 @@ export const OperatorConsole: React.FC = () => {
     };
   }, [liveState.backgroundId, liveState.customBackgroundUrl, activeBgPreset]);
 
+  // Tampilan 1 (Layar Lirik / Ayat di Kolom Tengah — selalu terang menampilkan background + lirik yang dipilih)
+  const middleStageState = useMemo<LiveProjectionState>(() => {
+    if (centerView === 'bible' && bibleSlides.length > 0) {
+      const activeKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
+      let targetIdx = 0;
+      if (liveState.songId === activeKey && bibleSlides[liveState.slideIndex]) {
+        targetIdx = liveState.slideIndex;
+      } else if (highlightedVerse !== null) {
+        const foundIdx = bibleSlides.findIndex(
+          (s) => highlightedVerse >= s.startVerse && highlightedVerse <= s.endVerse
+        );
+        if (foundIdx >= 0) targetIdx = foundIdx;
+      }
+      const s = bibleSlides[targetIdx] ?? bibleSlides[0];
+      const refText = `${bibleBook.name} ${bibleChapter}:${s.startVerse}${
+        s.endVerse !== s.startVerse ? `-${s.endVerse}` : ''
+      } (${bibleTranslation})`;
+      return {
+        ...liveState,
+        contentType: 'scripture',
+        scriptureReference: refText,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        songId: activeKey,
+        songTitle: `${bibleBook.name} ${bibleChapter}`,
+        songArtist: bibleTranslation,
+        slideIndex: targetIdx,
+        slideLabel: refText,
+        slideLines: s.lines,
+        totalSlides: bibleSlides.length,
+        mode: 'live',
+      };
+    }
+
+    if (selectedSong && selectedSlides.length > 0) {
+      const targetIdx =
+        liveState.songId === selectedSong.id && selectedSlides[liveState.slideIndex]
+          ? liveState.slideIndex
+          : 0;
+      const s = selectedSlides[targetIdx] ?? selectedSlides[0];
+      return {
+        ...liveState,
+        contentType: 'song',
+        scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        songId: selectedSong.id,
+        songTitle: selectedSong.title,
+        songArtist: selectedSong.artist,
+        slideIndex: targetIdx,
+        slideLabel: s.label,
+        slideLines: s.lines,
+        totalSlides: selectedSlides.length,
+        mode: 'live',
+      };
+    }
+
+    return {
+      ...liveState,
+      mode: 'live',
+    };
+  }, [
+    centerView,
+    bibleSlides,
+    bibleTranslation,
+    bibleBook,
+    bibleChapter,
+    highlightedVerse,
+    selectedSong,
+    selectedSlides,
+    liveState,
+  ]);
+
   const projectSlide = useCallback(
     (song: Song, slideIndex: number, forceLive = false) => {
       const slides = parseLyricsToSlides(song.rawLyrics);
@@ -2953,6 +3028,51 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
+              {/* TAMPILAN 1 (TENGAH): Layar Lirik / Ayat dengan Background Aktif */}
+              {bibleSlides.length > 0 && (
+                <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#090e1a] px-4 py-2.5 flex items-center gap-3.5">
+                  <div
+                    className={`relative w-[210px] sm:w-[244px] aspect-video shrink-0 rounded-xl overflow-hidden border transition-all duration-300 ${
+                      projectorConnected
+                        ? 'border-emerald-400 ring-2 ring-emerald-400/45 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+                        : 'border-indigo-400/70 shadow-md'
+                    }`}
+                  >
+                    <SlideCanvas state={middleStageState} isPreview className="h-full w-full" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Tampilan Layar Tengah
+                      </span>
+                      {projectorConnected && (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Proyektor Menyala
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {middleStageState.slideLabel}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      {projectorConnected
+                        ? 'Aktif sinkron bersama Monitor Proyektor di sebelah kanan.'
+                        : 'Nyalakan proyektor agar Monitor Proyektor di sebelah kanan ikut menyala.'}
+                    </p>
+                    {!projectorConnected && (
+                      <button
+                        type="button"
+                        onClick={openProjectorWindow}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer pt-0.5"
+                      >
+                        Nyalakan Proyektor →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {(liveState.mode === 'clear' || liveState.mode === 'black') && (
                 <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
                   <span className="text-sky-800 dark:text-sky-200 font-medium">
@@ -3186,6 +3306,52 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
+              {/* TAMPILAN 1 (TENGAH): Layar Lirik dengan Background Aktif */}
+              {selectedSlides.length > 0 && (
+                <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#090e1a] px-4 py-2.5 flex items-center gap-3.5">
+                  <div
+                    className={`relative w-[210px] sm:w-[244px] aspect-video shrink-0 rounded-xl overflow-hidden border transition-all duration-300 ${
+                      projectorConnected
+                        ? 'border-emerald-400 ring-2 ring-emerald-400/45 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+                        : 'border-amber-400/70 shadow-md'
+                    }`}
+                  >
+                    <SlideCanvas state={middleStageState} isPreview className="h-full w-full" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                        Tampilan Layar Tengah
+                      </span>
+                      {projectorConnected && (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Proyektor Menyala
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {selectedSong.title} • Slide {middleStageState.slideIndex + 1}/
+                      {selectedSlides.length}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      {projectorConnected
+                        ? 'Aktif sinkron bersama Monitor Proyektor di sebelah kanan.'
+                        : 'Nyalakan proyektor agar Monitor Proyektor di sebelah kanan ikut menyala.'}
+                    </p>
+                    {!projectorConnected && (
+                      <button
+                        type="button"
+                        onClick={openProjectorWindow}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer pt-0.5"
+                      >
+                        Nyalakan Proyektor →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Clear / Black Lock Banner so operator knows lyrics are hidden while browsing slides */}
               {(liveState.mode === 'clear' || liveState.mode === 'black') && (
                 <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
@@ -3379,7 +3545,7 @@ export const OperatorConsole: React.FC = () => {
               className={`relative w-full aspect-video rounded-xl overflow-hidden border transition-all duration-300 ${
                 projectorConnected
                   ? 'border-emerald-400 ring-2 ring-emerald-400/50 shadow-[0_0_28px_rgba(16,185,129,0.34)]'
-                  : 'border-slate-300 dark:border-slate-800 opacity-55 saturate-50 shadow-sm'
+                  : 'border-slate-300 dark:border-slate-800 opacity-45 grayscale-[35%] shadow-sm'
               }`}
             >
               <SlideCanvas state={liveState} isPreview className="h-full w-full" />
