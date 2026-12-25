@@ -72,15 +72,18 @@ export function loadSongs(): Song[] {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return STARTER_SONGS;
     }
-    // Automatically merge any newly added builtin songs without overwriting user edits
-    const existingIds = new Set(parsed.map((s) => s.id));
+    // Remove deprecated Katolik built-in songs & automatically merge newly added Protestant builtin songs
+    const cleaned = parsed.filter(
+      (s) => !(s.source === 'builtin' && s.category === 'Lagu Katolik') && !s.id.startsWith('cat-kat-')
+    );
+    const existingIds = new Set(cleaned.map((s) => s.id));
     const missingBuiltins = STARTER_SONGS.filter((s) => !existingIds.has(s.id));
-    if (missingBuiltins.length > 0) {
-      const merged = [...parsed, ...missingBuiltins];
+    if (missingBuiltins.length > 0 || cleaned.length !== parsed.length) {
+      const merged = [...cleaned, ...missingBuiltins];
       saveSongs(merged);
       return merged;
     }
-    return parsed;
+    return cleaned;
   } catch {
     return STARTER_SONGS;
   }

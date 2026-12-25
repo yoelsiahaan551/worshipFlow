@@ -1516,8 +1516,6 @@ export const OperatorConsole: React.FC = () => {
         return 'text-emerald-600 dark:text-emerald-400';
       case 'natal':
         return 'text-red-600 dark:text-red-400';
-      case 'katolik':
-        return 'text-indigo-600 dark:text-indigo-400';
       case 'western':
       default:
         return 'text-sky-600 dark:text-sky-400';
@@ -1531,8 +1529,6 @@ export const OperatorConsole: React.FC = () => {
         return 'PUJIAN';
       case 'natal':
         return 'NATAL';
-      case 'katolik':
-        return 'KATOLIK';
       case 'western':
         return 'BARAT';
       default:

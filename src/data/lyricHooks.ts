@@ -212,19 +212,4 @@ export const CATALOG_LYRIC_HOOKS: Record<string, string> = {
   'cat-nat-o-datanglah-imanuel': 'tebus umatMu Israel / yang dalam berkeluh kesah / menantikan Penolongnya',
   'cat-nat-o-betlehem-kota-kecil': 'betapa kau senyap / bintang di langit cemerlang melihat kau lelap',
   'cat-nat-dia-lahir-untuk-kami': 'Dia mati untuk kami / Dia bangkit bagi kami semua / Dia Yesus Tuhan kami',
-
-  // Katolik
-  'cat-kat-bapa-kami': 'yang di sorga dikuduskanlah namaMu / datanglah kerajaanMu / jadilah kehendakMu di bumi seperti di sorga',
-  'cat-kat-salam-maria': 'penuh rahmat Tuhan sertamu / terpujilah engkau di antara wanita / Santa Maria Bunda Allah',
-  'cat-kat-ave-maria': 'gratia plena Dominus tecum / benedicta tu in mulieribus / Sancta Maria Mater Dei',
-  'cat-kat-aku-percaya': 'kepada Allah Bapa yang Mahakuasa / Khalik langit dan bumi / dan kepada Yesus Kristus',
-  'cat-kat-tuhan-kasihanilah-kami': 'Kristus kasihanilah kami / Kyrie eleison / Christe eleison',
-  'cat-kat-kemuliaan': 'kepada Allah di surga dan damai di bumi / kami memuji Dikau kami meluhurkan Dikau',
-  'cat-kat-kudus': 'Allah segala kuasa surga dan bumi penuh kemuliaanMu / diberkatilah yang datang dalam nama Tuhan',
-  'cat-kat-anak-domba-allah': 'yang menghapus dosa dunia kasihanilah kami / berilah kami damai',
-  'cat-kat-jadikan-aku-pembawa-damai': 'bila terjadi kebencian jadikanlah aku pembawa cinta kasih / lebih ingin menghibur daripada dihibur',
-  'cat-kat-magnificat': 'jiwaku memuliakan Tuhan / hatiku bergembira karena Allah Juruselamatku',
-  'cat-kat-ambillah-ya-tuhan': 'kebebasanku kehendakku budi ingatanku / semuanya yang ada padaku / brikanlah aku cinta dan rahmatMu',
-  'cat-kat-dalam-roti-dan-anggur': 'persembahan kami / tubuh dan darah Kristus',
-  'cat-kat-bunda-maria': 'nderek Dewi Maria / temtu geng kang manah / boten yen kuwatosa',
 };
