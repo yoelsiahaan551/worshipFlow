@@ -45,6 +45,7 @@ import {
   CatalogSongEntry,
   WORSHIP_CATALOG,
   WorshipCategory,
+  getCatalogLyricHooks,
 } from '@/data/worshipCatalog';
 import {
   BACKGROUND_PRESETS,
@@ -65,7 +66,12 @@ import {
   getSectionBadgeClasses,
   parseLyricsToSlides,
 } from '@/lib/lyricsParser';
-import { searchOnlineLyrics } from '@/lib/lyricsApi';
+import {
+  KidungFragmentResult,
+  searchKidungByLyricFragment,
+  searchOnlineLyrics,
+} from '@/lib/lyricsApi';
+import { extractMatchingSnippet, matchLyricFragment } from '@/lib/lyricSearch';
 import {
   createSyncChannel,
   loadLiveStateFromStorage,
@@ -112,6 +118,7 @@ export const OperatorConsole: React.FC = () => {
   const [loadingCatalogId, setLoadingCatalogId] = useState<string | null>(null);
   const [editingReferenceUrl, setEditingReferenceUrl] = useState<string | undefined>(undefined);
   const [onlineResults, setOnlineResults] = useState<OnlineSongResult[]>([]);
+  const [kidungFragmentResults, setKidungFragmentResults] = useState<KidungFragmentResult[]>([]);
   const [onlineLoading, setOnlineLoading] = useState(false);
   const [onlineError, setOnlineError] = useState('');
   const [hasSearchedOnline, setHasSearchedOnline] = useState(false);
@@ -264,11 +271,12 @@ export const OperatorConsole: React.FC = () => {
     };
   }, [applyTheme]);
 
-  // Debounced Online Lyrics Search
+  // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2 || sourceFilter === 'local') {
       setOnlineResults([]);
+      setKidungFragmentResults([]);
       setOnlineLoading(false);
       setOnlineError('');
       setHasSearchedOnline(false);
@@ -280,9 +288,17 @@ export const OperatorConsole: React.FC = () => {
       setOnlineLoading(true);
       setOnlineError('');
       try {
-        const data = await searchOnlineLyrics(q, controller.signal);
-        setOnlineResults(data);
-        setHasSearchedOnline(true);
+        const [lrcRes, kidungRes] = await Promise.all([
+          searchOnlineLyrics(q, controller.signal),
+          q.length >= 3
+            ? searchKidungByLyricFragment(q, controller.signal)
+            : Promise.resolve<KidungFragmentResult[]>([]),
+        ]);
+        if (!controller.signal.aborted) {
+          setOnlineResults(lrcRes);
+          setKidungFragmentResults(kidungRes);
+          setHasSearchedOnline(true);
+        }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           setOnlineError('Gagal mencari online. Periksa koneksi internet Anda.');
@@ -301,31 +317,57 @@ export const OperatorConsole: React.FC = () => {
   }, [searchQuery, sourceFilter]);
 
   const filteredLocalSongs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return songs;
-    return songs.filter(
-      (s) =>
-        s.title.toLowerCase().includes(q) ||
-        s.artist.toLowerCase().includes(q) ||
-        s.category.toLowerCase().includes(q) ||
-        s.rawLyrics.toLowerCase().includes(q)
-    );
+    const q = searchQuery.trim();
+    if (!q) {
+      return songs.map((song) => ({ song, matchedSnippet: null as string | null }));
+    }
+
+    const scored: { song: Song; score: number; matchedSnippet: string | null }[] = [];
+    for (const song of songs) {
+      const titleScore = matchLyricFragment(`${song.title} ${song.artist} ${song.category}`, q);
+      const lyricScore = matchLyricFragment(song.rawLyrics, q);
+      const best = Math.max(titleScore * 1.4, lyricScore);
+      if (best > 0) {
+        const snippet = lyricScore > 0 ? extractMatchingSnippet(song.rawLyrics, q) : null;
+        scored.push({ song, score: best, matchedSnippet: snippet });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(({ song, matchedSnippet }) => ({ song, matchedSnippet }));
   }, [songs, searchQuery]);
 
   const filteredCatalog = useMemo(() => {
-    const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim().toLowerCase();
-    return WORSHIP_CATALOG.filter((entry) => {
+    const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim();
+    const pool = WORSHIP_CATALOG.filter((entry) => {
       if (leftTab === 'catalog' && categoryFilter !== 'all' && entry.group !== categoryFilter) {
         return false;
       }
-      if (!q) return true;
-      return (
-        entry.title.toLowerCase().includes(q) ||
-        entry.artist.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q) ||
-        (entry.hymnCode && entry.hymnCode.toLowerCase().includes(q))
-      );
+      return true;
     });
+
+    if (!q) {
+      return pool.map((entry) => ({ entry, matchedSnippet: null as string | null }));
+    }
+
+    const scored: { entry: CatalogSongEntry; score: number; matchedSnippet: string | null }[] = [];
+    for (const entry of pool) {
+      const metaText = `${entry.title} ${entry.artist} ${entry.category} ${entry.hymnCode || ''}`;
+      const metaScore = matchLyricFragment(metaText, q);
+      const hooks = getCatalogLyricHooks(entry);
+      const hookScore = hooks ? matchLyricFragment(hooks, q) : 0;
+      const best = Math.max(metaScore * 1.35, hookScore);
+      if (best > 0) {
+        const snippet =
+          hookScore > 0
+            ? extractMatchingSnippet(hooks.replace(/\s*\/\s*/g, '\n'), q, 84)
+            : null;
+        scored.push({ entry, score: best, matchedSnippet: snippet });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
   }, [leftTab, catalogSearch, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
@@ -396,6 +438,31 @@ export const OperatorConsole: React.FC = () => {
     } finally {
       setLoadingCatalogId(null);
     }
+  };
+
+  const handleSelectKidungFragment = async (hit: KidungFragmentResult) => {
+    // Check if this Kidung matches an entry in WORSHIP_CATALOG (which may already have builtin/offline lyrics!)
+    if (hit.hymnCode) {
+      const catMatch = WORSHIP_CATALOG.find(
+        (c) => c.hymnCode?.toLowerCase() === hit.hymnCode?.toLowerCase()
+      );
+      if (catMatch) {
+        await handleSelectCatalogEntry(catMatch);
+        return;
+      }
+    }
+
+    const syntheticEntry: CatalogSongEntry = {
+      id: `kidung-${hit.pageId}`,
+      title: hit.title,
+      artist: hit.hymnCode || 'Buku Kidung',
+      group: 'kj',
+      category: 'Kidung',
+      hymnCode: hit.hymnCode,
+      referenceUrl: hit.referenceUrl,
+      searchQuery: hit.searchQuery,
+    };
+    await handleSelectCatalogEntry(syntheticEntry);
   };
 
   const handleCycleAltVersion = () => {
@@ -1123,7 +1190,7 @@ export const OperatorConsole: React.FC = () => {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ketik judul lagu, lirik, atau KJ / PKJ / NKB..."
+                    placeholder="Ketik judul, nomor KJ/PKJ/NKB, atau serpihan lirik..."
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
                   />
                   {searchQuery && (
@@ -1199,7 +1266,7 @@ export const OperatorConsole: React.FC = () => {
                       </div>
                     ) : (
                       <div className="space-y-1">
-                        {filteredLocalSongs.map((song) => {
+                        {filteredLocalSongs.map(({ song, matchedSnippet }) => {
                           const isSelected = selectedSong?.id === song.id;
                           const isLive = liveState.songId === song.id && liveState.mode === 'live';
                           const inSchedule = scheduleIds.includes(song.id);
@@ -1236,6 +1303,11 @@ export const OperatorConsole: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
+                                  {matchedSnippet && (
+                                    <p className="mt-1 rounded-md bg-amber-100/70 dark:bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/25 px-2 py-0.5 text-[10.5px] italic text-amber-900 dark:text-amber-200 line-clamp-2">
+                                      &ldquo;{matchedSnippet}&rdquo;
+                                    </p>
+                                  )}
                                 </div>
 
                                 <div
@@ -1299,7 +1371,7 @@ export const OperatorConsole: React.FC = () => {
                       </span>
                     </div>
                     <div className="space-y-1">
-                      {filteredCatalog.slice(0, 6).map((entry) => {
+                      {filteredCatalog.slice(0, 8).map(({ entry, matchedSnippet }) => {
                         const cachedLocal = findLocalMatchForCatalog(entry);
                         const isLoading = loadingCatalogId === entry.id;
                         return (
@@ -1326,6 +1398,11 @@ export const OperatorConsole: React.FC = () => {
                               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                 {entry.artist}
                               </p>
+                              {matchedSnippet && (
+                                <p className="mt-1 rounded-md bg-emerald-100/70 dark:bg-emerald-500/10 border border-emerald-300/60 dark:border-emerald-500/25 px-2 py-0.5 text-[10.5px] italic text-emerald-900 dark:text-emerald-200 line-clamp-2">
+                                  Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
+                                </p>
+                              )}
                             </div>
                             <span className="shrink-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                               {isLoading ? (
@@ -1334,6 +1411,57 @@ export const OperatorConsole: React.FC = () => {
                                 'Siap'
                               ) : (
                                 'Muat'
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* LIVE KIDUNG.CO FULL-TEXT LYRIC FRAGMENT MATCHES */}
+                {sourceFilter !== 'local' && kidungFragmentResults.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between px-1.5 mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                        <BookOpen className="h-3 w-3" />
+                        Cocok dari Serpihan Lirik Kidung ({kidungFragmentResults.length})
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {kidungFragmentResults.map((hit) => {
+                        const isLoading = loadingCatalogId === `kidung-${hit.pageId}`;
+                        return (
+                          <button
+                            key={hit.pageId}
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleSelectKidungFragment(hit)}
+                            className="w-full text-left rounded-xl border border-teal-200 dark:border-teal-500/25 bg-teal-50/50 dark:bg-teal-950/20 hover:border-teal-400 dark:hover:border-teal-500/50 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                {hit.hymnCode && (
+                                  <span className="shrink-0 rounded bg-teal-100 dark:bg-teal-500/20 border border-teal-300 dark:border-teal-500/40 px-1.5 py-0.2 text-[9px] font-bold text-teal-800 dark:text-teal-300">
+                                    {hit.hymnCode}
+                                  </span>
+                                )}
+                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                  {hit.title}
+                                </p>
+                              </div>
+                              {hit.snippet && (
+                                <p className="mt-1 text-[10.5px] italic text-slate-600 dark:text-slate-300 line-clamp-2">
+                                  &ldquo;{hit.snippet}&rdquo;
+                                </p>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-[10px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">
+                              {isLoading ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                'Buka'
                               )}
                             </span>
                           </button>
@@ -1358,29 +1486,29 @@ export const OperatorConsole: React.FC = () => {
 
                     {searchQuery.trim().length < 2 ? (
                       <div className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-900/40 p-3.5 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                        Ketik judul lagu apa saja di kolom pencarian atas (contoh:{' '}
+                        Lupa judulnya? Ketik saja <strong>serpihan liriknya</strong> (contoh:{' '}
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('Bapa Engkau Sungguh Baik')}
+                          onClick={() => setSearchQuery('ku tak membawa apapun')}
                           className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
                         >
-                          Bapa Engkau Sungguh Baik
+                          &ldquo;ku tak membawa apapun&rdquo;
                         </button>
                         ,{' '}
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('Goodness of God')}
+                          onClick={() => setSearchQuery('buana semesta')}
                           className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
                         >
-                          Goodness of God
+                          &ldquo;buana semesta&rdquo;
                         </button>
                         ,{' '}
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('KJ 40')}
+                          onClick={() => setSearchQuery('all my life you have been faithful')}
                           className="text-sky-600 dark:text-sky-400 font-medium hover:underline cursor-pointer"
                         >
-                          KJ 40
+                          &ldquo;all my life&rdquo;
                         </button>
                         ).
                       </div>
@@ -1394,44 +1522,63 @@ export const OperatorConsole: React.FC = () => {
                         {onlineError}
                       </div>
                     ) : onlineResults.length === 0 && hasSearchedOnline ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
-                        </p>
-                        <div className="flex flex-wrap items-center justify-center gap-2">
+                      filteredCatalog.length > 0 ||
+                      kidungFragmentResults.length > 0 ||
+                      filteredLocalSongs.length > 0 ? (
+                        <div className="rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 px-3 py-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span>Lagu yang dicari belum ada di atas?</span>
                           <a
                             href={`https://www.google.com/search?q=${encodeURIComponent(
-                              `lirik lagu rohani ${searchQuery.trim()}`
+                              `"${searchQuery.trim()}" lirik lagu rohani`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 transition"
+                            className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0"
                           >
-                            <ExternalLink className="h-3.5 w-3.5" />
                             Cari di Google
+                            <ExternalLink className="h-3 w-3" />
                           </a>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingReferenceUrl(undefined);
-                              setEditingSong({
-                                id: '',
-                                title: searchQuery.trim(),
-                                artist: '',
-                                language: 'ID',
-                                category: 'Pujian & Penyembahan',
-                                rawLyrics: '[Bait 1]\n\n[Reff]\n',
-                                source: 'custom',
-                                updatedAt: Date.now(),
-                              });
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/25 transition cursor-pointer"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Tempel Lirik
-                          </button>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
+                          </p>
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(
+                                `"${searchQuery.trim()}" lirik lagu rohani`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 transition"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Cari di Google
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingReferenceUrl(undefined);
+                                setEditingSong({
+                                  id: '',
+                                  title: searchQuery.trim(),
+                                  artist: '',
+                                  language: 'ID',
+                                  category: 'Pujian & Penyembahan',
+                                  rawLyrics: '[Bait 1]\n\n[Reff]\n',
+                                  source: 'custom',
+                                  updatedAt: Date.now(),
+                                });
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/25 transition cursor-pointer"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tempel Lirik
+                            </button>
+                          </div>
+                        </div>
+                      )
                     ) : (
                       <div className="space-y-1.5">
                         {onlineResults.map((res) => {
@@ -1542,7 +1689,7 @@ export const OperatorConsole: React.FC = () => {
               </div>
 
               <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
-                {filteredCatalog.slice(0, catalogLimit).map((entry) => {
+                {filteredCatalog.slice(0, catalogLimit).map(({ entry, matchedSnippet }) => {
                   const cachedLocal = findLocalMatchForCatalog(entry);
                   const isLoading = loadingCatalogId === entry.id;
                   const isSelected =
@@ -1578,6 +1725,11 @@ export const OperatorConsole: React.FC = () => {
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {entry.artist}
                         </p>
+                        {matchedSnippet && (
+                          <p className="mt-1 rounded-md bg-emerald-100/70 dark:bg-emerald-500/10 border border-emerald-300/60 dark:border-emerald-500/25 px-2 py-0.5 text-[10.5px] italic text-emerald-900 dark:text-emerald-200 line-clamp-2">
+                            Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
+                          </p>
+                        )}
                       </div>
 
                       <div className="shrink-0">

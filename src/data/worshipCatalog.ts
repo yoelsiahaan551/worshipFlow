@@ -1,4 +1,5 @@
 import { KJ_FULL_INDEX, NKB_FULL_INDEX, PKJ_FULL_INDEX } from '@/data/hymnIndex';
+import { CATALOG_LYRIC_HOOKS } from '@/data/lyricHooks';
 
 export type WorshipCategory =
   | 'pujian'
@@ -19,8 +20,13 @@ export interface CatalogSongEntry {
   hymnBook?: 'KJ' | 'PKJ' | 'NKB';
   hymnNumber?: number;
   referenceUrl?: string;
+  lyricHooks?: string;
   searchQuery: string;
   builtinSongId?: string;
+}
+
+export function getCatalogLyricHooks(entry: CatalogSongEntry): string {
+  return entry.lyricHooks || CATALOG_LYRIC_HOOKS[entry.id] || '';
 }
 
 export const CATEGORY_LABELS: { id: 'all' | WorshipCategory; label: string }[] = [

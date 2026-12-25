@@ -243,6 +243,93 @@ function buildQueryVariants(rawQuery: string): string[] {
   return Array.from(new Set(variants));
 }
 
+export interface KidungFragmentResult {
+  pageId: number;
+  title: string;
+  hymnCode?: string;
+  snippet: string;
+  referenceUrl: string;
+  searchQuery: string;
+}
+
+function cleanWikiSnippet(rawSnippet: string): string {
+  return rawSnippet
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;br\s*\/?&gt;/gi, ' / ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\|\s*(?:title|B\d+|Reff|Ref|judul|syair|lagu|nada)[^=]*=\s*/gi, '')
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Full-text lyric fragment search on kidung.co MediaWiki API (CORS enabled via origin=*).
+ * Finds KJ, PKJ, NKB, Kidung Keesaan (KK), and Nyanyian Pujian (NP) even when the operator
+ * forgot the title and only remembers a fragment of the lyrics!
+ */
+export async function searchKidungByLyricFragment(
+  query: string,
+  signal?: AbortSignal
+): Promise<KidungFragmentResult[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) return [];
+
+  try {
+    const url = `https://www.kidung.co/api.php?action=query&list=search&srwhat=text&srlimit=12&srsearch=${encodeURIComponent(
+      trimmed
+    )}&format=json&origin=*`;
+
+    const res = await fetch(url, { signal });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      query?: {
+        search?: { pageid: number; title: string; snippet?: string }[];
+      };
+    };
+
+    const hits = data.query?.search || [];
+    const results: KidungFragmentResult[] = [];
+    const seenTitles = new Set<string>();
+
+    for (const hit of hits) {
+      const rawSnippet = hit.snippet || '';
+      // Skip redirect/transclusion wrapper pages like "{{:Kidung Jemaat ...}}"
+      if (rawSnippet.includes('{{:')) continue;
+
+      const title = hit.title.trim();
+      const key = title.toLowerCase();
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+
+      const codeMatch = title.match(/\((KJ|PKJ|NKB|KK|NP|PPK)\)\s*(\d+[a-z]?)/i);
+      const hymnCode = codeMatch ? `${codeMatch[1].toUpperCase()} ${codeMatch[2]}` : undefined;
+      const cleanTitlePart = title.includes(' - ') ? title.split(' - ').slice(1).join(' - ').trim() : title;
+      const snippet = cleanWikiSnippet(rawSnippet);
+      const slug = encodeURIComponent(title.replace(/ /g, '_'));
+
+      results.push({
+        pageId: hit.pageid,
+        title: hymnCode ? `${hymnCode} — ${cleanTitlePart}` : title,
+        hymnCode,
+        snippet,
+        referenceUrl: `https://www.kidung.co/${slug}`,
+        searchQuery: cleanTitlePart,
+      });
+
+      if (results.length >= 6) break;
+    }
+
+    return results;
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') throw err;
+    return [];
+  }
+}
+
 export async function searchOnlineLyrics(
   query: string,
   signal?: AbortSignal
