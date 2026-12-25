@@ -26,7 +26,6 @@ import {
   Upload,
   Check,
   Loader2,
-  Sliders,
   Image as ImageIcon,
   Radio,
   BookmarkPlus,
@@ -2325,8 +2324,8 @@ export const OperatorConsole: React.FC = () => {
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Sliders className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                Atur Teks
+                <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                Sambutan
               </button>
             </div>
 
@@ -2416,9 +2415,39 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
             ) : (
-              /* ATUR TEKS & TAMPILAN */
+              /* SAMBUTAN & PENGATURAN TEKS */
               <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-                <div>
+                {/* Teks Layar Sambutan di paling atas agar langsung terlihat */}
+                <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/60 dark:bg-amber-500/10 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                      Teks Layar Sambutan
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setProjectionMode('logo')}
+                      className="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+                    >
+                      Tampilkan
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={liveState.typography.churchName}
+                    onChange={(e) => updateTypography({ churchName: e.target.value })}
+                    placeholder="Selamat Beribadah"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={liveState.typography.welcomeMessage}
+                    onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
+                    placeholder="Tuhan Yesus Memberkati"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Pilihan Font Lirik (8 Gaya)
@@ -2602,26 +2631,6 @@ export const OperatorConsole: React.FC = () => {
                       className="accent-amber-500 h-4 w-4 cursor-pointer"
                     />
                   </label>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-3 space-y-2">
-                  <span className="block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                    Teks Layar Sambutan (Mode Sambutan)
-                  </span>
-                  <input
-                    type="text"
-                    value={liveState.typography.churchName}
-                    onChange={(e) => updateTypography({ churchName: e.target.value })}
-                    placeholder="Selamat Beribadah"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={liveState.typography.welcomeMessage}
-                    onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
-                    placeholder="Tuhan Yesus Memberkati"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
-                  />
                 </div>
               </div>
             )}
