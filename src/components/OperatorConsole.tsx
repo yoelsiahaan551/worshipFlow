@@ -20,7 +20,6 @@ import {
   Tv,
   Maximize2,
   Minimize2,
-  HelpCircle,
   Download,
   Upload,
   Check,
@@ -116,7 +115,6 @@ import {
 } from '@/lib/storage';
 import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
-import { ProjectorGuideModal } from '@/components/ProjectorGuideModal';
 import { WorshellLogo } from '@/components/WorshellLogo';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
@@ -217,7 +215,6 @@ export const OperatorConsole: React.FC = () => {
 
   // Modals & Single-Screen Fullscreen
   const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined);
-  const [showGuide, setShowGuide] = useState(false);
   const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1169,7 +1166,7 @@ export const OperatorConsole: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (isTyping || editingSong !== undefined || showGuide) return;
+      if (isTyping || editingSong !== undefined) return;
 
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault();
@@ -1211,7 +1208,6 @@ export const OperatorConsole: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     editingSong,
-    showGuide,
     stepLiveSlide,
     setProjectionMode,
     singleScreenFullscreen,
@@ -1677,16 +1673,6 @@ export const OperatorConsole: React.FC = () => {
             className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowGuide(true)}
-            title="Panduan cara pasang ke proyektor"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-          >
-            <HelpCircle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-            <span className="hidden lg:inline">Panduan</span>
           </button>
 
           <button
@@ -3640,14 +3626,6 @@ export const OperatorConsole: React.FC = () => {
             setEditingSong(undefined);
             setEditingReferenceUrl(undefined);
           }}
-        />
-      )}
-
-      {/* PROJECTOR SETUP GUIDE MODAL */}
-      {showGuide && (
-        <ProjectorGuideModal
-          onClose={() => setShowGuide(false)}
-          onOpenProjector={openProjectorWindow}
         />
       )}
 
