@@ -143,6 +143,7 @@ export const CATALOG_LYRIC_HOOKS: Record<string, string> = {
   'cat-puj-kemenangan-kita': 'di dalam nama Yesus / Dia tlah kalahkan maut / hidup dalam kemenangan',
   'cat-puj-yesus-mulia': 'nama di atas segala nama / segala lutut bertelut / Yesus mulia',
   'cat-puj-kecaplah-dan-lihatlah': 'betapa baiknya Tuhan itu / rasanya nikmat ku mau memujiMu / berbahagialah orang yang berlindung padaNya / kecaplah dan lihatlah',
+  'cat-puj-suka-sukamu-tuhan': "Sungguhlah hidupku t'lah ditebus oleh kuasa darah yang kudus / Suka-suka-Mu Tuhan, suka-suka-Mu Tuhan / Asalkan Tuhanku senang, s'mua kurelakan",
   'cat-puj-semua-baik': 'dari semula tlah Kau tetapkan / hidupku dalam tanganMu dalam rencanaMu Tuhan / sungguh teramat baik apa yang tlah Kau perbuat',
   'cat-puj-ada-satu-sobatku': 'yang setia / tak pernah Dia tinggalkan diriku / di waktu aku susah waktu ku sendirian / Dia slalu menemani diriku / namaNya Yesus',
   'cat-puj-betapa-baiknya-engkau-tuhan': 'kasihMu tiada berkesudahan / betapa mulia kasihMu Yesus / jiwaku diselamatkan / hosanna ku memuji Tuhan',

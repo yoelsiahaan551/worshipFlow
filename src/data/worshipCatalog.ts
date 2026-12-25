@@ -27,7 +27,7 @@ export interface CatalogSongEntry {
   referenceUrl?: string;
   lrclibId?: string;
   lyricHooks?: string;
-  lyricWords?: string;
+  lyricSnippets?: string;
   searchQuery: string;
   builtinSongId?: string;
 }
@@ -60,7 +60,7 @@ export interface ExtraHymnJson {
   KPKA?: [string, string, string][];
   PRO_ID?: [string, string, string, string][];
   PRO_EN?: [string, string, string, string][];
-  WORDS?: Record<string, string>;
+  SNIPPETS?: Record<string, string>;
 }
 
 export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[] {
@@ -95,7 +95,7 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
     }
   }
 
-  for (const [lrclibId, title, artist, words] of json.PRO_ID || []) {
+  for (const [lrclibId, title, artist, snippets] of json.PRO_ID || []) {
     entries.push({
       id: `cat-pro-id-${lrclibId}`,
       title,
@@ -103,12 +103,12 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
       group: 'pujian',
       category: 'Pujian & Penyembahan',
       lrclibId,
-      lyricWords: words || undefined,
+      lyricSnippets: snippets || undefined,
       searchQuery: `${title} ${artist}`,
     });
   }
 
-  for (const [lrclibId, title, artist, words] of json.PRO_EN || []) {
+  for (const [lrclibId, title, artist, snippets] of json.PRO_EN || []) {
     entries.push({
       id: `cat-pro-en-${lrclibId}`,
       title,
@@ -116,7 +116,7 @@ export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[
       group: 'western',
       category: 'Pujian Internasional',
       lrclibId,
-      lyricWords: words || undefined,
+      lyricSnippets: snippets || undefined,
       searchQuery: `${title} ${artist}`,
     });
   }
@@ -1589,6 +1589,15 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Kecaplah dan Lihatlah',
+  },
+  {
+    id: 'cat-puj-suka-sukamu-tuhan',
+    title: 'Suka-SukaMu Tuhan',
+    artist: 'Pdt. Dr. Erastus Sabdono / Bobby Febian',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    lrclibId: '11070642',
+    searchQuery: 'Suka-SukaMu Tuhan',
   },
   {
     id: 'cat-puj-semua-baik',

@@ -54,9 +54,32 @@ export function tokenizeQuery(query: string): string[] {
   return norm.split(' ').filter((w) => w.length > 0);
 }
 
+function hasWordToken(hNorm: string, token: string, allowPrefix: boolean): boolean {
+  const padded = ` ${hNorm} `;
+  const stem = token.replace(/^([a-z]{3,})(ku|mu|nya)$/, '$1');
+  // Exact word or Indonesian clitic variant ("suka" matches "suka", "sukamu", "sukanya", NOT "sukacita")
+  if (
+    padded.includes(` ${token} `) ||
+    padded.includes(` ${token}ku `) ||
+    padded.includes(` ${token}mu `) ||
+    padded.includes(` ${token}nya `) ||
+    (stem !== token && padded.includes(` ${stem} `))
+  ) {
+    return true;
+  }
+  // Allow prefix match only when typing a single word (live autocomplete) or long stems (>= 5 chars)
+  if (allowPrefix && token.length >= 4) {
+    if (padded.includes(` ${token}`) || (stem !== token && stem.length >= 4 && padded.includes(` ${stem}`))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Returns a match score (0 = no match, higher = better match).
- * Supports both exact phrase matching and all-words / high-overlap partial fragment matching.
+ * Ranks exact phrase > same-line all-words > multi-line word match,
+ * and avoids false collisions like "suka" matching "sukacita".
  */
 export function matchLyricFragment(haystack: string, query: string): number {
   const qNorm = normalizeForSearch(query);
@@ -67,7 +90,7 @@ export function matchLyricFragment(haystack: string, query: string): number {
 
   // Strongest: exact normalized phrase match
   if (hNorm.includes(qNorm)) {
-    return 100 + Math.min(40, qNorm.length);
+    return 125 + Math.min(40, qNorm.length);
   }
 
   // Multi-word fragment matching (handles forgotten/extra words in a lyric line)
@@ -75,11 +98,12 @@ export function matchLyricFragment(haystack: string, query: string): number {
   if (rawTokens.length === 0) return 0;
 
   const meaningfulTokens = rawTokens.filter((t) => !INDONESIAN_STOPWORDS.has(t));
-  const tokens = meaningfulTokens.length >= 2 ? meaningfulTokens : rawTokens;
+  const tokens = meaningfulTokens.length >= 1 ? meaningfulTokens : rawTokens;
+  const allowPrefix = tokens.length === 1;
 
   let matched = 0;
   for (const token of tokens) {
-    if (hNorm.includes(token)) {
+    if (hasWordToken(hNorm, token, allowPrefix)) {
       matched += 1;
     }
   }
@@ -92,11 +116,91 @@ export function matchLyricFragment(haystack: string, query: string): number {
       ? 3
       : Math.max(2, Math.ceil(tokens.length * 0.65));
 
-  if (matched >= required) {
-    return 50 + Math.round((matched / tokens.length) * 40);
+  if (matched < required) return 0;
+
+  // Big bonus if the matched words actually appear on the SAME lyric line (like Google snippet ranking!)
+  let sameLineBonus = 0;
+  if (tokens.length >= 2 && haystack.includes('\n')) {
+    const lines = haystack.split(/\r?\n/);
+    for (const line of lines) {
+      const ln = normalizeForSearch(line);
+      if (!ln) continue;
+      let lineHits = 0;
+      for (const t of tokens) {
+        if (hasWordToken(ln, t, false)) lineHits += 1;
+      }
+      if (lineHits >= required) {
+        sameLineBonus = 30;
+        break;
+      }
+    }
   }
 
-  return 0;
+  return 50 + sameLineBonus + Math.round((matched / tokens.length) * 35);
+}
+
+export interface HighlightPart {
+  text: string;
+  matched: boolean;
+}
+
+/**
+ * Splits a lyric snippet into Google-style highlighted parts so matched words
+ * render in crisp bold while surrounding words stay muted.
+ */
+export function highlightSnippetParts(snippet: string, query: string): HighlightPart[] {
+  const qNorm = normalizeForSearch(query);
+  if (!snippet || !qNorm) return [{ text: snippet, matched: false }];
+
+  const rawTokens = Array.from(new Set(qNorm.split(' ').filter((t) => t.length >= 2)));
+  const meaningful = rawTokens.filter((t) => !INDONESIAN_STOPWORDS.has(t));
+  const queryTokens = meaningful.length >= 1 ? meaningful : rawTokens;
+  if (queryTokens.length === 0) return [{ text: snippet, matched: false }];
+
+  const allowPrefix = queryTokens.length === 1;
+  // Tokenize preserving whitespace and punctuation cleanly
+  const chunks = snippet.split(/(\s+)/);
+  const parts: HighlightPart[] = [];
+
+  for (const chunk of chunks) {
+    if (!chunk) continue;
+    if (/^\s+$/.test(chunk)) {
+      parts.push({ text: chunk, matched: false });
+      continue;
+    }
+
+    // Check if this display word (including hyphenated Indonesian words like "Suka-suka-Mu") matches any query token
+    const chunkNorm = normalizeForSearch(chunk);
+    const subWords = chunk
+      .toLowerCase()
+      .replace(/['’`".,!?;:()[\]{}]/g, '')
+      .split(/-+/)
+      .filter(Boolean);
+
+    let isMatch = false;
+    for (const qt of queryTokens) {
+      const qtStem = qt.replace(/^([a-z]{3,})(ku|mu|nya)$/, '$1');
+      if (
+        hasWordToken(chunkNorm, qt, allowPrefix) ||
+        subWords.some(
+          (sw) =>
+            sw === qt ||
+            sw === qtStem ||
+            sw === `${qt}ku` ||
+            sw === `${qt}mu` ||
+            sw === `${qt}nya` ||
+            (allowPrefix && qt.length >= 4 && sw.startsWith(qt))
+        )
+      ) {
+        isMatch = true;
+        break;
+      }
+    }
+
+    parts.push({ text: chunk, matched: isMatch });
+  }
+
+  return parts;
 }
 
 /**
@@ -156,34 +260,42 @@ export function matchWordIndex(wordSet: string, query: string): number {
 export function extractMatchingSnippet(
   text: string,
   query: string,
-  maxLength = 96
+  maxLength = 104
 ): string | null {
   const qNorm = normalizeForSearch(query);
   if (!qNorm || qNorm.length < 2 || !text) return null;
 
-  const tokens = qNorm.split(' ').filter((t) => t.length >= 2);
+  const rawTokens = Array.from(new Set(qNorm.split(' ').filter((t) => t.length >= 2)));
+  const meaningful = rawTokens.filter((t) => !INDONESIAN_STOPWORDS.has(t));
+  const tokens = meaningful.length >= 1 ? meaningful : rawTokens;
+  const allowPrefix = tokens.length === 1;
+
   const lines = text
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !/^\[[^\]]+\]$/.test(l));
 
+  let bestIdx = -1;
   let bestLine = '';
   let bestScore = 0;
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const lineNorm = normalizeForSearch(line);
     if (lineNorm.includes(qNorm)) {
+      bestIdx = i;
       bestLine = line;
       bestScore = 1000;
       break;
     }
     let hits = 0;
     for (const t of tokens) {
-      if (lineNorm.includes(t)) hits += 1;
+      if (hasWordToken(lineNorm, t, allowPrefix)) hits += 1;
     }
     if (hits > bestScore) {
       bestScore = hits;
+      bestIdx = i;
       bestLine = line;
     }
   }
@@ -191,7 +303,7 @@ export function extractMatchingSnippet(
   // Check 2-line joined pairs in case user typed a fragment spanning two lines
   if (bestScore < 1000 && lines.length > 1) {
     for (let i = 0; i < lines.length - 1; i++) {
-      const pair = `${lines[i]} / ${lines[i + 1]}`;
+      const pair = `${lines[i]} — ${lines[i + 1]}`;
       const pairNorm = normalizeForSearch(pair);
       if (pairNorm.includes(qNorm)) {
         bestLine = pair;
@@ -199,6 +311,11 @@ export function extractMatchingSnippet(
         break;
       }
     }
+  }
+
+  // If the best single line is short and there's a neighboring line, include it Google-style for context!
+  if (bestIdx >= 0 && bestScore < 999 && bestLine.length < 44 && lines[bestIdx + 1]) {
+    bestLine = `${bestLine} ${lines[bestIdx + 1]}`;
   }
 
   if (!bestLine || bestScore === 0) return null;

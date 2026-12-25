@@ -93,7 +93,11 @@ import {
   searchKidungByLyricFragment,
   searchOnlineLyrics,
 } from '@/lib/lyricsApi';
-import { extractMatchingSnippet, matchLyricFragment, matchWordIndex } from '@/lib/lyricSearch';
+import {
+  extractMatchingSnippet,
+  highlightSnippetParts,
+  matchLyricFragment,
+} from '@/lib/lyricSearch';
 import {
   createSyncChannel,
   loadLiveStateFromStorage,
@@ -116,6 +120,28 @@ import { SongEditorModal } from '@/components/SongEditorModal';
 import { ProjectorGuideModal } from '@/components/ProjectorGuideModal';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
+
+const GoogleLyricSnippet: React.FC<{ snippet: string; query: string }> = ({
+  snippet,
+  query,
+}) => {
+  const parts = highlightSnippetParts(snippet, query);
+  return (
+    <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2">
+      &hellip;
+      {parts.map((part, i) =>
+        part.matched ? (
+          <strong key={i} className="font-bold text-slate-900 dark:text-white">
+            {part.text}
+          </strong>
+        ) : (
+          <React.Fragment key={i}>{part.text}</React.Fragment>
+        )
+      )}
+      &hellip;
+    </p>
+  );
+};
 
 interface ScreenDetailed extends Screen {
   availLeft: number;
@@ -144,7 +170,7 @@ export const OperatorConsole: React.FC = () => {
   const [songs, setSongs] = useState<Song[]>([]);
   const [onlineCacheSongs, setOnlineCacheSongs] = useState<Song[]>([]);
   const [extraCatalog, setExtraCatalog] = useState<CatalogSongEntry[]>([]);
-  const [extraWordIndex, setExtraWordIndex] = useState<Record<string, string>>({});
+  const [extraSnippets, setExtraSnippets] = useState<Record<string, string>>({});
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -272,14 +298,14 @@ export const OperatorConsole: React.FC = () => {
       setSelectedSong(initialSongs[0]);
     }
 
-    // Lazily load extra hymnbooks + verified Protestant catalog + full-song Bait/Reff word index
+    // Lazily load extra hymnbooks + verified Protestant catalog + Google-style lyric excerpt snippets
     fetch('/hymn-catalog-extra.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((json: ExtraHymnJson | null) => {
         if (json) {
           setExtraCatalog(buildExtraCatalogEntries(json));
-          if (json.WORDS) {
-            setExtraWordIndex(json.WORDS);
+          if (json.SNIPPETS) {
+            setExtraSnippets(json.SNIPPETS);
           }
         }
       })
@@ -664,29 +690,41 @@ export const OperatorConsole: React.FC = () => {
       return pool.map((entry) => ({ entry, matchedSnippet: null as string | null }));
     }
 
+    const localById = new Map<string, Song>();
+    for (const s of onlineCacheSongs) localById.set(s.id, s);
+    for (const s of songs) localById.set(s.id, s);
+
     const scored: { entry: CatalogSongEntry; score: number; matchedSnippet: string | null }[] = [];
     for (const entry of pool) {
       const metaText = `${entry.title} ${entry.artist} ${entry.category} ${entry.hymnCode || ''}`;
       const metaScore = matchLyricFragment(metaText, q);
+
+      const localSong =
+        (entry.builtinSongId ? localById.get(entry.builtinSongId) : undefined) ||
+        localById.get(entry.id);
+
       const hooks = getCatalogLyricHooks(entry);
-      const hookScore = hooks ? matchLyricFragment(hooks, q) : 0;
-      const wordSet = entry.lyricWords || extraWordIndex[entry.id] || '';
-      const wordScore = wordSet ? matchWordIndex(wordSet, q) : 0;
-      const best = Math.max(metaScore * 1.4, hookScore * 1.05, wordScore);
+      const snippetBank = entry.lyricSnippets || extraSnippets[entry.id] || '';
+      const combinedLyricBank = [
+        localSong?.rawLyrics || '',
+        hooks ? hooks.replace(/\s*\/\s*/g, '\n') : '',
+        snippetBank,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const lyricScore = combinedLyricBank ? matchLyricFragment(combinedLyricBank, q) : 0;
+      const best = Math.max(metaScore * 1.4, lyricScore);
       if (best > 0) {
         const snippet =
-          hookScore > 0
-            ? extractMatchingSnippet(hooks.replace(/\s*\/\s*/g, '\n'), q, 84)
-            : wordScore > 0 && metaScore === 0
-            ? 'Cocok di lirik / reff'
-            : null;
+          lyricScore > 0 ? extractMatchingSnippet(combinedLyricBank, q, 104) : null;
         scored.push({ entry, score: best, matchedSnippet: snippet });
       }
     }
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
-  }, [allCatalogEntries, extraWordIndex, leftTab, catalogSearch, searchQuery, categoryFilter]);
+  }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, leftTab, catalogSearch, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -1893,9 +1931,7 @@ export const OperatorConsole: React.FC = () => {
                                     )}
                                   </div>
                                   {matchedSnippet && (
-                                    <p className="mt-1 text-[10.5px] italic text-amber-700 dark:text-amber-300 line-clamp-2">
-                                      &ldquo;{matchedSnippet}&rdquo;
-                                    </p>
+                                    <GoogleLyricSnippet snippet={matchedSnippet} query={searchQuery} />
                                   )}
                                 </div>
 
@@ -1988,9 +2024,7 @@ export const OperatorConsole: React.FC = () => {
                                 {entry.artist}
                               </p>
                               {matchedSnippet && (
-                                <p className="mt-1 text-[10.5px] italic text-emerald-700 dark:text-emerald-300 line-clamp-2">
-                                  Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
-                                </p>
+                                <GoogleLyricSnippet snippet={matchedSnippet} query={searchQuery} />
                               )}
                             </div>
                             <span className="shrink-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -2041,9 +2075,7 @@ export const OperatorConsole: React.FC = () => {
                                 </p>
                               </div>
                               {hit.snippet && (
-                                <p className="mt-1 text-[10.5px] italic text-slate-600 dark:text-slate-300 line-clamp-2">
-                                  &ldquo;{hit.snippet}&rdquo;
-                                </p>
+                                <GoogleLyricSnippet snippet={hit.snippet} query={searchQuery} />
                               )}
                             </div>
                             <span className="shrink-0 text-[10px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">
@@ -2321,9 +2353,7 @@ export const OperatorConsole: React.FC = () => {
                           {entry.artist}
                         </p>
                         {matchedSnippet && (
-                          <p className="mt-1 text-[10.5px] italic text-emerald-700 dark:text-emerald-300 line-clamp-2">
-                            Cocok lirik: &ldquo;{matchedSnippet}&rdquo;
-                          </p>
+                          <GoogleLyricSnippet snippet={matchedSnippet} query={catalogSearch} />
                         )}
                       </div>
 
@@ -2386,9 +2416,7 @@ export const OperatorConsole: React.FC = () => {
                               </p>
                             </div>
                             {hit.snippet && (
-                              <p className="mt-0.5 text-[10.5px] italic text-slate-500 dark:text-slate-400 line-clamp-2">
-                                &ldquo;{hit.snippet}&rdquo;
-                              </p>
+                              <GoogleLyricSnippet snippet={hit.snippet} query={catalogSearch} />
                             )}
                           </button>
                         ))}
