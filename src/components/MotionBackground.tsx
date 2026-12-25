@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { BackgroundPresetId } from '@/types/worship';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { BACKGROUND_PRESETS, BackgroundPresetId } from '@/types/worship';
 
 interface MotionBackgroundProps {
   presetId: BackgroundPresetId;
@@ -47,9 +47,14 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const presetMeta = useMemo(
+    () => BACKGROUND_PRESETS.find((b) => b.id === presetId),
+    [presetId]
+  );
+  const builtinVideoUrl = presetMeta?.videoUrl;
 
   useEffect(() => {
-    if (presetId === 'custom-image' || presetId === 'custom-video') return;
+    if (presetId === 'custom-image' || presetId === 'custom-video' || builtinVideoUrl) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -1361,7 +1366,27 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [presetId, isPreview]);
+  }, [presetId, isPreview, builtinVideoUrl]);
+
+  if (builtinVideoUrl) {
+    return (
+      <div
+        className={`absolute inset-0 overflow-hidden bg-black ${className}`}
+        style={{ background: presetMeta?.previewGradient }}
+      >
+        <video
+          key={builtinVideoUrl}
+          src={builtinVideoUrl}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
 
   if (presetId === 'custom-video' && customUrl) {
     return (

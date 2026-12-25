@@ -3617,6 +3617,33 @@ export const OperatorConsole: React.FC = () => {
                       Terapkan URL Background
                     </button>
                   </form>
+
+                  {/* Quick Links to Free Church Motion Background Libraries */}
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      Download Video Background Gratis (lalu Upload File di atas):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: 'Motion Bolt', url: 'https://www.youtube.com/@motionbolt' },
+                        { label: 'Ministry Designs', url: 'https://www.ministrydesigns.media' },
+                        { label: 'Visual Revival', url: 'https://www.visualrevival.com/free-media' },
+                        { label: 'StoryLoop', url: 'https://storyloop.com/free-motion-backgrounds/' },
+                        { label: 'Isaac Rees', url: 'https://www.isaacrees.com/free-library' },
+                      ].map((site) => (
+                        <a
+                          key={site.label}
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
+                        >
+                          {site.label}
+                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : studioTab === 'typography' ? (
