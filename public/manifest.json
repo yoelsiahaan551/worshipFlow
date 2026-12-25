@@ -1,0 +1,17 @@
+{
+  "name": "Worshell Multimedia",
+  "short_name": "Worshell",
+  "description": "Presentasi lirik rohani, Alkitab, dan warta jemaat dengan layar proyektor terpisah.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a10",
+  "theme_color": "#0b101b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
