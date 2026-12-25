@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   Search,
   MonitorPlay,
@@ -161,14 +160,8 @@ interface ScreenDetails {
   currentScreen: ScreenDetailed;
 }
 
-interface DocumentPictureInPictureAPI {
-  requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
-  window?: Window | null;
-}
-
 type MultiScreenWindow = Window & {
   getScreenDetails?: () => Promise<ScreenDetails>;
-  documentPictureInPicture?: DocumentPictureInPictureAPI;
 };
 
 type ExtendedScreen = Screen & {
@@ -188,12 +181,10 @@ export const OperatorConsole: React.FC = () => {
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  // Live Projection State (synced to /projector & Always-on-Top PiP window)
+  // Live Projection State (synced to /projector on Monitor 2)
   const [liveState, setLiveState] = useState<LiveProjectionState>(DEFAULT_PROJECTION_STATE);
   const [liveSongRef, setLiveSongRef] = useState<Song | null>(null);
   const [projectorConnected, setProjectorConnected] = useState(false);
-  const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
-  const pipWindowRef = useRef<Window | null>(null);
 
   // Unified Songs/Daftar, Bible & Schedule tabs
   const [leftTab, setLeftTab] = useState<'songs' | 'bible' | 'schedule'>('songs');
@@ -424,9 +415,6 @@ export const OperatorConsole: React.FC = () => {
     }
 
     const watchdog = setInterval(() => {
-      if (pipWindowRef.current && !pipWindowRef.current.closed) {
-        return;
-      }
       if (lastHeartbeatRef.current > 0 && Date.now() - lastHeartbeatRef.current > 7000) {
         setProjectorConnected(false);
       }
@@ -435,13 +423,6 @@ export const OperatorConsole: React.FC = () => {
     return () => {
       clearInterval(watchdog);
       channel?.close();
-      try {
-        if (pipWindowRef.current && !pipWindowRef.current.closed) {
-          pipWindowRef.current.close();
-        }
-      } catch {
-        // Ignore cleanup errors
-      }
     };
   }, [applyTheme]);
 
@@ -1232,170 +1213,94 @@ export const OperatorConsole: React.FC = () => {
     [updateTypography]
   );
 
-  const openExternalProjectorWindow = useCallback(async () => {
-    // Close floating Always-on-Top PiP if open when moving to external Monitor 2
-    try {
-      if (pipWindowRef.current && !pipWindowRef.current.closed) {
-        pipWindowRef.current.close();
+  const openExternalProjectorWindow = useCallback(
+    async (requireSecondScreen = false) => {
+      if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
+        projectorWindowRef.current.focus();
+        showToast('Layar Proyektor sudah aktif di Monitor 2.');
+        return;
       }
-    } catch {
-      // Ignore
-    }
-    pipWindowRef.current = null;
-    setPipContainer(null);
 
-    if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
-      projectorWindowRef.current.focus();
-      showToast('Layar Proyektor sudah aktif di jendela terpisah.');
-      return;
-    }
+      saveLiveStateToStorage(liveStateRef.current);
 
-    saveLiveStateToStorage(liveStateRef.current);
+      let targetScreen: ScreenDetailed | null = null;
+      let totalScreens = (window.screen as ExtendedScreen).isExtended ? 2 : 1;
 
-    let targetScreen: ScreenDetailed | null = null;
-    let totalScreens = 1;
-
-    // Use Chromium/Edge Multi-Screen Window Management API to auto-launch directly on the Projector (2nd monitor)
-    try {
-      const win = window as MultiScreenWindow;
-      if (typeof win.getScreenDetails === 'function') {
-        const details = await win.getScreenDetails();
-        totalScreens = details.screens.length;
-        targetScreen =
-          details.screens.find((s) => s !== details.currentScreen && !s.isPrimary) ||
-          details.screens.find((s) => s !== details.currentScreen) ||
-          details.screens.find((s) => !s.isPrimary) ||
-          null;
-      }
-    } catch {
-      // Permission declined or unsupported browser — fallback below
-    }
-
-    let features = 'popup=yes,menubar=no,toolbar=no,location=no,status=no';
-    let url = '/projector/';
-
-    if (targetScreen) {
-      const left = Math.round(targetScreen.left);
-      const top = Math.round(targetScreen.top);
-      const width = Math.round(targetScreen.width);
-      const height = Math.round(targetScreen.height);
-      features += `,left=${left},top=${top},width=${width},height=${height}`;
-      url = '/projector/?external=1';
-    } else {
-      const width = 640;
-      const height = 380;
-      const left = Math.max(0, Math.round(window.screen.availWidth - width - 32));
-      const top = Math.max(0, Math.round(window.screen.availHeight - height - 48));
-      features += `,left=${left},top=${top},width=${width},height=${height}`;
-    }
-
-    const popup = window.open(url, 'WorshellProjector', features);
-
-    if (!popup) {
-      showToast('Pop-up diblokir browser! Izinkan pop-up di pojok kanan atas browser.');
-      return;
-    }
-
-    projectorWindowRef.current = popup;
-
-    if (targetScreen) {
+      // Use Chromium/Edge Multi-Screen Window Management API to auto-launch directly on the Projector (2nd monitor)
       try {
-        popup.moveTo(targetScreen.left, targetScreen.top);
-        popup.resizeTo(targetScreen.width, targetScreen.height);
-      } catch {
-        // Ignore cross-window move restrictions
-      }
-      setTimeout(() => window.focus(), 250);
-      showToast(
-        'Layar Proyektor otomatis dibuka di Monitor 2! Laptop Anda tetap menjadi Panel Operator.'
-      );
-    } else if (totalScreens <= 1) {
-      showToast(
-        'Baru 1 layar terdeteksi. Colok proyektor → tekan Win + P → pilih Extend (Perluas) agar otomatis Fullscreen di proyektor.'
-      );
-    } else {
-      showToast(
-        'Jendela Proyektor dibuka — geser ke layar proyektor kedua lalu tekan F (Fullscreen).'
-      );
-    }
-  }, [showToast]);
-
-  const openProjectorWindow = useCallback(async () => {
-    if (pipWindowRef.current && !pipWindowRef.current.closed) {
-      pipWindowRef.current.focus();
-      showToast('Layar Proyektor terkunci di atas & sedang tayang live.');
-      return;
-    }
-
-    const win = window as MultiScreenWindow;
-    const isExtended = Boolean((window.screen as ExtendedScreen).isExtended);
-
-    // If a real 2nd screen (HDMI / VGA church projector in Extend mode) IS connected,
-    // launch directly onto Monitor 2 (Projector) at full resolution!
-    // Otherwise (only 1 screen), launch the sleek Always-on-Top Document PiP window.
-    if (!isExtended && win.documentPictureInPicture?.requestWindow) {
-      try {
-        // Close any old /projector/ popup if still open
-        if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
-          projectorWindowRef.current.close();
-          projectorWindowRef.current = null;
+        const win = window as MultiScreenWindow;
+        if (typeof win.getScreenDetails === 'function') {
+          const details = await win.getScreenDetails();
+          totalScreens = details.screens.length;
+          targetScreen =
+            details.screens.find((s) => s !== details.currentScreen && !s.isPrimary) ||
+            details.screens.find((s) => s !== details.currentScreen) ||
+            details.screens.find((s) => !s.isPrimary) ||
+            null;
         }
+      } catch {
+        // Permission declined or unsupported browser — rely on screen.isExtended
+      }
 
-        const pipWin = await win.documentPictureInPicture.requestWindow({
-          width: 640,
-          height: 360,
-        });
-
-        pipWin.document.title = 'Worshell — Layar Proyektor';
-        pipWin.document.documentElement.className = document.documentElement.className;
-        pipWin.document.body.className = 'm-0 p-0 bg-black overflow-hidden select-none';
-        pipWin.document.body.style.width = '100vw';
-        pipWin.document.body.style.height = '100vh';
-
-        // Clone all stylesheets & font links with absolute URLs so Tailwind + all 8 fonts + Style Teks work identically
-        Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).forEach((node) => {
-          if (node.tagName === 'LINK') {
-            const link = pipWin.document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = (node as HTMLLinkElement).href;
-            pipWin.document.head.appendChild(link);
-          } else {
-            pipWin.document.head.appendChild(node.cloneNode(true));
-          }
-        });
-
-        const root = pipWin.document.createElement('div');
-        root.id = 'worshell-pip-root';
-        root.style.width = '100vw';
-        root.style.height = '100vh';
-        root.style.position = 'relative';
-        root.style.overflow = 'hidden';
-        root.style.background = '#000';
-        pipWin.document.body.appendChild(root);
-
-        pipWindowRef.current = pipWin;
-        setPipContainer(root);
-        setProjectorConnected(true);
-
-        pipWin.addEventListener('pagehide', () => {
-          pipWindowRef.current = null;
-          setPipContainer(null);
-          if (lastHeartbeatRef.current === 0) {
-            setProjectorConnected(false);
-          }
-        });
-
+      // VanoWorship-style behavior: when only 1 display is connected (no HDMI/VGA projector yet),
+      // NEVER pop up a floating box or Edge window on top of the operator screen!
+      if (requireSecondScreen && !targetScreen && totalScreens <= 1) {
         showToast(
-          'Layar Proyektor terkunci di atas! Klik lirik apa saja — layar langsung berubah otomatis tanpa ketutup.'
+          'Baru 1 layar terdeteksi — output tampil di Monitor Proyektor kanan. Colok proyektor (HDMI/VGA • Extend) untuk langsung Fullscreen di layar depan.'
         );
         return;
-      } catch {
-        // Fallback to standard popup below if Document PiP is unavailable or blocked
       }
-    }
 
-    await openExternalProjectorWindow();
-  }, [openExternalProjectorWindow, showToast]);
+      let features = 'popup=yes,menubar=no,toolbar=no,location=no,status=no';
+      let url = '/projector/';
+
+      if (targetScreen) {
+        const left = Math.round(targetScreen.left);
+        const top = Math.round(targetScreen.top);
+        const width = Math.round(targetScreen.width);
+        const height = Math.round(targetScreen.height);
+        features += `,left=${left},top=${top},width=${width},height=${height}`;
+        url = '/projector/?external=1';
+      } else {
+        const width = 960;
+        const height = 540;
+        const left = Math.max(0, Math.round(window.screen.availWidth - width - 32));
+        const top = Math.max(0, Math.round(window.screen.availHeight - height - 48));
+        features += `,left=${left},top=${top},width=${width},height=${height}`;
+      }
+
+      const popup = window.open(url, 'WorshellProjector', features);
+
+      if (!popup) {
+        showToast('Pop-up diblokir browser! Izinkan pop-up di pojok kanan atas browser.');
+        return;
+      }
+
+      projectorWindowRef.current = popup;
+
+      if (targetScreen) {
+        try {
+          popup.moveTo(targetScreen.left, targetScreen.top);
+          popup.resizeTo(targetScreen.width, targetScreen.height);
+        } catch {
+          // Ignore cross-window move restrictions
+        }
+        setTimeout(() => window.focus(), 250);
+        showToast(
+          'Layar Proyektor otomatis dibuka di Monitor 2! Laptop Anda tetap menjadi Panel Operator.'
+        );
+      } else {
+        showToast(
+          'Jendela Proyektor dibuka — geser ke layar proyektor kedua lalu tekan F (Fullscreen).'
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const openProjectorWindow = useCallback(async () => {
+    await openExternalProjectorWindow(true);
+  }, [openExternalProjectorWindow]);
 
   const toggleSingleScreenFullscreen = useCallback(async () => {
     if (!singleScreenFullscreen) {
@@ -4527,29 +4432,6 @@ export const OperatorConsole: React.FC = () => {
           </div>
         </section>
       </div>
-
-      {/* ALWAYS-ON-TOP FLOATING PROJECTOR PORTAL (ZERO EDGE ADDRESS BAR, NEVER COVERED) */}
-      {pipContainer &&
-        createPortal(
-          <div className="group relative h-full w-full bg-black overflow-hidden">
-            <SlideCanvas state={liveState} className="h-full w-full" />
-            <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full border border-white/15 bg-black/75 px-3.5 py-1.5 text-[11px] text-white backdrop-blur-md shadow-xl">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Terkunci di Atas
-              </span>
-              <button
-                type="button"
-                onClick={() => void openExternalProjectorWindow()}
-                className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
-              >
-                <Maximize2 className="h-3 w-3" />
-                Pindah ke Monitor 2
-              </button>
-            </div>
-          </div>,
-          pipContainer
-        )}
 
       {/* SINGLE-SCREEN FULLSCREEN OVERLAY */}
       {singleScreenFullscreen && (
