@@ -95,17 +95,36 @@ export async function searchBibleVerses(
   const trimmed = query.trim();
   if (trimmed.length < 3) return [];
 
-  const url = `https://bolls.life/v2/find/${encodeURIComponent(
-    translation
-  )}?search=${encodeURIComponent(trimmed)}&match_case=false&match_whole=false&limit=30&page=1`;
-
-  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-  if (!res.ok) return [];
-
-  const data = (await res.json()) as {
-    results?: { book: number; chapter: number; verse: number; text: string }[];
+  const runFind = async (matchWhole: boolean) => {
+    const url = `https://bolls.life/v2/find/${encodeURIComponent(
+      translation
+    )}?search=${encodeURIComponent(trimmed)}&match_case=false&match_whole=${
+      matchWhole ? 'true' : 'false'
+    }&limit=25&page=1`;
+    const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: { book: number; chapter: number; verse: number; text: string }[];
+    };
+    return Array.isArray(data.results) ? data.results : [];
   };
-  const items = Array.isArray(data.results) ? data.results : [];
+
+  // First try exact phrase search (match_whole=true) so exact quotes like "begitu besar kasih Allah" rank #1!
+  let items = await runFind(true);
+
+  // If fewer than 3 exact matches, supplement with broader keyword matches (match_whole=false)
+  if (items.length < 3 && !signal?.aborted) {
+    const broader = await runFind(false);
+    const seen = new Set(items.map((x) => `${x.book}:${x.chapter}:${x.verse}`));
+    for (const b of broader) {
+      const k = `${b.book}:${b.chapter}:${b.verse}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        items.push(b);
+      }
+      if (items.length >= 25) break;
+    }
+  }
 
   return items.slice(0, 25).map((item) => {
     const book = getBibleBookById(item.book);
