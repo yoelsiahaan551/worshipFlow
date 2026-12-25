@@ -37,16 +37,13 @@ export interface OnlineSongResult {
 }
 
 export type BackgroundPresetId =
-  | 'video-colour-dunes'
-  | 'video-glow-frames'
-  | 'video-glass-glare'
-  | 'video-rainbow-zoom'
-  | 'video-vault-ocean'
-  | 'video-hometown-sky'
   | 'praise-pulse-3d'
   | 'praise-stage-strobe'
   | 'praise-eq-waves'
   | 'praise-fire-glory'
+  | 'video-glass-glare'
+  | 'video-vault-ocean'
+  | 'video-hometown-sky'
   | '3d-worship-waves'
   | '3d-glory-tunnel'
   | '3d-sacred-prism'
@@ -242,54 +239,6 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   {
-    id: 'video-colour-dunes',
-    name: 'Colour Dunes',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #1b0c3b 0%, #c026d3 42%, #f59e0b 78%, #1d4ed8 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Colour+Dunes+1.mp4',
-  },
-  {
-    id: 'video-glow-frames',
-    name: 'Neon Glow Frame',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #060913 0%, #1e3a8a 45%, #06b6d4 82%, #090d16 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Glow+Frames+1.mp4',
-  },
-  {
-    id: 'video-glass-glare',
-    name: 'Warm Glass Glare',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #2d180a 0%, #92400e 45%, #d97706 78%, #fca5a5 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Glass+Glare+1.mp4',
-  },
-  {
-    id: 'video-rainbow-zoom',
-    name: 'Golden Light Zoom',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #1a1608 0%, #a16207 45%, #fde047 80%, #1c1917 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Rainbow+Zoom+1.mp4',
-  },
-  {
-    id: 'video-vault-ocean',
-    name: 'Sunset Ocean',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #1e293b 0%, #475569 42%, #fb923c 72%, #64748b 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Vault+1.mp4',
-  },
-  {
-    id: 'video-hometown-sky',
-    name: 'Twilight Horizon',
-    subtitle: 'Video HD • Isaac Rees',
-    mood: 'Video HD',
-    previewGradient: 'linear-gradient(135deg, #312e81 0%, #9333ea 40%, #fb7185 72%, #334155 100%)',
-    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Hometown+1.mp4',
-  },
-  {
     id: 'praise-pulse-3d',
     name: 'Radiant Praise',
     subtitle: 'Sinar cahaya, bokeh & pita 3D',
@@ -316,6 +265,30 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
     subtitle: 'Sinar emas & bara cahaya hangat',
     mood: 'Pujian',
     previewGradient: 'linear-gradient(135deg, #2e0e06 0%, #c2410c 38%, #f59e0b 72%, #fef08a 100%)',
+  },
+  {
+    id: 'video-vault-ocean',
+    name: 'Sunset Ocean',
+    subtitle: 'Video HD • Lautan senja tenang',
+    mood: 'Video HD',
+    previewGradient: 'linear-gradient(135deg, #1e293b 0%, #475569 42%, #fb923c 72%, #64748b 100%)',
+    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Vault+1.mp4',
+  },
+  {
+    id: 'video-hometown-sky',
+    name: 'Twilight Horizon',
+    subtitle: 'Video HD • Langit senja damai',
+    mood: 'Video HD',
+    previewGradient: 'linear-gradient(135deg, #312e81 0%, #9333ea 40%, #fb7185 72%, #334155 100%)',
+    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Hometown+1.mp4',
+  },
+  {
+    id: 'video-glass-glare',
+    name: 'Warm Glass Glare',
+    subtitle: 'Video HD • Bias cahaya hangat',
+    mood: 'Video HD',
+    previewGradient: 'linear-gradient(135deg, #2d180a 0%, #92400e 45%, #d97706 78%, #fca5a5 100%)',
+    videoUrl: 'https://d2xetmp2kkvvii.cloudfront.net/Glass+Glare+1.mp4',
   },
   {
     id: '3d-worship-waves',
