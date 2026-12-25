@@ -2648,7 +2648,7 @@ export const OperatorConsole: React.FC = () => {
                   <span className="text-sky-800 dark:text-sky-200 font-medium">
                     {liveState.mode === 'clear'
                       ? 'Mode Clear sedang aktif — klik ayat lain tetap Clear sampai Anda ubah ke Lirik.'
-                      : 'Mode Layar Hitam sedang aktif — klik ayat lain tetap Hitam sampai Anda ubah ke Lirik.'}
+                      : 'Mode Layar Gelap sedang aktif — klik ayat lain tetap Gelap sampai Anda ubah ke Lirik.'}
                   </span>
                   <button
                     type="button"
@@ -2712,7 +2712,7 @@ export const OperatorConsole: React.FC = () => {
                             )}
                             {isQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
+                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • GELAP'}
                               </span>
                             )}
                           </div>
@@ -2842,7 +2842,7 @@ export const OperatorConsole: React.FC = () => {
                   <span className="text-sky-800 dark:text-sky-200 font-medium">
                     {liveState.mode === 'clear'
                       ? 'Mode Clear sedang aktif — klik slide lain tetap Clear sampai Anda ubah ke Lirik.'
-                      : 'Mode Layar Hitam sedang aktif — klik slide lain tetap Hitam sampai Anda ubah ke Lirik.'}
+                      : 'Mode Layar Gelap sedang aktif — klik slide lain tetap Gelap sampai Anda ubah ke Lirik.'}
                   </span>
                   <button
                     type="button"
@@ -2897,7 +2897,7 @@ export const OperatorConsole: React.FC = () => {
                             )}
                             {isThisSlideQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • HITAM'}
+                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • GELAP'}
                               </span>
                             )}
                             <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
@@ -2935,7 +2935,7 @@ export const OperatorConsole: React.FC = () => {
                     <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
                       B
                     </kbd>{' '}
-                    Hitam
+                    Gelap
                   </span>
                   <span>
                     <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
@@ -2990,7 +2990,7 @@ export const OperatorConsole: React.FC = () => {
                     ? 'Clear'
                     : liveState.mode === 'logo'
                     ? 'Sambutan'
-                    : 'Layar Hitam'}
+                    : 'Layar Gelap'}
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
@@ -3082,7 +3082,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProjectionMode('black')}
-                title="Layar hitam penuh (B)"
+                title="Layar gelap penuh (B)"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'black'
                     ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
@@ -3090,7 +3090,7 @@ export const OperatorConsole: React.FC = () => {
                 }`}
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
-                Hitam
+                Gelap
               </button>
             </div>
 
