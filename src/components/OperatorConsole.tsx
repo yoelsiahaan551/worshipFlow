@@ -82,10 +82,12 @@ import {
   SyncMessage,
 } from '@/lib/syncChannel';
 import {
+  loadOnlineLyricsCache,
   loadScheduleIds,
   loadSongs,
   loadTypographySettings,
   recoverSongsFromIdb,
+  rememberOnlineSongInCache,
   saveScheduleIds,
   saveSongs,
   saveTypographySettings,
@@ -102,6 +104,7 @@ export const OperatorConsole: React.FC = () => {
 
   // Core Data
   const [songs, setSongs] = useState<Song[]>([]);
+  const [onlineCacheSongs, setOnlineCacheSongs] = useState<Song[]>([]);
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -208,6 +211,7 @@ export const OperatorConsole: React.FC = () => {
     const storedLive = loadLiveStateFromStorage();
 
     setSongs(initialSongs);
+    setOnlineCacheSongs(loadOnlineLyricsCache());
     setScheduleIds(initialSchedule);
     if (initialSongs.length > 0) {
       setSelectedSong(initialSongs[0]);
@@ -335,8 +339,15 @@ export const OperatorConsole: React.FC = () => {
       return songs.map((song) => ({ song, matchedSnippet: null as string | null }));
     }
 
+    // Search both saved Library AND recently viewed online songs cache so any viewed lyric line is always searchable!
+    const savedIds = new Set(songs.map((s) => s.id));
+    const combinedPool = [
+      ...songs,
+      ...onlineCacheSongs.filter((c) => !savedIds.has(c.id)),
+    ];
+
     const scored: { song: Song; score: number; matchedSnippet: string | null }[] = [];
-    for (const song of songs) {
+    for (const song of combinedPool) {
       const titleScore = matchLyricFragment(`${song.title} ${song.artist} ${song.category}`, q);
       const lyricScore = matchLyricFragment(song.rawLyrics, q);
       const best = Math.max(titleScore * 1.4, lyricScore);
@@ -348,7 +359,7 @@ export const OperatorConsole: React.FC = () => {
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ song, matchedSnippet }) => ({ song, matchedSnippet }));
-  }, [songs, searchQuery]);
+  }, [songs, onlineCacheSongs, searchQuery]);
 
   const filteredCatalog = useMemo(() => {
     const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim();
@@ -798,7 +809,10 @@ export const OperatorConsole: React.FC = () => {
     if (existing) {
       setSelectedSong(existing);
     } else {
-      setSelectedSong(convertOnlineToSong(res));
+      const converted = convertOnlineToSong(res);
+      setSelectedSong(converted);
+      // Silently cache full lyrics so future fragment searches find it immediately!
+      setOnlineCacheSongs(rememberOnlineSongInCache(converted));
     }
     setAltVersions([]);
     setAltVersionIdx(0);
@@ -1620,6 +1634,7 @@ export const OperatorConsole: React.FC = () => {
                       <div className="space-y-1.5">
                         {onlineResults.map((res) => {
                           const isSelected = selectedSong?.id === `online-${res.id}`;
+                          const onlineSnippet = extractMatchingSnippet(res.rawLyrics, searchQuery, 88);
                           return (
                             <div
                               key={res.id}
@@ -1644,6 +1659,11 @@ export const OperatorConsole: React.FC = () => {
                                     {res.artist}
                                     {res.album ? ` • ${res.album}` : ''}
                                   </p>
+                                  {onlineSnippet && (
+                                    <p className="mt-1 rounded-md bg-sky-100/70 dark:bg-sky-500/10 border border-sky-300/60 dark:border-sky-500/25 px-2 py-0.5 text-[10.5px] italic text-sky-900 dark:text-sky-200 line-clamp-2">
+                                      &ldquo;{onlineSnippet}&rdquo;
+                                    </p>
+                                  )}
                                 </div>
                                 <button
                                   type="button"

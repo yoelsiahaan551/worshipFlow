@@ -1,5 +1,6 @@
 import { OnlineSongResult } from '@/types/worship';
-import { WORSHIP_CATALOG } from '@/data/worshipCatalog';
+import { WORSHIP_CATALOG, getCatalogLyricHooks } from '@/data/worshipCatalog';
+import { matchLyricFragment } from '@/lib/lyricSearch';
 
 interface LrcLibItem {
   id: number;
@@ -234,10 +235,14 @@ function buildQueryVariants(rawQuery: string): string[] {
     variants.push(splitKu);
   }
 
-  // Space before "Mu"/"Nya" if joined (e.g., "KasihMu" -> "Kasih Mu")
-  const spacedMu = cleaned.replace(/([a-z])(Mu|Nya)\b/g, '$1 $2').trim();
-  if (spacedMu && !variants.some((v) => v.toLowerCase() === spacedMu.toLowerCase())) {
-    variants.push(spacedMu);
+  // Space before "mu"/"nya"/"ku" (case-insensitive!) so "Serukan NamaNya" -> "Serukan Nama Nya" & "Serukan Nama-Nya"
+  const spacedSuffix = cleaned.replace(/([a-z]{3,})(mu|nya)\b/gi, '$1 $2').trim();
+  if (spacedSuffix && !variants.some((v) => v.toLowerCase() === spacedSuffix.toLowerCase())) {
+    variants.push(spacedSuffix);
+  }
+  const hyphenSuffix = cleaned.replace(/([a-z]{3,})(mu|nya)\b/gi, '$1-$2').trim();
+  if (hyphenSuffix && !variants.some((v) => v.toLowerCase() === hyphenSuffix.toLowerCase())) {
+    variants.push(hyphenSuffix);
   }
 
   return Array.from(new Set(variants));
@@ -252,14 +257,20 @@ export interface KidungFragmentResult {
   searchQuery: string;
 }
 
+const NON_SONG_WIKI_TITLE =
+  /^(?:top\s+|daftar\s+|kategori|halaman|indeks|kidung\s+jemaat\/|pelengkap\s+kidung|nyanyikanlah\s+kidung|templat|portal|beranda)/i;
+
 function cleanWikiSnippet(rawSnippet: string): string {
   return rawSnippet
     .replace(/<[^>]+>/g, '')
-    .replace(/&lt;br\s*\/?&gt;/gi, ' / ')
+    .replace(/&lt;br\s*\/?&gt;?/gi, ' / ')
+    .replace(/&lt;[^&]*&gt;?/gi, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&#039;/g, "'")
     .replace(/&amp;/g, '&')
     .replace(/&nbsp;/g, ' ')
+    .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/\|\s*(?:title|B\d+|Reff|Ref|judul|syair|lagu|nada)[^=]*=\s*/gi, '')
     .replace(/\{\{[^}]*\}\}/g, '')
     .replace(/\s+/g, ' ')
@@ -268,8 +279,7 @@ function cleanWikiSnippet(rawSnippet: string): string {
 
 /**
  * Full-text lyric fragment search on kidung.co MediaWiki API (CORS enabled via origin=*).
- * Finds KJ, PKJ, NKB, Kidung Keesaan (KK), and Nyanyian Pujian (NP) even when the operator
- * forgot the title and only remembers a fragment of the lyrics!
+ * Filters out non-song list/category pages (e.g. "Top Lagu Natal") so only real hymns appear.
  */
 export async function searchKidungByLyricFragment(
   query: string,
@@ -279,7 +289,7 @@ export async function searchKidungByLyricFragment(
   if (trimmed.length < 3) return [];
 
   try {
-    const url = `https://www.kidung.co/api.php?action=query&list=search&srwhat=text&srlimit=12&srsearch=${encodeURIComponent(
+    const url = `https://www.kidung.co/api.php?action=query&list=search&srwhat=text&srlimit=15&srsearch=${encodeURIComponent(
       trimmed
     )}&format=json&origin=*`;
 
@@ -297,17 +307,25 @@ export async function searchKidungByLyricFragment(
 
     for (const hit of hits) {
       const rawSnippet = hit.snippet || '';
-      // Skip redirect/transclusion wrapper pages like "{{:Kidung Jemaat ...}}"
-      if (rawSnippet.includes('{{:')) continue;
-
       const title = hit.title.trim();
+
+      // Skip redirect wrappers, category lists, "Top Lagu..." index pages, and raw link lists
+      if (rawSnippet.includes('{{:')) continue;
+      if (rawSnippet.includes('#[[')) continue;
+      if (NON_SONG_WIKI_TITLE.test(title)) continue;
+
+      const codeMatch = title.match(/\((KJ|PKJ|NKB|KK|NP|PPK|NRM|NR|DSL|KLIK)\)\s*(\d+[a-z]?)/i);
+      // Require either a hymn code or standard "Book - Title" format so index pages don't leak in
+      if (!codeMatch && !title.includes(' - ')) continue;
+
       const key = title.toLowerCase();
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
 
-      const codeMatch = title.match(/\((KJ|PKJ|NKB|KK|NP|PPK)\)\s*(\d+[a-z]?)/i);
       const hymnCode = codeMatch ? `${codeMatch[1].toUpperCase()} ${codeMatch[2]}` : undefined;
-      const cleanTitlePart = title.includes(' - ') ? title.split(' - ').slice(1).join(' - ').trim() : title;
+      const cleanTitlePart = title.includes(' - ')
+        ? title.split(' - ').slice(1).join(' - ').trim()
+        : title;
       const snippet = cleanWikiSnippet(rawSnippet);
       const slug = encodeURIComponent(title.replace(/ /g, '_'));
 
@@ -377,6 +395,21 @@ export async function searchOnlineLyrics(
         const altData = await fetchLrcLib(alt, signal);
         collectItems(altData);
         if (results.length >= 8) break;
+      }
+    }
+
+    // If query looks like a lyric fragment that matches our Worship Catalog hooks,
+    // automatically resolve those song titles on LRCLIB too so full online versions appear!
+    if (results.length < 2 && !signal?.aborted) {
+      const hookMatches = WORSHIP_CATALOG.filter((entry) => {
+        const hooks = getCatalogLyricHooks(entry);
+        return hooks ? matchLyricFragment(hooks, trimmed) > 0 : false;
+      }).slice(0, 2);
+
+      for (const matchedEntry of hookMatches) {
+        if (signal?.aborted) break;
+        const resolvedData = await fetchLrcLib(matchedEntry.searchQuery, signal);
+        collectItems(resolvedData);
       }
     }
 

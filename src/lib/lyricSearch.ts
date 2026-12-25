@@ -1,7 +1,9 @@
 /**
  * Fuzzy Indonesian/English text normalization & lyric-fragment matching utilities.
- * Allows operators to find songs even when they only remember a partial lyric line
- * or spell words slightly differently (e.g. "kasihmu" vs "kasih-Mu", "ku hilang" vs "'ku hilang").
+ * Handles common Indonesian spelling variations:
+ * - Prefix clitics: "ku kan" <-> "kukan", "ku mau" <-> "kumau", "'ku hilang" <-> "kuhilang"
+ * - Suffix clitics: "tuhan ku" <-> "tuhanku", "kasih mu" <-> "kasihmu", "nama nya" <-> "namanya"
+ * - Compound words: "maha besar" <-> "mahabesar", "maha kuasa" <-> "mahakuasa", "maha kudus" <-> "mahakudus"
  */
 
 export function normalizeForSearch(text: string): string {
@@ -9,8 +11,12 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase()
     .replace(/['’`".,!?;:()[\]{}]/g, ' ')
     .replace(/-+/g, '')
-    .replace(/\b(ku)\s+(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi|bri|beri|datang|angkat|lihat|dengar|hilang|dapat|rindu|cinta|kasihi)\b/g, '$1$2')
-    .replace(/([a-z])\s+(mu|nya)\b/g, '$1$2')
+    .replace(
+      /\b(ku)\s+(kan|mau|masuk|percaya|tetap|hidup|bersyukur|sembah|tahu|ada|berserah|nyanyi|bri|beri|datang|angkat|lihat|dengar|hilang|dapat|rindu|cinta|kasihi|menang|yakin|bawa|punya|tunggu|cari|berseru|menari|berdiri|memuji|tinggikan)\b/g,
+      '$1$2'
+    )
+    .replace(/([a-z]{3,})\s+(ku|mu|nya)\b/g, '$1$2')
+    .replace(/\bmaha\s+(besar|kuasa|kudus|tinggi|mulia|kasih|esa|adil|tahu)\b/g, 'maha$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -64,7 +70,7 @@ export function matchLyricFragment(haystack: string, query: string): number {
 export function extractMatchingSnippet(
   text: string,
   query: string,
-  maxLength = 92
+  maxLength = 96
 ): string | null {
   const qNorm = normalizeForSearch(query);
   if (!qNorm || qNorm.length < 2 || !text) return null;
@@ -96,7 +102,7 @@ export function extractMatchingSnippet(
     }
   }
 
-  // Also check 2-line joined pairs in case user typed a fragment spanning two lines
+  // Check 2-line joined pairs in case user typed a fragment spanning two lines
   if (bestScore < 1000 && lines.length > 1) {
     for (let i = 0; i < lines.length - 1; i++) {
       const pair = `${lines[i]} / ${lines[i + 1]}`;

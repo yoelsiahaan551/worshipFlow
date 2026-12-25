@@ -2,6 +2,7 @@ import { STARTER_SONGS } from '@/data/starterSongs';
 import { DEFAULT_TYPOGRAPHY, Song, TypographySettings } from '@/types/worship';
 
 const SONGS_STORAGE_KEY = 'worshipflow-songs-v1';
+const ONLINE_CACHE_STORAGE_KEY = 'worshell-online-cache-v1';
 const SCHEDULE_STORAGE_KEY = 'worshipflow-schedule-v1';
 const TYPOGRAPHY_STORAGE_KEY = 'worshipflow-typography-v1';
 
@@ -140,4 +141,33 @@ export function saveTypographySettings(settings: TypographySettings): void {
   } catch {
     // Ignore
   }
+}
+
+export function loadOnlineLyricsCache(): Song[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(ONLINE_CACHE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Song[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberOnlineSongInCache(song: Song): Song[] {
+  if (typeof window === 'undefined') return [];
+  const current = loadOnlineLyricsCache();
+  const deduped = [song, ...current.filter((s) => s.id !== song.id)].slice(0, 120);
+  try {
+    localStorage.setItem(ONLINE_CACHE_STORAGE_KEY, JSON.stringify(deduped));
+  } catch {
+    // Keep smaller slice if tight
+    try {
+      localStorage.setItem(ONLINE_CACHE_STORAGE_KEY, JSON.stringify(deduped.slice(0, 40)));
+    } catch {
+      // Ignore
+    }
+  }
+  return deduped;
 }
