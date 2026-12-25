@@ -1,10 +1,37 @@
 import { STARTER_SONGS } from '@/data/starterSongs';
-import { DEFAULT_TYPOGRAPHY, Song, TypographySettings } from '@/types/worship';
+import {
+  AnnouncementSlide,
+  DEFAULT_TYPOGRAPHY,
+  Song,
+  TypographySettings,
+} from '@/types/worship';
 
 const SONGS_STORAGE_KEY = 'worshipflow-songs-v1';
 const ONLINE_CACHE_STORAGE_KEY = 'worshell-online-cache-v1';
 const SCHEDULE_STORAGE_KEY = 'worshipflow-schedule-v1';
 const TYPOGRAPHY_STORAGE_KEY = 'worshipflow-typography-v1';
+const ANNOUNCEMENTS_STORAGE_KEY = 'worshell-announcements-v1';
+
+export const DEFAULT_ANNOUNCEMENTS: AnnouncementSlide[] = [
+  {
+    id: 'ann-warta-jemaat',
+    title: 'Warta Jemaat',
+    body: 'Ibadah Raya Minggu: 08.00 & 10.30 WIB\nIbadah Pemuda & Remaja: Sabtu, 17.00 WIB\nPersekutuan Doa: Rabu, 19.00 WIB',
+    footer: 'Mari bertumbuh bersama di dalam Tuhan',
+  },
+  {
+    id: 'ann-persembahan',
+    title: 'Persembahan & Persepuluhan',
+    body: 'Persembahan dapat diberikan melalui kantong persembahan\natau transfer ke rekening gereja:\nBank BCA: 000-000-0000 a.n. Gereja',
+    footer: '2 Korintus 9:7 — Allah mengasihi orang yang memberi dengan sukacita',
+  },
+  {
+    id: 'ann-ulang-tahun',
+    title: 'Selamat Ulang Tahun',
+    body: 'Selamat ulang tahun bagi jemaat yang berulang tahun minggu ini.\nKiranya Tuhan melimpahkan kesehatan, sukacita, dan berkat-Nya.',
+    footer: 'Tuhan Yesus Memberkati',
+  },
+];
 
 // IndexedDB secondary persistent mirror so saved/edited songs NEVER vanish even if localStorage is tight
 const IDB_NAME = 'WorshipFlowBackupDB';
@@ -173,4 +200,28 @@ export function rememberOnlineSongInCache(song: Song): Song[] {
     }
   }
   return deduped;
+}
+
+export function loadAnnouncements(): AnnouncementSlide[] {
+  if (typeof window === 'undefined') return DEFAULT_ANNOUNCEMENTS;
+  try {
+    const raw = localStorage.getItem(ANNOUNCEMENTS_STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(DEFAULT_ANNOUNCEMENTS));
+      return DEFAULT_ANNOUNCEMENTS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AnnouncementSlide[]) : DEFAULT_ANNOUNCEMENTS;
+  } catch {
+    return DEFAULT_ANNOUNCEMENTS;
+  }
+}
+
+export function saveAnnouncements(items: AnnouncementSlide[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
 }

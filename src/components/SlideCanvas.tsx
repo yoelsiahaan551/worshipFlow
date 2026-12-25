@@ -72,9 +72,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     }
   }, [typography.transition]);
 
-  // Anti-clipping smart font scaling so long slides & long Bible verses NEVER cut off on the projector
+  // Anti-clipping smart font scaling so long slides, Bible verses, & announcements NEVER cut off on the projector
   const effectiveFontSizeCqw = useMemo(() => {
-    const base = state.contentType === 'scripture' ? Math.min(typography.fontSize, 4.4) : typography.fontSize;
+    const base =
+      state.contentType === 'scripture'
+        ? Math.min(typography.fontSize, 4.4)
+        : state.contentType === 'announcement'
+        ? Math.min(typography.fontSize, state.announcementImageUrl ? 3.2 : 3.9)
+        : typography.fontSize;
     if (slideLines.length === 0) return base;
 
     const totalChars = slideLines.reduce((acc, l) => acc + l.length, 0);
@@ -99,7 +104,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     return Math.max(2.15, Number((base * scale).toFixed(2)));
   }, [typography.fontSize, slideLines, state.contentType]);
 
-  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${mode}`;
+  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${mode}`;
 
   return (
     <div
@@ -125,15 +130,87 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }}
       />
 
-      {/* Mode: LIVE Lyrics or Bible Scripture */}
-      {mode === 'live' && slideLines.length > 0 && (
+      {/* Mode: LIVE Lyrics, Bible Scripture, or Announcement (Warta Jemaat / Persembahan) */}
+      {mode === 'live' &&
+        (slideLines.length > 0 ||
+          (state.contentType === 'announcement' &&
+            Boolean(state.announcementTitle || state.announcementImageUrl))) && (
         <div
           key={slideKey}
           className={`absolute inset-0 flex flex-col justify-center px-[7cqw] py-[5cqw] ${transitionAnimClass} ${
             typography.textAlign === 'center' ? 'items-center text-center' : 'items-start text-left'
           }`}
         >
-          {state.contentType === 'scripture' ? (
+          {state.contentType === 'announcement' ? (
+            <div className="w-full max-w-[88cqw] max-h-full flex flex-col items-center justify-center text-center">
+              {state.announcementTitle && (
+                <div className="flex flex-col items-center mb-[2.2cqw]">
+                  <h2
+                    className={`font-bold text-amber-200 tracking-wide uppercase ${fontClass}`}
+                    style={{
+                      fontSize: '3.6cqw',
+                      textShadow: '0 4px 20px rgba(0,0,0,0.9)',
+                    }}
+                  >
+                    {state.announcementTitle}
+                  </h2>
+                  <div className="w-[9cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/85 to-transparent mt-[1.1cqw]" />
+                </div>
+              )}
+
+              {state.announcementImageUrl ? (
+                <div className="w-full flex items-center justify-center gap-[4cqw]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={state.announcementImageUrl}
+                    alt={state.announcementTitle || 'Pengumuman'}
+                    className="max-h-[46cqw] max-w-[36cqw] rounded-[1.4cqw] object-contain bg-white/95 p-[1cqw] shadow-2xl"
+                  />
+                  {slideLines.length > 0 && (
+                    <div
+                      className={`flex-1 text-left text-white font-medium leading-[1.45] break-words ${fontClass}`}
+                      style={{
+                        fontSize: `${effectiveFontSizeCqw}cqw`,
+                        ...textShadowStyle,
+                      }}
+                    >
+                      {slideLines.map((line, idx) => (
+                        <div key={idx} className="my-[0.26em]">
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={`max-w-[84cqw] text-white font-medium leading-[1.48] break-words ${fontClass}`}
+                  style={{
+                    fontSize: `${effectiveFontSizeCqw}cqw`,
+                    ...textShadowStyle,
+                  }}
+                >
+                  {slideLines.map((line, idx) => (
+                    <div key={idx} className="my-[0.26em]">
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {state.announcementFooter && (
+                <p
+                  className={`mt-[2.4cqw] text-amber-100/85 font-medium tracking-wide ${fontClass}`}
+                  style={{
+                    fontSize: '2.05cqw',
+                    textShadow: '0 2px 12px rgba(0,0,0,0.85)',
+                  }}
+                >
+                  {state.announcementFooter}
+                </p>
+              )}
+            </div>
+          ) : state.contentType === 'scripture' ? (
             <div className="max-w-[86cqw] max-h-full flex flex-col justify-center">
               <div
                 className={`text-white font-medium tracking-tight leading-[1.42] break-words ${fontClass} ${
@@ -188,7 +265,10 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             </div>
           )}
 
-          {state.contentType !== 'scripture' && typography.showSongMeta && songTitle && (
+          {state.contentType !== 'scripture' &&
+            state.contentType !== 'announcement' &&
+            typography.showSongMeta &&
+            songTitle && (
             <div
               className="absolute bottom-[3.2cqw] left-[5cqw] right-[5cqw] flex items-center justify-between text-white/60 font-medium"
               style={{

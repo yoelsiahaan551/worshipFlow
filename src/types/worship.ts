@@ -102,9 +102,20 @@ export interface TypographySettings {
   welcomeMessage: string;
 }
 
+export interface AnnouncementSlide {
+  id: string;
+  title: string;
+  body: string;
+  footer?: string;
+  imageUrl?: string;
+}
+
 export interface LiveProjectionState {
-  contentType?: 'song' | 'scripture';
+  contentType?: 'song' | 'scripture' | 'announcement';
   scriptureReference?: string;
+  announcementTitle?: string;
+  announcementFooter?: string;
+  announcementImageUrl?: string;
   songId: string | null;
   songTitle: string;
   songArtist: string;

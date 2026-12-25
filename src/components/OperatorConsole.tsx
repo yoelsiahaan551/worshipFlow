@@ -39,6 +39,7 @@ import {
   Type,
   Lock,
   BookMarked,
+  Megaphone,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -65,6 +66,7 @@ import {
   getCatalogLyricHooks,
 } from '@/data/worshipCatalog';
 import {
+  AnnouncementSlide,
   BACKGROUND_PRESETS,
   BackgroundPresetId,
   DEFAULT_PROJECTION_STATE,
@@ -103,12 +105,14 @@ import {
   SyncMessage,
 } from '@/lib/syncChannel';
 import {
+  loadAnnouncements,
   loadOnlineLyricsCache,
   loadScheduleIds,
   loadSongs,
   loadTypographySettings,
   recoverSongsFromIdb,
   rememberOnlineSongInCache,
+  saveAnnouncements,
   saveScheduleIds,
   saveSongs,
   saveTypographySettings,
@@ -208,8 +212,10 @@ export const OperatorConsole: React.FC = () => {
   const [altVersions, setAltVersions] = useState<OnlineSongResult[]>([]);
   const [altVersionIdx, setAltVersionIdx] = useState(0);
 
-  // Right Studio Tabs & Custom BG
-  const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography'>('backgrounds');
+  // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
+  const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements'>('backgrounds');
+  const [announcements, setAnnouncements] = useState<AnnouncementSlide[]>([]);
+  const [editingAnnId, setEditingAnnId] = useState<string | null>(null);
   const [customBgUrlInput, setCustomBgUrlInput] = useState('');
   const [customBgTypeInput, setCustomBgTypeInput] = useState<'image' | 'video'>('image');
 
@@ -284,9 +290,11 @@ export const OperatorConsole: React.FC = () => {
     const initialSongs = loadSongs();
     const initialSchedule = loadScheduleIds();
     const initialTypography = loadTypographySettings();
+    const initialAnnouncements = loadAnnouncements();
     const storedLive = loadLiveStateFromStorage();
 
     setSongs(initialSongs);
+    setAnnouncements(initialAnnouncements);
     setOnlineCacheSongs(loadOnlineLyricsCache());
     setScheduleIds(initialSchedule);
     if (initialSongs.length > 0) {
@@ -546,6 +554,9 @@ export const OperatorConsole: React.FC = () => {
         ...liveStateRef.current,
         contentType: 'scripture',
         scriptureReference: slide.reference,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
         songId: `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`,
         songTitle: `${bibleBook.name} ${bibleChapter}`,
         songArtist: bibleTranslation,
@@ -577,6 +588,9 @@ export const OperatorConsole: React.FC = () => {
         ...liveStateRef.current,
         contentType: 'scripture',
         scriptureReference: ref,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
         songId: `bible:${hit.translation}:${hit.bookId}:${hit.chapter}`,
         songTitle: `${hit.bookName} ${hit.chapter}`,
         songArtist: hit.translation,
@@ -934,6 +948,9 @@ export const OperatorConsole: React.FC = () => {
         ...liveStateRef.current,
         contentType: 'song',
         scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
         songId: song.id,
         songTitle: song.title,
         songArtist: song.artist,
@@ -948,8 +965,112 @@ export const OperatorConsole: React.FC = () => {
     [broadcastLiveState]
   );
 
+  const projectAnnouncement = useCallback(
+    (item: AnnouncementSlide, idx: number, total: number, forceLive = true) => {
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        !forceLive && (currentMode === 'clear' || currentMode === 'black')
+          ? currentMode
+          : 'live';
+      const lines = item.body
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'announcement',
+        scriptureReference: undefined,
+        announcementTitle: item.title.trim(),
+        announcementFooter: item.footer?.trim() || undefined,
+        announcementImageUrl: item.imageUrl || undefined,
+        songId: `ann:${item.id}`,
+        songTitle: item.title.trim() || 'Pengumuman',
+        songArtist: 'Warta Jemaat',
+        slideIndex: idx,
+        slideLabel: 'Pengumuman',
+        slideLines: lines,
+        totalSlides: total,
+        mode: nextMode,
+        updatedAt: Date.now(),
+      });
+    },
+    [broadcastLiveState]
+  );
+
+  const handleUpdateAnnouncement = (id: string, patch: Partial<AnnouncementSlide>) => {
+    const next = announcements.map((a) => (a.id === id ? { ...a, ...patch } : a));
+    setAnnouncements(next);
+    saveAnnouncements(next);
+    // Live-sync if this announcement is currently displayed on projector!
+    if (liveStateRef.current.songId === `ann:${id}`) {
+      const idx = next.findIndex((a) => a.id === id);
+      if (idx >= 0) {
+        projectAnnouncement(next[idx], idx, next.length, false);
+      }
+    }
+  };
+
+  const handleAddAnnouncement = () => {
+    const created: AnnouncementSlide = {
+      id: `ann-${Date.now()}`,
+      title: 'Pengumuman Baru',
+      body: 'Tulis isi warta jemaat, jadwal ibadah, atau info persembahan di sini...',
+      footer: '',
+    };
+    const next = [created, ...announcements];
+    setAnnouncements(next);
+    saveAnnouncements(next);
+    setEditingAnnId(created.id);
+    showToast('Slide pengumuman baru ditambahkan');
+  };
+
+  const handleDeleteAnnouncement = (id: string) => {
+    const next = announcements.filter((a) => a.id !== id);
+    setAnnouncements(next);
+    saveAnnouncements(next);
+    if (editingAnnId === id) setEditingAnnId(null);
+    showToast('Pengumuman dihapus');
+  };
+
+  const handleUploadAnnouncementImage = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onload = () => {
+        const maxSide = 760;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        handleUpdateAnnouncement(id, { imageUrl: compressed });
+        showToast('Gambar / QRIS berhasil ditambahkan!');
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const stepLiveSlide = useCallback(
     (delta: number) => {
+      if (liveStateRef.current.contentType === 'announcement' && announcements.length > 0) {
+        const currentIdx = announcements.findIndex(
+          (a) => `ann:${a.id}` === liveStateRef.current.songId
+        );
+        const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+        const nextIdx = Math.max(0, Math.min(announcements.length - 1, baseIdx + delta));
+        projectAnnouncement(announcements[nextIdx], nextIdx, announcements.length, false);
+        return;
+      }
+
       if (
         (liveStateRef.current.contentType === 'scripture' || centerView === 'bible') &&
         bibleSlides.length > 0 &&
@@ -979,6 +1100,8 @@ export const OperatorConsole: React.FC = () => {
       projectSlide(targetSong, nextIdx);
     },
     [
+      announcements,
+      projectAnnouncement,
       centerView,
       bibleSlides,
       bibleTranslation,
@@ -1496,6 +1619,8 @@ export const OperatorConsole: React.FC = () => {
       ? 'Background Saja (Clear)'
       : liveState.mode === 'black'
       ? 'Layar Gelap'
+      : liveState.contentType === 'announcement'
+      ? `Pengumuman: ${liveState.announcementTitle || liveState.songTitle || 'Warta Jemaat'}`
       : liveState.contentType === 'scripture'
       ? liveState.scriptureReference || 'Ayat Alkitab'
       : liveState.songTitle
@@ -3204,32 +3329,44 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* BOTTOM DOCK: BACKGROUND & ATUR TEKS */}
+          {/* BOTTOM DOCK: BACKGROUND, SAMBUTAN & PENGUMUMAN */}
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="grid grid-cols-2 p-2 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0b111d]">
+            <div className="grid grid-cols-3 p-2 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0b111d]">
               <button
                 type="button"
                 onClick={() => setStudioTab('backgrounds')}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                   studioTab === 'backgrounds'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                 Background
               </button>
               <button
                 type="button"
                 onClick={() => setStudioTab('typography')}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                   studioTab === 'typography'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                 Sambutan
+              </button>
+              <button
+                type="button"
+                onClick={() => setStudioTab('announcements')}
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                  studioTab === 'announcements'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <Megaphone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                Pengumuman
               </button>
             </div>
 
@@ -3318,7 +3455,7 @@ export const OperatorConsole: React.FC = () => {
                   </form>
                 </div>
               </div>
-            ) : (
+            ) : studioTab === 'typography' ? (
               /* SAMBUTAN & PENGATURAN TEKS */
               <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
                 {/* Teks Layar Sambutan di paling atas agar langsung terlihat */}
@@ -3536,6 +3673,168 @@ export const OperatorConsole: React.FC = () => {
                     />
                   </label>
                 </div>
+              </div>
+            ) : (
+              /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
+              <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Warta Jemaat, Persembahan &amp; Info Bebas
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddAnnouncement}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Tambah
+                  </button>
+                </div>
+
+                {announcements.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-5 text-center text-slate-500 space-y-1.5">
+                    <Megaphone className="h-6 w-6 mx-auto text-slate-400 dark:text-slate-600" />
+                    <p className="font-semibold text-slate-700 dark:text-slate-300">
+                      Belum ada pengumuman
+                    </p>
+                    <p className="text-[11px]">
+                      Klik <strong>+ Tambah</strong> untuk membuat warta jemaat atau info persembahan.
+                    </p>
+                  </div>
+                ) : (
+                  announcements.map((item, idx) => {
+                    const isLiveAnn =
+                      liveState.contentType === 'announcement' &&
+                      liveState.songId === `ann:${item.id}` &&
+                      liveState.mode === 'live';
+                    const isEditing = editingAnnId === item.id;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl border p-2.5 space-y-2 transition ${
+                          isLiveAnn
+                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
+                            : 'border-slate-200 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/45'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              {isLiveAnn && (
+                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                              )}
+                              <p className="font-bold text-slate-900 dark:text-white truncate">
+                                {item.title || 'Tanpa Judul'}
+                              </p>
+                            </div>
+                            {!isEditing && (
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 whitespace-pre-line">
+                                {item.body}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                projectAnnouncement(item, idx, announcements.length, true)
+                              }
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
+                                isLiveAnn
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-emerald-600/90 dark:bg-emerald-500 text-white dark:text-slate-950 hover:bg-emerald-500'
+                              }`}
+                            >
+                              <Play className="h-3 w-3 fill-current" />
+                              Tayangkan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAnnId(isEditing ? null : item.id)}
+                              title={isEditing ? 'Selesai edit' : 'Edit isi pengumuman'}
+                              className={`rounded-md p-1 transition cursor-pointer ${
+                                isEditing
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {isEditing ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Edit3 className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAnnouncement(item.id)}
+                              title="Hapus pengumuman"
+                              className="rounded-md p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isEditing && (
+                          <div className="space-y-2 pt-1.5 border-t border-slate-200 dark:border-slate-800">
+                            <input
+                              type="text"
+                              value={item.title}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { title: e.target.value })
+                              }
+                              placeholder="Judul (misal: Warta Jemaat, Persembahan)"
+                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                            />
+                            <textarea
+                              rows={4}
+                              value={item.body}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { body: e.target.value })
+                              }
+                              placeholder="Tulis isi warta jemaat, jadwal ibadah, rekening persembahan, dll..."
+                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none resize-y"
+                            />
+                            <input
+                              type="text"
+                              value={item.footer || ''}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { footer: e.target.value })
+                              }
+                              placeholder="Catatan bawah opsional (misal: ayat / nama gereja)"
+                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer">
+                                <Upload className="h-3 w-3 text-amber-500" />
+                                {item.imageUrl ? 'Ganti Gambar / QRIS' : 'Upload Gambar / QRIS'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => handleUploadAnnouncementImage(item.id, e)}
+                                />
+                              </label>
+                              {item.imageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateAnnouncement(item.id, { imageUrl: undefined })
+                                  }
+                                  className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                                >
+                                  Hapus Gambar
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
           </div>
