@@ -201,12 +201,43 @@ export interface AnnouncementSlide {
   imageUrl?: string;
 }
 
+export interface MediaItem {
+  id: string;
+  name: string;
+  type: 'image' | 'video';
+  url: string;
+  fileSize?: number;
+  createdAt: number;
+}
+
+export interface PptSlide {
+  id: string;
+  index: number;
+  title?: string;
+  lines: string[];
+  imageUrl?: string;
+}
+
+export interface PptDeck {
+  id: string;
+  name: string;
+  fileName: string;
+  slides: PptSlide[];
+  createdAt: number;
+}
+
 export interface LiveProjectionState {
-  contentType?: 'song' | 'scripture' | 'announcement';
+  contentType?: 'song' | 'scripture' | 'announcement' | 'media' | 'ppt';
   scriptureReference?: string;
   announcementTitle?: string;
   announcementFooter?: string;
   announcementImageUrl?: string;
+  mediaId?: string;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video';
+  mediaMuted?: boolean;
+  pptTitle?: string;
+  pptImageUrl?: string;
   songId: string | null;
   songTitle: string;
   songArtist: string;

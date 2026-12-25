@@ -13,6 +13,8 @@ import { DEFAULT_PROJECTION_STATE, LiveProjectionState } from '@/types/worship';
 
 export default function ProjectorPage() {
   const [liveState, setLiveState] = useState<LiveProjectionState>(DEFAULT_PROJECTION_STATE);
+  const [localMediaUrls, setLocalMediaUrls] = useState<Record<string, string>>({});
+  const localMediaUrlsRef = useRef<Record<string, string>>({});
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [cursorHidden, setCursorHidden] = useState(false);
@@ -34,6 +36,12 @@ export default function ProjectorPage() {
         if (!msg) return;
         if (msg.type === 'STATE_UPDATE') {
           setLiveState(msg.payload);
+        } else if (msg.type === 'MEDIA_BLOB' && msg.mediaId && msg.blob) {
+          const prevUrl = localMediaUrlsRef.current[msg.mediaId];
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          const nextUrl = URL.createObjectURL(msg.blob);
+          localMediaUrlsRef.current = { ...localMediaUrlsRef.current, [msg.mediaId]: nextUrl };
+          setLocalMediaUrls(localMediaUrlsRef.current);
         } else if (msg.type === 'PING_PROJECTOR') {
           announceAlive();
         }
@@ -62,6 +70,12 @@ export default function ProjectorPage() {
       const msg = event.data;
       if (msg?.type === 'STATE_UPDATE' && msg.payload) {
         setLiveState(msg.payload);
+      } else if (msg?.type === 'MEDIA_BLOB' && msg.mediaId && msg.blob) {
+        const prevUrl = localMediaUrlsRef.current[msg.mediaId];
+        if (prevUrl) URL.revokeObjectURL(prevUrl);
+        const nextUrl = URL.createObjectURL(msg.blob);
+        localMediaUrlsRef.current = { ...localMediaUrlsRef.current, [msg.mediaId]: nextUrl };
+        setLocalMediaUrls(localMediaUrlsRef.current);
       }
     };
     window.addEventListener('message', onWindowMessage);
@@ -91,6 +105,7 @@ export default function ProjectorPage() {
       window.removeEventListener('beforeunload', onBeforeUnload);
       channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
       channel?.close();
+      Object.values(localMediaUrlsRef.current).forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
@@ -172,6 +187,11 @@ export default function ProjectorPage() {
     }
   };
 
+  const resolvedState: LiveProjectionState =
+    liveState.mediaId && localMediaUrls[liveState.mediaId]
+      ? { ...liveState, mediaUrl: localMediaUrls[liveState.mediaId] }
+      : liveState;
+
   return (
     <main
       onDoubleClick={toggleFullscreen}
@@ -180,7 +200,7 @@ export default function ProjectorPage() {
       }`}
     >
       {/* 100% Clean Congregation View — ZERO operator UI */}
-      <SlideCanvas state={liveState} className="h-full w-full" />
+      <SlideCanvas state={resolvedState} className="h-full w-full" />
 
       {/* Subtle setup pill ONLY shown briefly before entering Fullscreen, vanishes completely once Fullscreen or idle */}
       {!isFullscreen && showHint && (

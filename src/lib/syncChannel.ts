@@ -6,6 +6,7 @@ export const PROJECTION_STORAGE_KEY = 'worshipflow-live-state-v1';
 
 export type SyncMessage =
   | { type: 'STATE_UPDATE'; payload: LiveProjectionState }
+  | { type: 'MEDIA_BLOB'; mediaId: string; blob: Blob }
   | { type: 'REQUEST_STATE' }
   | { type: 'PING_PROJECTOR' }
   | { type: 'PROJECTOR_ALIVE'; timestamp: number }

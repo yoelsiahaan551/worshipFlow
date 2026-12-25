@@ -91,13 +91,15 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     }
   }, [typography.transition]);
 
-  // Anti-clipping smart font scaling so long slides, Bible verses, & announcements NEVER cut off on the projector
+  // Anti-clipping smart font scaling so long slides, Bible verses, PPT, & announcements NEVER cut off on the projector
   const effectiveFontSizeCqw = useMemo(() => {
     const base =
       state.contentType === 'scripture'
         ? Math.min(typography.fontSize, 4.4)
         : state.contentType === 'announcement'
         ? Math.min(typography.fontSize, state.announcementImageUrl ? 3.2 : 3.9)
+        : state.contentType === 'ppt'
+        ? Math.min(typography.fontSize, state.pptImageUrl ? 3.1 : 3.8)
         : typography.fontSize;
     if (slideLines.length === 0) return base;
 
@@ -122,9 +124,9 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
     const cursiveBoost = isCursiveFamily ? 1.15 : 1;
     return Math.max(2.15, Number((base * scale * cursiveBoost).toFixed(2)));
-  }, [typography.fontSize, slideLines, state.contentType, state.announcementImageUrl, isCursiveFamily]);
+  }, [typography.fontSize, slideLines, state.contentType, state.announcementImageUrl, state.pptImageUrl, isCursiveFamily]);
 
-  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${mode}`;
+  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${state.mediaUrl ?? ''}-${state.pptTitle ?? ''}-${state.pptImageUrl ? 'pimg' : 'nopimg'}-${mode}`;
 
   return (
     <div
@@ -150,18 +152,129 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }}
       />
 
-      {/* Mode: LIVE Lyrics, Bible Scripture, or Announcement (Warta Jemaat / Persembahan) */}
+      {/* Mode: LIVE Uploaded Media (Image / Video) — Full-Bleed Clean Projection */}
+      {mode === 'live' && state.contentType === 'media' && state.mediaUrl && (
+        <div
+          key={`media-${state.mediaId ?? state.mediaUrl}`}
+          className={`absolute inset-0 z-10 bg-black flex items-center justify-center ${transitionAnimClass}`}
+        >
+          {state.mediaType === 'video' ? (
+            <video
+              key={state.mediaUrl}
+              src={state.mediaUrl}
+              autoPlay
+              loop
+              muted={isPreview ? true : (state.mediaMuted ?? false)}
+              playsInline
+              className="h-full w-full object-contain bg-black"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={state.mediaUrl}
+              alt={state.songTitle || 'Media'}
+              className="h-full w-full object-contain bg-black"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Mode: LIVE Full-Slide Image PPT (e.g. Canva-exported PPTX slide with no/minimal text) */}
       {mode === 'live' &&
+        state.contentType === 'ppt' &&
+        state.pptImageUrl &&
+        !state.pptTitle &&
+        slideLines.length === 0 && (
+          <div
+            key={`ppt-img-${slideKey}`}
+            className={`absolute inset-0 z-10 bg-black flex items-center justify-center ${transitionAnimClass}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={state.pptImageUrl}
+              alt={state.songTitle || 'Slide PPT'}
+              className="h-full w-full object-contain bg-black"
+            />
+          </div>
+        )}
+
+      {/* Mode: LIVE Lyrics, Bible Scripture, PPT Slide, or Announcement (Warta Jemaat / Persembahan) */}
+      {mode === 'live' &&
+        state.contentType !== 'media' &&
+        !(
+          state.contentType === 'ppt' &&
+          state.pptImageUrl &&
+          !state.pptTitle &&
+          slideLines.length === 0
+        ) &&
         (slideLines.length > 0 ||
           (state.contentType === 'announcement' &&
-            Boolean(state.announcementTitle || state.announcementImageUrl))) && (
+            Boolean(state.announcementTitle || state.announcementImageUrl)) ||
+          (state.contentType === 'ppt' && Boolean(state.pptTitle || state.pptImageUrl))) && (
         <div
           key={slideKey}
           className={`absolute inset-0 flex flex-col justify-center px-[7cqw] py-[5cqw] ${transitionAnimClass} ${
             typography.textAlign === 'center' ? 'items-center text-center' : 'items-start text-left'
           }`}
         >
-          {state.contentType === 'announcement' ? (
+          {state.contentType === 'ppt' ? (
+            <div className="w-full max-w-[88cqw] max-h-full flex flex-col items-center justify-center text-center">
+              {state.pptTitle && (
+                <div className="flex flex-col items-center mb-[2.2cqw]">
+                  <h2
+                    className="font-sans font-bold text-amber-200 tracking-wide"
+                    style={{
+                      fontSize: '3.6cqw',
+                      textShadow: '0 4px 20px rgba(0,0,0,0.9)',
+                    }}
+                  >
+                    {state.pptTitle}
+                  </h2>
+                  <div className="w-[9cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/85 to-transparent mt-[1.1cqw]" />
+                </div>
+              )}
+
+              {state.pptImageUrl ? (
+                <div className="w-full flex items-center justify-center gap-[3.5cqw]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={state.pptImageUrl}
+                    alt={state.pptTitle || 'Slide PPT'}
+                    className="max-h-[46cqw] max-w-[42cqw] rounded-[1.2cqw] object-contain shadow-2xl"
+                  />
+                  {slideLines.length > 0 && (
+                    <div
+                      className={`flex-1 text-left leading-[1.42] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
+                      style={{
+                        fontSize: `${effectiveFontSizeCqw}cqw`,
+                        ...styledTextVisual.textStyle,
+                      }}
+                    >
+                      {slideLines.map((line, idx) => (
+                        <div key={idx} className="my-[0.24em]" style={styledTextVisual.lineStyle}>
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={`max-w-[84cqw] leading-[1.45] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
+                  style={{
+                    fontSize: `${effectiveFontSizeCqw}cqw`,
+                    ...styledTextVisual.textStyle,
+                  }}
+                >
+                  {slideLines.map((line, idx) => (
+                    <div key={idx} className="my-[0.26em]" style={styledTextVisual.lineStyle}>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : state.contentType === 'announcement' ? (
             <div className="w-full max-w-[88cqw] max-h-full flex flex-col items-center justify-center text-center">
               {state.announcementTitle && (
                 <div className="flex flex-col items-center mb-[2.2cqw]">

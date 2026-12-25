@@ -40,6 +40,10 @@ import {
   RotateCcw,
   BookMarked,
   Megaphone,
+  Film,
+  Presentation,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -74,7 +78,9 @@ import {
   FONT_PRESETS,
   FontFamilyOption,
   LiveProjectionState,
+  MediaItem,
   OnlineSongResult,
+  PptDeck,
   ProjectionMode,
   Song,
   TextShadowOption,
@@ -120,6 +126,7 @@ import {
 import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
 import { WorshellLogo } from '@/components/WorshellLogo';
+import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
 
@@ -186,10 +193,17 @@ export const OperatorConsole: React.FC = () => {
   const [liveSongRef, setLiveSongRef] = useState<Song | null>(null);
   const [projectorConnected, setProjectorConnected] = useState(false);
 
-  // Unified Songs/Daftar, Bible & Schedule tabs
-  const [leftTab, setLeftTab] = useState<'songs' | 'bible' | 'schedule'>('songs');
-  const [centerView, setCenterView] = useState<'song' | 'bible'>('song');
+  // Unified Songs/Daftar, Bible, Media/PPT & Schedule tabs
+  const [leftTab, setLeftTab] = useState<'songs' | 'bible' | 'media' | 'schedule'>('songs');
+  const [centerView, setCenterView] = useState<'song' | 'bible' | 'ppt'>('song');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Uploaded PPT (.pptx) & Media (Image / Video) State + Drag & Drop
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [pptDecks, setPptDecks] = useState<PptDeck[]>([]);
+  const [selectedPptId, setSelectedPptId] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [parsingMedia, setParsingMedia] = useState(false);
 
   // Bible (Alkitab 66 Kitab) State
   const [bibleTranslation, setBibleTranslation] = useState<BibleTranslationId>('TB');
@@ -240,6 +254,9 @@ export const OperatorConsole: React.FC = () => {
   const lastHeartbeatRef = useRef<number>(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const bgUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaBlobsRef = useRef<Map<string, Blob>>(new Map());
+  const dragCounterRef = useRef<number>(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -396,6 +413,17 @@ export const OperatorConsole: React.FC = () => {
         const msg = event.data;
         if (!msg) return;
         if (msg.type === 'REQUEST_STATE') {
+          const activeMediaId = liveStateRef.current.mediaId;
+          if (activeMediaId) {
+            const blob = mediaBlobsRef.current.get(activeMediaId);
+            if (blob) {
+              channel.postMessage({
+                type: 'MEDIA_BLOB',
+                mediaId: activeMediaId,
+                blob,
+              } satisfies SyncMessage);
+            }
+          }
           channel.postMessage({
             type: 'STATE_UPDATE',
             payload: liveStateRef.current,
@@ -596,6 +624,11 @@ export const OperatorConsole: React.FC = () => {
         announcementTitle: undefined,
         announcementFooter: undefined,
         announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
         songId: `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`,
         songTitle: `${bibleBook.name} ${bibleChapter}`,
         songArtist: bibleTranslation,
@@ -630,6 +663,11 @@ export const OperatorConsole: React.FC = () => {
         announcementTitle: undefined,
         announcementFooter: undefined,
         announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
         songId: `bible:${hit.translation}:${hit.bookId}:${hit.chapter}`,
         songTitle: `${hit.bookName} ${hit.chapter}`,
         songArtist: hit.translation,
@@ -672,6 +710,14 @@ export const OperatorConsole: React.FC = () => {
             ...liveStateRef.current,
             contentType: 'scripture',
             scriptureReference: ref,
+            announcementTitle: undefined,
+            announcementFooter: undefined,
+            announcementImageUrl: undefined,
+            mediaId: undefined,
+            mediaUrl: undefined,
+            mediaType: undefined,
+            pptTitle: undefined,
+            pptImageUrl: undefined,
             songId: `bible:${bibleTranslation}:${parsedBibleRef.book.id}:${parsedBibleRef.chapter}`,
             songTitle: `${parsedBibleRef.book.name} ${parsedBibleRef.chapter}`,
             songArtist: bibleTranslation,
@@ -990,6 +1036,11 @@ export const OperatorConsole: React.FC = () => {
         announcementTitle: undefined,
         announcementFooter: undefined,
         announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
         songId: song.id,
         songTitle: song.title,
         songArtist: song.artist,
@@ -1024,6 +1075,11 @@ export const OperatorConsole: React.FC = () => {
         announcementTitle: item.title.trim(),
         announcementFooter: item.footer?.trim() || undefined,
         announcementImageUrl: item.imageUrl || undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
         songId: `ann:${item.id}`,
         songTitle: item.title.trim() || 'Pengumuman',
         songArtist: 'Warta Jemaat',
@@ -1098,8 +1154,276 @@ export const OperatorConsole: React.FC = () => {
     e.target.value = '';
   };
 
+  const selectedPptDeck = useMemo(
+    () => pptDecks.find((d) => d.id === selectedPptId) || pptDecks[0] || null,
+    [pptDecks, selectedPptId]
+  );
+
+  const broadcastMediaBlob = useCallback((mediaId: string, blob: Blob) => {
+    const message: SyncMessage = { type: 'MEDIA_BLOB', mediaId, blob };
+    channelRef.current?.postMessage(message);
+    try {
+      if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
+        projectorWindowRef.current.postMessage(message, window.location.origin);
+      }
+    } catch {
+      // Ignore cross-window messaging errors
+    }
+  }, []);
+
+  const projectMediaItem = useCallback(
+    (item: MediaItem, forceLive = true, listSnapshot?: MediaItem[]) => {
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        !forceLive && (currentMode === 'clear' || currentMode === 'black')
+          ? currentMode
+          : 'live';
+
+      if (item.type === 'video') {
+        const blob = mediaBlobsRef.current.get(item.id);
+        if (blob) {
+          broadcastMediaBlob(item.id, blob);
+        }
+      }
+
+      const activeList = listSnapshot || mediaItems;
+      const idx = Math.max(0, activeList.findIndex((m) => m.id === item.id));
+
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'media',
+        mediaId: item.id,
+        mediaUrl: item.url,
+        mediaType: item.type,
+        mediaMuted: false,
+        scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
+        songId: `media:${item.id}`,
+        songTitle: item.name,
+        songArtist: item.type === 'video' ? 'Video Media' : 'Gambar Media',
+        slideIndex: idx,
+        slideLabel: item.type === 'video' ? 'Video' : 'Gambar',
+        slideLines: [],
+        totalSlides: Math.max(1, activeList.length),
+        mode: nextMode,
+        updatedAt: Date.now(),
+      });
+    },
+    [broadcastLiveState, broadcastMediaBlob, mediaItems]
+  );
+
+  const projectPptSlide = useCallback(
+    (deck: PptDeck, slideIdx: number, forceLive = false) => {
+      if (deck.slides.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(slideIdx, deck.slides.length - 1));
+      const slide = deck.slides[safeIdx];
+      const currentMode = liveStateRef.current.mode;
+      const nextMode: ProjectionMode =
+        !forceLive && (currentMode === 'clear' || currentMode === 'black')
+          ? currentMode
+          : 'live';
+
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'ppt',
+        pptTitle: slide.title,
+        pptImageUrl: slide.imageUrl,
+        scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        songId: `ppt:${deck.id}`,
+        songTitle: deck.name,
+        songArtist: 'PowerPoint',
+        slideIndex: safeIdx,
+        slideLabel: `Slide ${safeIdx + 1}`,
+        slideLines: slide.lines,
+        totalSlides: deck.slides.length,
+        mode: nextMode,
+        updatedAt: Date.now(),
+      });
+    },
+    [broadcastLiveState]
+  );
+
+  const handleFilesAdded = useCallback(
+    async (rawFiles: FileList | File[]) => {
+      const files = Array.from(rawFiles || []);
+      if (files.length === 0) return;
+
+      setParsingMedia(true);
+      const newDecks: PptDeck[] = [];
+      const newMedia: MediaItem[] = [];
+      let unsupportedLegacyPpt = false;
+      let failedCount = 0;
+
+      try {
+        for (const file of files) {
+          const lower = file.name.toLowerCase();
+          if (lower.endsWith('.pptx')) {
+            try {
+              const deck = await parsePptxFile(file);
+              newDecks.push(deck);
+            } catch {
+              failedCount += 1;
+            }
+          } else if (lower.endsWith('.ppt')) {
+            unsupportedLegacyPpt = true;
+          } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
+            try {
+              const dataUrl = await compressImageBlobToDataUrl(file, 1920, 1080, 0.86);
+              newMedia.push({
+                id: `media-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name.replace(/\.[^.]+$/, ''),
+                type: 'image',
+                url: dataUrl,
+                fileSize: file.size,
+                createdAt: Date.now(),
+              });
+            } catch {
+              failedCount += 1;
+            }
+          } else if (file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(lower)) {
+            const mediaId = `media-vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const objectUrl = URL.createObjectURL(file);
+            mediaBlobsRef.current.set(mediaId, file);
+            broadcastMediaBlob(mediaId, file);
+            newMedia.push({
+              id: mediaId,
+              name: file.name.replace(/\.[^.]+$/, ''),
+              type: 'video',
+              url: objectUrl,
+              fileSize: file.size,
+              createdAt: Date.now(),
+            });
+          }
+        }
+
+        if (newDecks.length > 0) {
+          setPptDecks((prev) => [...newDecks, ...prev]);
+          const firstDeck = newDecks[0];
+          setSelectedPptId(firstDeck.id);
+          setLeftTab('media');
+          setCenterView('ppt');
+          projectPptSlide(firstDeck, 0, true);
+        }
+
+        if (newMedia.length > 0) {
+          const nextMediaList = [...newMedia, ...mediaItems];
+          setMediaItems(nextMediaList);
+          setLeftTab('media');
+          if (newDecks.length === 0) {
+            projectMediaItem(newMedia[0], true, nextMediaList);
+          }
+        }
+
+        if (newDecks.length > 0 && newMedia.length > 0) {
+          showToast(
+            `${newDecks.length} PPT & ${newMedia.length} media berhasil dimuat dan langsung tayang!`
+          );
+        } else if (newDecks.length > 0) {
+          showToast(
+            `PPT "${newDecks[0].name}" (${newDecks[0].slides.length} slide) berhasil dimuat & tayang!`
+          );
+        } else if (newMedia.length > 0) {
+          showToast(
+            newMedia.length === 1
+              ? `Media "${newMedia[0].name}" langsung ditampilkan ke proyektor!`
+              : `${newMedia.length} file media berhasil dimuat & tayang!`
+          );
+        } else if (unsupportedLegacyPpt) {
+          showToast(
+            'File .ppt versi lama tidak didukung browser — simpan sebagai .pptx (PowerPoint / Canva) lalu seret lagi.'
+          );
+        } else if (failedCount > 0) {
+          showToast('File PPT/media gagal dibaca. Pastikan file .pptx, gambar, atau video valid.');
+        } else {
+          showToast('Gunakan file PowerPoint (.pptx), Gambar (PNG/JPG), atau Video (MP4/WebM).');
+        }
+      } finally {
+        setParsingMedia(false);
+      }
+    },
+    [broadcastMediaBlob, mediaItems, projectMediaItem, projectPptSlide, showToast]
+  );
+
+  const handleMediaInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      void handleFilesAdded(e.target.files);
+    }
+    e.target.value = '';
+  };
+
+  const handleDeletePptDeck = (deckId: string) => {
+    const next = pptDecks.filter((d) => d.id !== deckId);
+    setPptDecks(next);
+    if (selectedPptId === deckId) {
+      setSelectedPptId(next[0]?.id || null);
+      if (next.length === 0 && centerView === 'ppt') {
+        setCenterView('song');
+      }
+    }
+    showToast('Presentasi PPT dihapus dari daftar sesi');
+  };
+
+  const handleDeleteMediaItem = (item: MediaItem) => {
+    if (item.type === 'video' && item.url.startsWith('blob:')) {
+      URL.revokeObjectURL(item.url);
+    }
+    mediaBlobsRef.current.delete(item.id);
+    setMediaItems((prev) => prev.filter((m) => m.id !== item.id));
+    showToast(`Media "${item.name}" dihapus`);
+  };
+
+  const toggleLiveMediaMute = useCallback(() => {
+    if (liveStateRef.current.contentType !== 'media' || liveStateRef.current.mediaType !== 'video') {
+      return;
+    }
+    const nextMuted = !(liveStateRef.current.mediaMuted ?? false);
+    broadcastLiveState({
+      ...liveStateRef.current,
+      mediaMuted: nextMuted,
+      updatedAt: Date.now(),
+    });
+  }, [broadcastLiveState]);
+
   const stepLiveSlide = useCallback(
     (delta: number) => {
+      if (liveStateRef.current.contentType === 'ppt' && pptDecks.length > 0) {
+        const activeDeck =
+          pptDecks.find((d) => `ppt:${d.id}` === liveStateRef.current.songId) || selectedPptDeck;
+        if (activeDeck && activeDeck.slides.length > 0) {
+          const nextIdx = Math.max(
+            0,
+            Math.min(activeDeck.slides.length - 1, liveStateRef.current.slideIndex + delta)
+          );
+          projectPptSlide(activeDeck, nextIdx);
+          return;
+        }
+      }
+
+      if (centerView === 'ppt' && selectedPptDeck && selectedPptDeck.slides.length > 0) {
+        projectPptSlide(selectedPptDeck, delta > 0 ? 0 : selectedPptDeck.slides.length - 1);
+        return;
+      }
+
+      if (liveStateRef.current.contentType === 'media' && mediaItems.length > 0) {
+        const currentIdx = mediaItems.findIndex(
+          (m) => `media:${m.id}` === liveStateRef.current.songId
+        );
+        const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+        const nextIdx = Math.max(0, Math.min(mediaItems.length - 1, baseIdx + delta));
+        projectMediaItem(mediaItems[nextIdx], false);
+        return;
+      }
+
       if (liveStateRef.current.contentType === 'announcement' && announcements.length > 0) {
         const currentIdx = announcements.findIndex(
           (a) => `ann:${a.id}` === liveStateRef.current.songId
@@ -1139,6 +1463,11 @@ export const OperatorConsole: React.FC = () => {
       projectSlide(targetSong, nextIdx);
     },
     [
+      pptDecks,
+      selectedPptDeck,
+      projectPptSlide,
+      mediaItems,
+      projectMediaItem,
       announcements,
       projectAnnouncement,
       centerView,
@@ -1155,7 +1484,15 @@ export const OperatorConsole: React.FC = () => {
 
   const setProjectionMode = useCallback(
     (mode: ProjectionMode) => {
-      if (mode === 'live' && liveStateRef.current.slideLines.length === 0 && selectedSong) {
+      const st = liveStateRef.current;
+      const hasAnyLiveContent =
+        st.slideLines.length > 0 ||
+        Boolean(st.mediaUrl) ||
+        Boolean(st.pptImageUrl) ||
+        Boolean(st.pptTitle) ||
+        Boolean(st.announcementTitle) ||
+        Boolean(st.announcementImageUrl);
+      if (mode === 'live' && !hasAnyLiveContent && selectedSong) {
         projectSlide(selectedSong, 0, true);
         return;
       }
@@ -1414,6 +1751,13 @@ export const OperatorConsole: React.FC = () => {
         toggleSingleScreenFullscreen();
       } else if (e.key >= '1' && e.key <= '9') {
         const idx = parseInt(e.key, 10) - 1;
+        if (centerView === 'ppt' && selectedPptDeck) {
+          if (idx < selectedPptDeck.slides.length) {
+            e.preventDefault();
+            projectPptSlide(selectedPptDeck, idx);
+          }
+          return;
+        }
         const activeSong = liveSongRef || selectedSong;
         if (activeSong) {
           const slides = parseLyricsToSlides(activeSong.rawLyrics);
@@ -1445,6 +1789,9 @@ export const OperatorConsole: React.FC = () => {
     liveSongRef,
     selectedSong,
     projectSlide,
+    centerView,
+    selectedPptDeck,
+    projectPptSlide,
   ]);
 
   const handleSaveSong = (saved: Song) => {
@@ -1785,6 +2132,10 @@ export const OperatorConsole: React.FC = () => {
       ? 'Background Saja (Clear)'
       : liveState.mode === 'black'
       ? 'Layar Gelap'
+      : liveState.contentType === 'ppt'
+      ? `PPT: ${liveState.songTitle || 'Presentasi'} • Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+      : liveState.contentType === 'media'
+      ? `${liveState.mediaType === 'video' ? 'Video' : 'Gambar'}: ${liveState.songTitle || 'Media'}`
       : liveState.contentType === 'announcement'
       ? `Pengumuman: ${liveState.announcementTitle || liveState.songTitle || 'Warta Jemaat'}`
       : liveState.contentType === 'scripture'
@@ -1838,7 +2189,37 @@ export const OperatorConsole: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-100 dark:bg-[#070a10] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        dragCounterRef.current += 1;
+        setIsDraggingFile(true);
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+        if (dragCounterRef.current === 0) {
+          setIsDraggingFile(false);
+        }
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        dragCounterRef.current = 0;
+        setIsDraggingFile(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          void handleFilesAdded(e.dataTransfer.files);
+        }
+      }}
+      className="relative h-screen w-screen overflow-hidden flex flex-col bg-slate-100 dark:bg-[#070a10] text-slate-900 dark:text-slate-100 transition-colors duration-200"
+    >
       {/* Hidden File Inputs */}
       <input
         ref={importInputRef}
@@ -1855,6 +2236,31 @@ export const OperatorConsole: React.FC = () => {
         onChange={handleLocalBgUpload}
         className="hidden"
       />
+      <input
+        ref={mediaUploadInputRef}
+        type="file"
+        multiple
+        accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*,video/mp4,video/webm,video/quicktime"
+        onChange={handleMediaInputChange}
+        className="hidden"
+      />
+
+      {/* GLOBAL DRAG & DROP OVERLAY FOR PPT, IMAGES & VIDEOS */}
+      {isDraggingFile && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+          <div className="w-full max-w-lg rounded-2xl border-2 border-dashed border-amber-400 bg-slate-900/95 px-8 py-10 text-center shadow-2xl space-y-3">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
+              <Upload className="h-7 w-7" />
+            </div>
+            <p className="text-lg font-bold text-white">
+              Lepaskan File PPT atau Media di Sini
+            </p>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Mendukung PowerPoint (<strong>.pptx</strong>), Gambar (<strong>PNG, JPG, WebP</strong>), dan Video (<strong>MP4, WebM</strong>) — langsung tampil di layar proyektor!
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* TOP HEADER BAR */}
       <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shadow-xs">
@@ -1957,6 +2363,16 @@ export const OperatorConsole: React.FC = () => {
                             </kbd>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              mediaUploadInputRef.current?.click();
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Upload PPT (.pptx) &amp; Media...</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -2074,6 +2490,17 @@ export const OperatorConsole: React.FC = () => {
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                           >
                             <span>Buka Alkitab (66 Kitab)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setLeftTab('media');
+                              if (pptDecks.length > 0) setCenterView('ppt');
+                            }}
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span>Buka Tab PPT &amp; Media</span>
                           </button>
                           <button
                             type="button"
@@ -2400,29 +2827,33 @@ export const OperatorConsole: React.FC = () => {
           {/* Section Label */}
           <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0d1320]">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              1. Pilih Lagu / Alkitab
+              1. Lagu / Alkitab / Media
             </span>
             <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              {leftTab === 'bible' ? '66 Kitab' : `${songs.length} offline`}
+              {leftTab === 'bible'
+                ? '66 Kitab'
+                : leftTab === 'media'
+                ? `${pptDecks.length} PPT • ${mediaItems.length} Media`
+                : `${songs.length} offline`}
             </span>
           </div>
 
-          {/* 3 Clean Unified Tabs: Daftar Lagu (Search + Catalog + Offline + Online), Alkitab, Jadwal */}
-          <div className="grid grid-cols-3 px-2 pb-2.5 gap-1.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
+          {/* 4 Clean Unified Tabs: Lagu, Alkitab, Media/PPT, Jadwal */}
+          <div className="grid grid-cols-4 px-2 pb-2.5 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
             <button
               type="button"
               onClick={() => {
                 setLeftTab('songs');
                 setCenterView('song');
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'songs'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
               }`}
             >
               <Library className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              Daftar Lagu
+              Lagu
             </button>
             <button
               type="button"
@@ -2430,7 +2861,7 @@ export const OperatorConsole: React.FC = () => {
                 setLeftTab('bible');
                 setCenterView('bible');
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'bible'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -2442,10 +2873,30 @@ export const OperatorConsole: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                setLeftTab('media');
+                if (pptDecks.length > 0) setCenterView('ppt');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                leftTab === 'media'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+              }`}
+            >
+              <Presentation className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+              Media
+              {pptDecks.length + mediaItems.length > 0 && (
+                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                  ({pptDecks.length + mediaItems.length})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setLeftTab('schedule');
                 setCenterView('song');
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'schedule'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
@@ -2454,7 +2905,7 @@ export const OperatorConsole: React.FC = () => {
               <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               Jadwal
               {scheduleSongs.length > 0 && (
-                <span className="text-[10.5px] font-bold text-sky-600 dark:text-sky-400">
+                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400">
                   ({scheduleSongs.length})
                 </span>
               )}
@@ -3098,6 +3549,210 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
             </div>
+          ) : leftTab === 'media' ? (
+            /* MEDIA & POWERPOINT (.PPTX, GAMBAR, VIDEO) + DRAG & DROP */
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="p-3 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
+                <button
+                  type="button"
+                  disabled={parsingMedia}
+                  onClick={() => mediaUploadInputRef.current?.click()}
+                  className="w-full rounded-xl border-2 border-dashed border-amber-400/80 dark:border-amber-500/45 bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:border-amber-500 px-3 py-4 text-center transition cursor-pointer disabled:opacity-60 space-y-1.5"
+                >
+                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                    {parsingMedia ? (
+                      <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-4.5 w-4.5" />
+                    )}
+                  </div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {parsingMedia ? 'Memproses file...' : 'Ambil atau Seret PPT & Media'}
+                  </p>
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                    PowerPoint (.pptx), Gambar (PNG/JPG), Video (MP4/WebM)
+                  </p>
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
+                {/* POWERPOINT DECKS */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      <Presentation className="h-3 w-3" />
+                      Presentasi PPT ({pptDecks.length})
+                    </span>
+                  </div>
+
+                  {pptDecks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                      Belum ada file <strong>.pptx</strong>. Klik kotak di atas atau seret file PowerPoint ke layar.
+                    </div>
+                  ) : (
+                    pptDecks.map((deck) => {
+                      const isSelected = centerView === 'ppt' && selectedPptDeck?.id === deck.id;
+                      const isLive =
+                        liveState.contentType === 'ppt' &&
+                        liveState.songId === `ppt:${deck.id}` &&
+                        liveState.mode === 'live';
+
+                      return (
+                        <div
+                          key={deck.id}
+                          onClick={() => {
+                            setSelectedPptId(deck.id);
+                            setCenterView('ppt');
+                          }}
+                          className={`group rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/10'
+                              : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-900/40 hover:border-amber-400/70 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              {isLive && (
+                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                              )}
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {deck.name}
+                              </p>
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              {deck.slides.length} Slide PowerPoint
+                            </p>
+                          </div>
+
+                          <div
+                            className="flex items-center gap-1 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedPptId(deck.id);
+                                setCenterView('ppt');
+                                projectPptSlide(deck, 0, true);
+                              }}
+                              title="Tayangkan Slide 1"
+                              className="rounded-md bg-emerald-600/90 dark:bg-emerald-500 p-1.5 text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                            >
+                              <Play className="h-3 w-3 fill-current" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePptDeck(deck.id)}
+                              title="Hapus PPT"
+                              className="rounded-md p-1.5 text-slate-400 hover:bg-rose-100 dark:hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* IMAGES & VIDEOS */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                      <Film className="h-3 w-3" />
+                      Gambar &amp; Video ({mediaItems.length})
+                    </span>
+                  </div>
+
+                  {mediaItems.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                      Belum ada gambar atau video. Klik kotak di atas atau seret foto/video ke layar untuk langsung tayang.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {mediaItems.map((item) => {
+                        const isLive =
+                          liveState.contentType === 'media' &&
+                          liveState.mediaId === item.id &&
+                          liveState.mode === 'live';
+
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => projectMediaItem(item, true)}
+                            className={`group relative overflow-hidden rounded-xl border transition cursor-pointer ${
+                              isLive
+                                ? 'border-emerald-500 ring-2 ring-emerald-500/35'
+                                : 'border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-slate-600'
+                            }`}
+                          >
+                            <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
+                              {item.type === 'video' ? (
+                                <video
+                                  src={item.url}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={item.url}
+                                  alt={item.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              )}
+                              <div className="absolute top-1 left-1 flex items-center gap-1">
+                                <span className="rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white backdrop-blur-xs">
+                                  {item.type === 'video' ? 'VIDEO' : 'GAMBAR'}
+                                </span>
+                                {isLive && (
+                                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-xs" />
+                                )}
+                              </div>
+                              <div
+                                className="absolute top-1 right-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setBackground(
+                                      item.type === 'video' ? 'custom-video' : 'custom-image',
+                                      item.url,
+                                      item.type
+                                    );
+                                    showToast(`"${item.name}" dipasang sebagai Background lirik!`);
+                                  }}
+                                  title="Jadikan Background Lirik"
+                                  className="rounded bg-black/75 p-1 text-amber-300 hover:bg-black cursor-pointer"
+                                >
+                                  <ImageIcon className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMediaItem(item)}
+                                  title="Hapus media"
+                                  className="rounded bg-black/75 p-1 text-rose-400 hover:bg-black cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                            <div className="bg-white dark:bg-slate-900/95 px-2 py-1.5">
+                              <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                {item.name}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           ) : (
             /* JADWAL IBADAH */
             <div className="flex-1 min-h-0 flex flex-col">
@@ -3486,6 +4141,171 @@ export const OperatorConsole: React.FC = () => {
                 </span>
               </div>
             </>
+          ) : centerView === 'ppt' && selectedPptDeck ? (
+            <>
+              {/* PPT Deck Header Bar */}
+              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      2. Presentasi PPT — Klik Slide untuk Ditayangkan
+                    </span>
+                    {projectorConnected &&
+                    liveState.contentType === 'ppt' &&
+                    liveState.songId === `ppt:${selectedPptDeck.id}` &&
+                    liveState.mode === 'live' ? (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Sedang Tayang (Slide {liveState.slideIndex + 1}/{liveState.totalSlides})
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                      {selectedPptDeck.name}
+                    </h1>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      • {selectedPptDeck.slides.length} Slide
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => mediaUploadInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-amber-500" />
+                    Upload PPT / Media
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => projectPptSlide(selectedPptDeck, 0, true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Tayangkan
+                  </button>
+                </div>
+              </div>
+
+              {(liveState.mode === 'clear' || liveState.mode === 'black') && (
+                <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-sky-800 dark:text-sky-200 font-medium">
+                    {liveState.mode === 'clear'
+                      ? 'Mode Clear sedang aktif — klik slide PPT lain tetap Clear sampai Anda ubah ke Lirik.'
+                      : 'Mode Layar Gelap sedang aktif — klik slide PPT lain tetap Gelap sampai Anda ubah ke Lirik.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('live')}
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                  >
+                    Tampilkan
+                  </button>
+                </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3.5">
+                  {selectedPptDeck.slides.map((slide, idx) => {
+                    const isSelected =
+                      liveState.contentType === 'ppt' &&
+                      liveState.songId === `ppt:${selectedPptDeck.id}` &&
+                      liveState.slideIndex === idx;
+                    const isLive = isSelected && liveState.mode === 'live';
+                    const isQueued =
+                      isSelected && (liveState.mode === 'clear' || liveState.mode === 'black');
+
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => projectPptSlide(selectedPptDeck, idx)}
+                        className={`text-left rounded-xl border border-l-4 border-l-amber-500 p-3.5 transition-all cursor-pointer flex flex-col gap-2 min-h-[140px] ${
+                          isLive
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            : isQueued
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
+                            : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span className="text-[11px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                            Slide {idx + 1}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {isLive && (
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
+                                  projectorConnected
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    projectorConnected
+                                      ? 'bg-emerald-500 animate-pulse'
+                                      : 'bg-amber-500'
+                                  }`}
+                                />
+                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
+                              </span>
+                            )}
+                            {isQueued && (
+                              <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
+                                {liveState.mode === 'clear'
+                                  ? 'SIAP TAYANG • CLEAR'
+                                  : 'SIAP TAYANG • GELAP'}
+                              </span>
+                            )}
+                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                              #{idx + 1}
+                            </span>
+                          </div>
+                        </div>
+
+                        {slide.imageUrl && (
+                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={slide.imageUrl}
+                              alt={slide.title || `Slide ${idx + 1}`}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
+                        )}
+
+                        {slide.title && (
+                          <p className="text-[13.5px] font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                            {slide.title}
+                          </p>
+                        )}
+
+                        {slide.lines.length > 0 ? (
+                          <div className="text-[12.5px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4 whitespace-pre-line">
+                            {slide.lines.join('\n')}
+                          </div>
+                        ) : !slide.title && !slide.imageUrl ? (
+                          <p className="text-xs italic text-slate-400 dark:text-slate-500 my-auto">
+                            (Slide kosong)
+                          </p>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+                <span>Klik slide PPT di atas atau gunakan tombol panah ← → untuk pindah slide</span>
+                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                  Seret file .pptx / gambar / video kapan saja ke layar
+                </span>
+              </div>
+            </>
           ) : selectedSong ? (
             <>
               {/* Song Header Bar — crisp 2-row layout, never squishes title */}
@@ -3779,15 +4599,37 @@ export const OperatorConsole: React.FC = () => {
               <div className="min-w-0 truncate font-semibold text-slate-600 dark:text-slate-300">
                 {liveNowSummary}
               </div>
-              {!projectorConnected && (
-                <button
-                  type="button"
-                  onClick={openProjectorWindow}
-                  className="shrink-0 font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                >
-                  Aktifkan Proyektor →
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
+                  <button
+                    type="button"
+                    onClick={toggleLiveMediaMute}
+                    title={liveState.mediaMuted ? 'Nyalakan suara video di proyektor' : 'Bisukan suara video di proyektor'}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer"
+                  >
+                    {liveState.mediaMuted ? (
+                      <>
+                        <VolumeX className="h-3 w-3 text-rose-500" />
+                        Mute
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3 w-3 text-emerald-500" />
+                        Suara
+                      </>
+                    )}
+                  </button>
+                )}
+                {!projectorConnected && (
+                  <button
+                    type="button"
+                    onClick={openProjectorWindow}
+                    className="shrink-0 font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  >
+                    Aktifkan Proyektor →
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Prev / Next Slide */}
@@ -3796,7 +4638,13 @@ export const OperatorConsole: React.FC = () => {
                 type="button"
                 onClick={() => stepLiveSlide(-1)}
                 disabled={
-                  centerView === 'bible'
+                  liveState.contentType === 'ppt'
+                    ? pptDecks.length === 0
+                    : liveState.contentType === 'media'
+                    ? mediaItems.length <= 1
+                    : centerView === 'ppt'
+                    ? !selectedPptDeck || selectedPptDeck.slides.length === 0
+                    : centerView === 'bible'
                     ? bibleSlides.length === 0
                     : liveSlides.length === 0 && selectedSlides.length === 0
                 }
@@ -3809,7 +4657,13 @@ export const OperatorConsole: React.FC = () => {
                 type="button"
                 onClick={() => stepLiveSlide(1)}
                 disabled={
-                  centerView === 'bible'
+                  liveState.contentType === 'ppt'
+                    ? pptDecks.length === 0
+                    : liveState.contentType === 'media'
+                    ? mediaItems.length <= 1
+                    : centerView === 'ppt'
+                    ? !selectedPptDeck || selectedPptDeck.slides.length === 0
+                    : centerView === 'bible'
                     ? bibleSlides.length === 0
                     : liveSlides.length === 0 && selectedSlides.length === 0
                 }
