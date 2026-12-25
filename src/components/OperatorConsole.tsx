@@ -1420,6 +1420,43 @@ export const OperatorConsole: React.FC = () => {
   const isSelectedSavedLocally = selectedSong ? songs.some((s) => s.id === selectedSong.id) : false;
   const isSelectedInSchedule = selectedSong ? scheduleIds.includes(selectedSong.id) : false;
 
+  // Broadcast clarity helpers: unmistakably distinguish "Sedang Tayang" vs "Belum Ditayangkan"
+  const isSelectedSongOnAir = Boolean(
+    selectedSong && liveState.songId === selectedSong.id && liveState.mode === 'live'
+  );
+  const isSelectedSongPaused = Boolean(
+    selectedSong && liveState.songId === selectedSong.id && liveState.mode !== 'live'
+  );
+  const currentBibleKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
+  const isBibleChapterOnAir = liveState.songId === currentBibleKey && liveState.mode === 'live';
+  const isBibleChapterPaused = liveState.songId === currentBibleKey && liveState.mode !== 'live';
+  const isCenterDifferentFromLive =
+    centerView === 'bible'
+      ? liveState.songId !== currentBibleKey
+      : Boolean(selectedSong && liveState.songId !== selectedSong.id);
+
+  const projectorModeLabel =
+    liveState.mode === 'live'
+      ? 'Lirik'
+      : liveState.mode === 'clear'
+      ? 'Clear'
+      : liveState.mode === 'logo'
+      ? 'Sambutan'
+      : 'Gelap';
+
+  const liveNowSummary =
+    liveState.mode === 'logo'
+      ? 'Layar Sambutan'
+      : liveState.mode === 'clear'
+      ? 'Background Saja (Clear)'
+      : liveState.mode === 'black'
+      ? 'Layar Gelap'
+      : liveState.contentType === 'scripture'
+      ? liveState.scriptureReference || 'Ayat Alkitab'
+      : liveState.songTitle
+      ? `${liveState.songTitle} • Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+      : 'Belum ada slide dipilih';
+
   const getCategoryBadgeStyle = (group: WorshipCategory) => {
     switch (group) {
       case 'pujian':
@@ -1510,20 +1547,36 @@ export const OperatorConsole: React.FC = () => {
 
           <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
 
-          {/* Projector Status (clean text + dot, no pill box) */}
+          {/* Broadcast Projector Status (clean pulsing dot + text, no boxed pill) */}
           <div
             className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold ${
               projectorConnected
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-slate-500 dark:text-slate-400'
+                ? liveState.mode === 'live'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : liveState.mode === 'clear'
+                  ? 'text-sky-600 dark:text-sky-400'
+                  : liveState.mode === 'logo'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-slate-500 dark:text-slate-400'
+                : 'text-amber-600 dark:text-amber-400'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-slate-500'
+                projectorConnected
+                  ? liveState.mode === 'live'
+                    ? 'bg-emerald-500 animate-pulse'
+                    : 'bg-current'
+                  : 'bg-amber-500/80'
               }`}
             />
-            {projectorConnected ? 'Proyektor Terhubung' : 'Proyektor Belum Dibuka'}
+            <span>
+              {projectorConnected
+                ? liveState.mode === 'live'
+                  ? 'Sedang Tayang'
+                  : `Sedang Tayang • ${projectorModeLabel}`
+                : 'Belum Ditayangkan'}
+            </span>
           </div>
         </div>
 
@@ -1602,10 +1655,23 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={openProjectorWindow}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300 transition cursor-pointer"
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md transition cursor-pointer ${
+              projectorConnected
+                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-emerald-500/20 hover:bg-emerald-500 dark:hover:bg-emerald-400'
+                : 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300'
+            }`}
           >
-            <MonitorPlay className="h-4 w-4" />
-            <span>Buka Layar Proyektor</span>
+            {projectorConnected ? (
+              <>
+                <span className="h-2 w-2 rounded-full bg-white dark:bg-slate-950 animate-pulse" />
+                <span>Proyektor Sedang Tayang</span>
+              </>
+            ) : (
+              <>
+                <MonitorPlay className="h-4 w-4" />
+                <span>Tayangkan ke Proyektor</span>
+              </>
+            )}
           </button>
         </div>
       </header>
@@ -2659,8 +2725,36 @@ export const OperatorConsole: React.FC = () => {
               <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      2. Alkitab — Klik Ayat untuk Menampilkan ke Proyektor
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        2. Alkitab — Klik Ayat untuk Ditayangkan
+                      </span>
+                      {isBibleChapterOnAir ? (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10.5px] font-bold ${
+                            projectorConnected
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                            }`}
+                          />
+                          {projectorConnected ? 'Sedang Tayang' : 'Siap Tayang • Proyektor Belum Aktif'}
+                        </span>
+                      ) : isBibleChapterPaused ? (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-sky-600 dark:text-sky-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                          Ditahan ({projectorModeLabel})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-600" />
+                          Belum Ditayangkan
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <h1 className="text-base font-bold text-slate-900 dark:text-white">
@@ -2681,7 +2775,7 @@ export const OperatorConsole: React.FC = () => {
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
-                    Tampilkan
+                    Tayangkan
                   </button>
                 </div>
 
@@ -2814,14 +2908,28 @@ export const OperatorConsole: React.FC = () => {
                               {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
                             </span>
                             {isLive && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 tracking-wider">
-                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                                LIVE
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
+                                  projectorConnected
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    projectorConnected
+                                      ? 'bg-emerald-500 animate-pulse'
+                                      : 'bg-amber-500'
+                                  }`}
+                                />
+                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
                               </span>
                             )}
                             {isQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • GELAP'}
+                                {liveState.mode === 'clear'
+                                  ? 'SIAP TAYANG • CLEAR'
+                                  : 'SIAP TAYANG • GELAP'}
                               </span>
                             )}
                           </div>
@@ -2850,8 +2958,38 @@ export const OperatorConsole: React.FC = () => {
               <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
-                      2. Klik Slide untuk Menampilkan ke Proyektor
+                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        2. Klik Slide untuk Ditayangkan
+                      </span>
+                      {isSelectedSongOnAir ? (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10.5px] font-bold ${
+                            projectorConnected
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                            }`}
+                          />
+                          {projectorConnected
+                            ? `Sedang Tayang (Slide ${liveState.slideIndex + 1}/${liveState.totalSlides})`
+                            : 'Siap Tayang • Proyektor Belum Aktif'}
+                        </span>
+                      ) : isSelectedSongPaused ? (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-sky-600 dark:text-sky-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                          Ditahan ({projectorModeLabel})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-600" />
+                          Belum Ditayangkan (Pratinjau)
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h1 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
@@ -2862,12 +3000,6 @@ export const OperatorConsole: React.FC = () => {
                           • Nada {selectedSong.musicalKey}
                         </span>
                       )}
-                      {liveState.songId === selectedSong.id && liveState.mode === 'live' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                          <Radio className="h-3 w-3 animate-pulse" />
-                          SEDANG TAMPIL
-                        </span>
-                      )}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                       {selectedSong.artist} • {selectedSlides.length} Slide
@@ -2876,11 +3008,11 @@ export const OperatorConsole: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => projectSlide(selectedSong, 0)}
+                    onClick={() => projectSlide(selectedSong, 0, true)}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 shadow-sm transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
-                    Tampilkan
+                    Tayangkan
                   </button>
                 </div>
 
@@ -2999,14 +3131,28 @@ export const OperatorConsole: React.FC = () => {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isThisSlideLive && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 tracking-wider">
-                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                                LIVE
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
+                                  projectorConnected
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    projectorConnected
+                                      ? 'bg-emerald-500 animate-pulse'
+                                      : 'bg-amber-500'
+                                  }`}
+                                />
+                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
                               </span>
                             )}
                             {isThisSlideQueued && (
                               <span className="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 tracking-wider">
-                                {liveState.mode === 'clear' ? 'SIAP • CLEAR' : 'SIAP • GELAP'}
+                                {liveState.mode === 'clear'
+                                  ? 'SIAP TAYANG • CLEAR'
+                                  : 'SIAP TAYANG • GELAP'}
                               </span>
                             )}
                             <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
@@ -3073,13 +3219,15 @@ export const OperatorConsole: React.FC = () => {
           {/* LIVE MONITOR PREVIEW */}
           <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1321] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  3. Layar Proyektor
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+                  3. Monitor Proyektor
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold ${
-                    liveState.mode === 'live'
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold truncate ${
+                    !projectorConnected
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : liveState.mode === 'live'
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : liveState.mode === 'clear'
                       ? 'text-sky-600 dark:text-sky-400'
@@ -3089,33 +3237,54 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      liveState.mode === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-current'
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                      projectorConnected && liveState.mode === 'live'
+                        ? 'bg-emerald-500 animate-pulse'
+                        : 'bg-current'
                     }`}
                   />
-                  {liveState.mode === 'live'
-                    ? 'Tampil Lirik'
-                    : liveState.mode === 'clear'
-                    ? 'Clear'
-                    : liveState.mode === 'logo'
-                    ? 'Sambutan'
-                    : 'Layar Gelap'}
+                  {projectorConnected
+                    ? liveState.mode === 'live'
+                      ? 'Sedang Tayang'
+                      : `Tayang • ${projectorModeLabel}`
+                    : 'Belum Ditayangkan'}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
-                {liveState.mode === 'live'
-                  ? liveState.contentType === 'scripture'
-                    ? liveState.scriptureReference
-                    : liveState.songTitle
-                    ? `Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
-                    : ''
-                  : ''}
-              </span>
+              {projectorConnected && isCenterDifferentFromLive && (
+                <span className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+                  Panel tengah belum tayang
+                </span>
+              )}
             </div>
 
             {/* 16:9 Live Preview Canvas */}
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/80 shadow-md">
+            <div
+              className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
+                projectorConnected && liveState.mode === 'live'
+                  ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
+                  : 'border-slate-300 dark:border-slate-700/80'
+              }`}
+            >
               <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+            </div>
+
+            {/* Clean 1-line Live Broadcast Info Strip (no boxed card) */}
+            <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
+              <div className="min-w-0 truncate text-slate-600 dark:text-slate-300">
+                <span className="font-semibold text-slate-400 dark:text-slate-500">
+                  {projectorConnected ? 'Tayang: ' : 'Pratinjau: '}
+                </span>
+                <span className="font-semibold">{liveNowSummary}</span>
+              </div>
+              {!projectorConnected && (
+                <button
+                  type="button"
+                  onClick={openProjectorWindow}
+                  className="shrink-0 font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                >
+                  Aktifkan Proyektor →
+                </button>
+              )}
             </div>
 
             {/* Prev / Next Slide */}
