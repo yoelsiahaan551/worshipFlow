@@ -16,6 +16,7 @@ export default function ProjectorPage() {
   const [localMediaUrls, setLocalMediaUrls] = useState<Record<string, string>>({});
   const localMediaUrlsRef = useRef<Record<string, string>>({});
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDesktopNativeFullscreen, setIsDesktopNativeFullscreen] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [cursorHidden, setCursorHidden] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,6 +100,21 @@ export default function ProjectorPage() {
     };
     window.addEventListener('beforeunload', onBeforeUnload);
 
+    // Native Desktop Electron IPC listeners (zero-latency direct sync across monitors)
+    const desktop = window.worshellDesktop;
+    const unsubState = desktop?.onStateFromOperator((nextState) => {
+      setLiveState(nextState);
+    });
+    const unsubMedia = desktop?.onMediaBlobFromOperator(({ mediaId, buffer, mimeType }) => {
+      if (!mediaId || !buffer) return;
+      const prevUrl = localMediaUrlsRef.current[mediaId];
+      if (prevUrl) URL.revokeObjectURL(prevUrl);
+      const blob = new Blob([buffer], { type: mimeType || 'video/mp4' });
+      const nextUrl = URL.createObjectURL(blob);
+      localMediaUrlsRef.current = { ...localMediaUrlsRef.current, [mediaId]: nextUrl };
+      setLocalMediaUrls(localMediaUrlsRef.current);
+    });
+
     return () => {
       clearInterval(heartbeat);
       window.removeEventListener('storage', onStorage);
@@ -106,16 +122,26 @@ export default function ProjectorPage() {
       window.removeEventListener('focus', syncLatestState);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('beforeunload', onBeforeUnload);
+      unsubState?.();
+      unsubMedia?.();
       channel?.postMessage({ type: 'PROJECTOR_CLOSING' } satisfies SyncMessage);
       channel?.close();
       Object.values(localMediaUrlsRef.current).forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
-  // Auto-request fullscreen when launched on an external projector monitor (?external=1)
+  // Auto-request fullscreen when launched on an external projector monitor (?external=1 or Desktop ?desktop=1)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get('desktop') === '1' && params.get('windowed') !== '1') {
+      // Already launched in native borderless fullscreen on Monitor 2 by Worshell Desktop — zero UI from ms 0!
+      setIsDesktopNativeFullscreen(true);
+      setIsFullscreen(true);
+      setShowHint(false);
+      setCursorHidden(true);
+      return;
+    }
     if (params.get('external') === '1') {
       const tryAutoFs = async () => {
         try {
@@ -205,8 +231,8 @@ export default function ProjectorPage() {
       {/* 100% Clean Congregation View — ZERO operator UI */}
       <SlideCanvas state={resolvedState} className="h-full w-full" />
 
-      {/* Subtle setup pill ONLY shown briefly before entering Fullscreen, vanishes completely once Fullscreen or idle */}
-      {!isFullscreen && showHint && (
+      {/* Subtle setup pill ONLY shown briefly before entering Fullscreen in browser mode, never on native Desktop Monitor 2 */}
+      {!isDesktopNativeFullscreen && !isFullscreen && showHint && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border border-white/15 bg-black/75 px-5 py-2.5 text-xs text-slate-200 backdrop-blur-md shadow-2xl transition-opacity duration-300">
           <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
             <Radio className="h-3.5 w-3.5 animate-pulse" />
@@ -226,8 +252,8 @@ export default function ProjectorPage() {
         </div>
       )}
 
-      {/* Minimal exit fullscreen button ONLY if user moves mouse while fullscreen */}
-      {isFullscreen && !cursorHidden && (
+      {/* Minimal exit fullscreen button ONLY in browser fullscreen if user moves mouse */}
+      {!isDesktopNativeFullscreen && isFullscreen && !cursorHidden && (
         <button
           type="button"
           onClick={toggleFullscreen}

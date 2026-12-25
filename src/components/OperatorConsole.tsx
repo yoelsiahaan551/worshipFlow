@@ -192,6 +192,8 @@ export const OperatorConsole: React.FC = () => {
   const [liveState, setLiveState] = useState<LiveProjectionState>(DEFAULT_PROJECTION_STATE);
   const [liveSongRef, setLiveSongRef] = useState<Song | null>(null);
   const [projectorConnected, setProjectorConnected] = useState(false);
+  const [desktopDisplayCount, setDesktopDisplayCount] = useState<number>(1);
+  const [isDesktopApp, setIsDesktopApp] = useState<boolean>(false);
 
   // Unified Songs/Daftar, Bible, Media/PPT & Schedule tabs
   const [leftTab, setLeftTab] = useState<'songs' | 'bible' | 'media' | 'schedule'>('songs');
@@ -300,6 +302,11 @@ export const OperatorConsole: React.FC = () => {
       payload: enforcedState,
     };
     channelRef.current?.postMessage(message);
+    try {
+      window.worshellDesktop?.sendStateToProjector(enforcedState);
+    } catch {
+      // Ignore desktop IPC errors
+    }
     try {
       if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
         projectorWindowRef.current.postMessage(message, window.location.origin);
@@ -442,14 +449,49 @@ export const OperatorConsole: React.FC = () => {
       channel.postMessage({ type: 'PING_PROJECTOR' } satisfies SyncMessage);
     }
 
+    const desktop = typeof window !== 'undefined' ? window.worshellDesktop : undefined;
+    let unsubDisplays: (() => void) | undefined;
+    let unsubProjStatus: (() => void) | undefined;
+    if (desktop?.isDesktop) {
+      setIsDesktopApp(true);
+      desktop.sendStateToProjector(mergedLive);
+      void desktop.getDisplays().then((snap) => {
+        setDesktopDisplayCount(snap.count);
+      });
+      void desktop.getProjectorStatus().then((st) => {
+        if (st.connected) {
+          lastHeartbeatRef.current = Date.now();
+          setProjectorConnected(true);
+        }
+      });
+      unsubDisplays = desktop.onDisplaysChanged((snap) => {
+        setDesktopDisplayCount(snap.count);
+      });
+      unsubProjStatus = desktop.onProjectorStatusChanged((st) => {
+        setProjectorConnected(st.connected);
+        if (st.connected) {
+          lastHeartbeatRef.current = Date.now();
+          desktop.sendStateToProjector(liveStateRef.current);
+        } else {
+          lastHeartbeatRef.current = 0;
+        }
+      });
+    }
+
     const watchdog = setInterval(() => {
-      if (lastHeartbeatRef.current > 0 && Date.now() - lastHeartbeatRef.current > 7000) {
+      if (
+        !window.worshellDesktop?.isDesktop &&
+        lastHeartbeatRef.current > 0 &&
+        Date.now() - lastHeartbeatRef.current > 7000
+      ) {
         setProjectorConnected(false);
       }
     }, 3000);
 
     return () => {
       clearInterval(watchdog);
+      unsubDisplays?.();
+      unsubProjStatus?.();
       channel?.close();
     };
   }, [applyTheme]);
@@ -1162,6 +1204,15 @@ export const OperatorConsole: React.FC = () => {
   const broadcastMediaBlob = useCallback((mediaId: string, blob: Blob) => {
     const message: SyncMessage = { type: 'MEDIA_BLOB', mediaId, blob };
     channelRef.current?.postMessage(message);
+    if (window.worshellDesktop?.isDesktop) {
+      void blob.arrayBuffer().then((buffer) => {
+        window.worshellDesktop?.sendMediaBlobToProjector({
+          mediaId,
+          buffer,
+          mimeType: blob.type || 'video/mp4',
+        });
+      });
+    }
     try {
       if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
         projectorWindowRef.current.postMessage(message, window.location.origin);
@@ -1552,6 +1603,31 @@ export const OperatorConsole: React.FC = () => {
 
   const openExternalProjectorWindow = useCallback(
     async (requireSecondScreen = false) => {
+      // Native Worshell Desktop (.exe) mode — true VanoWorship/EasyWorship OS-level Monitor 2 fullscreen!
+      if (window.worshellDesktop?.isDesktop) {
+        saveLiveStateToStorage(liveStateRef.current);
+        window.worshellDesktop.sendStateToProjector(liveStateRef.current);
+        const res = await window.worshellDesktop.openProjector({
+          forceWindowOnSingle: !requireSecondScreen,
+        });
+        setDesktopDisplayCount(res.displayCount);
+        if (!res.opened && res.reason === 'single-display') {
+          showToast(
+            'Baru 1 layar terdeteksi — output tampil di Monitor Proyektor kanan. Colok kabel HDMI/VGA proyektor (mode Extend) agar otomatis Fullscreen di layar depan.'
+          );
+          return;
+        }
+        if (res.opened) {
+          setProjectorConnected(true);
+          showToast(
+            res.external
+              ? `Layar Proyektor Fullscreen otomatis aktif di ${res.displayLabel || 'Monitor 2'}! Laptop tetap menjadi Panel Operator.`
+              : 'Jendela Proyektor manual dibuka.'
+          );
+        }
+        return;
+      }
+
       if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
         projectorWindowRef.current.focus();
         showToast('Layar Proyektor sudah aktif di Monitor 2.');
@@ -2581,8 +2657,26 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                           >
-                            <span>Kirim ke Monitor 2 (Proyektor)</span>
+                            <span>
+                              {isDesktopApp
+                                ? desktopDisplayCount > 1
+                                  ? `Kirim ke Monitor 2 (${desktopDisplayCount} Layar)`
+                                  : 'Buka Jendela Proyektor Manual'
+                                : 'Kirim ke Monitor 2 (Proyektor)'}
+                            </span>
                           </button>
+                          {isDesktopApp && projectorConnected && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenTopMenu(null);
+                                void window.worshellDesktop?.closeProjector();
+                              }}
+                              className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                            >
+                              <span>Tutup Layar Proyektor Monitor 2</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
