@@ -171,10 +171,6 @@ type MultiScreenWindow = Window & {
   documentPictureInPicture?: DocumentPictureInPictureAPI;
 };
 
-type ExtendedScreen = Screen & {
-  isExtended?: boolean;
-};
-
 export const OperatorConsole: React.FC = () => {
   // Theme (Dark / Light mode for Multimedia comfort)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -1300,19 +1296,18 @@ export const OperatorConsole: React.FC = () => {
       return;
     }
 
-    if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
-      projectorWindowRef.current.focus();
-      showToast('Layar Proyektor sudah aktif di jendela terpisah.');
-      return;
-    }
-
     const win = window as MultiScreenWindow;
-    const isExtended = Boolean((window.screen as ExtendedScreen).isExtended);
 
-    // If only 1 display is active (no external projector plugged in yet), launch borderless Always-on-Top
-    // Document Picture-in-Picture projector directly inside the app — ZERO Edge address bar, NEVER gets covered when clicking slides!
-    if (!isExtended && win.documentPictureInPicture?.requestWindow) {
+    // Always launch the clean Always-on-Top Document Picture-in-Picture projector first
+    // (NO Edge address bar https://..., ALWAYS stays locked on top when clicking lyrics, 0ms instant React sync!)
+    if (win.documentPictureInPicture?.requestWindow) {
       try {
+        // Close any old /projector/ popup if still open
+        if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
+          projectorWindowRef.current.close();
+          projectorWindowRef.current = null;
+        }
+
         const pipWin = await win.documentPictureInPicture.requestWindow({
           width: 640,
           height: 360,
