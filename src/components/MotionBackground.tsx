@@ -119,31 +119,487 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       const w = width;
       const h = height;
 
-      if (presetId === '3d-worship-waves') {
-        // Deep royal sanctuary horizon gradient
-        const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#040819');
-        bg.addColorStop(0.46, '#0d1840');
-        bg.addColorStop(0.68, '#132459');
-        bg.addColorStop(1, '#040713');
+      if (presetId === 'praise-pulse-3d') {
+        // High-energy 128 BPM "Jedag-Jedug" praise LED laser tunnel
+        const bpm = 128;
+        const beatFloat = (t * bpm) / 60;
+        const beatIndex = Math.floor(beatFloat);
+        const beatFrac = beatFloat - beatIndex;
+        const beat = Math.pow(1 - beatFrac, 3.0); // Sharp kick-drum punch
+        const halfBeat = Math.pow(1 - ((beatFloat * 2) % 1), 2.6);
+        const isAlt = beatIndex % 2 === 0;
+
+        // Vibrant electric base that flashes brighter right on the beat
+        const bg = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.5,
+          0,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * (0.72 + beat * 0.14)
+        );
+        bg.addColorStop(0, isAlt ? '#4a0d5c' : '#0b2d6b');
+        bg.addColorStop(0.42, '#1d0a47');
+        bg.addColorStop(1, '#050414');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Radiant volumetric horizon glow
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * (0.5 + Math.sin(t * 0.9) * 0.03);
+        const cy = h * (0.5 + Math.cos(t * 0.75) * 0.025);
+
+        // Beat-punched blazing center flash ("jedag-jedug" impact)
+        const flashR = Math.max(w, h) * (0.48 + beat * 0.34);
+        const coreFlash = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+        coreFlash.addColorStop(0, `rgba(255, 255, 255, ${0.5 + beat * 0.45})`);
+        coreFlash.addColorStop(
+          0.18,
+          isAlt
+            ? `rgba(255, 80, 195, ${0.42 + beat * 0.42})`
+            : `rgba(34, 211, 238, ${0.42 + beat * 0.42})`
+        );
+        coreFlash.addColorStop(0.5, `rgba(251, 191, 36, ${0.18 + beat * 0.25})`);
+        coreFlash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coreFlash;
+        ctx.fillRect(0, 0, w, h);
+
+        // 14 High-intensity rotating neon laser rays pulsing with the beat
+        const rayCount = 14;
+        for (let i = 0; i < rayCount; i++) {
+          const ang = (i / rayCount) * Math.PI * 2 + t * 0.42 + (isAlt ? 0.04 : -0.04) * beat;
+          const spread = 0.045 + beat * 0.045 + (i % 2) * 0.02;
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.85);
+          const alpha = 0.14 + beat * 0.28 + (i % 2 === beatIndex % 2 ? halfBeat * 0.14 : 0);
+          const color =
+            i % 3 === 0
+              ? `rgba(56, 225, 255, ${alpha})`
+              : i % 3 === 1
+              ? `rgba(244, 72, 182, ${alpha})`
+              : `rgba(253, 224, 71, ${alpha})`;
+          rayGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.85, alpha * 1.8)})`);
+          rayGrad.addColorStop(0.45, color);
+          rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.88, ang - spread, ang + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Fast 3D neon diamond-hexagon tunnel zooming & bouncing on the beat
+        const ringCount = isPreview ? 10 : 16;
+        const sides = 6;
+        const maxZ = 4.0;
+        const tunnelSpeed = 1.45;
+        const zoomKick = 1 + beat * 0.18;
+
+        for (let i = 0; i < ringCount; i++) {
+          const rawZ = ((i / ringCount) * maxZ - ((t * tunnelSpeed) % maxZ) + maxZ) % maxZ;
+          const z = Math.max(0.14, rawZ);
+          const prox = Math.max(0, 1 - z / maxZ);
+          const fade = Math.sin(prox * Math.PI);
+          const radius = ((Math.min(w, h) * 0.62) / z) * zoomKick;
+          const rot = t * 0.55 + z * 0.32 + (i % 2 === 0 ? beat * 0.08 : -beat * 0.08);
+
+          ctx.beginPath();
+          for (let s = 0; s <= sides; s++) {
+            const a = rot + (s / sides) * Math.PI * 2;
+            const px = cx + Math.cos(a) * radius * 1.2;
+            const py = cy + Math.sin(a) * radius * 0.86;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+
+          const ringColor =
+            i % 3 === 0
+              ? `rgba(34, 211, 238, ${Math.min(1, fade * (0.68 + beat * 0.45))})`
+              : i % 3 === 1
+              ? `rgba(244, 114, 182, ${Math.min(1, fade * (0.65 + beat * 0.45))})`
+              : `rgba(253, 224, 71, ${Math.min(1, fade * (0.72 + beat * 0.45))})`;
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = Math.max(1.2, (1.8 + prox * 5.2 + beat * 2.4) * (w / 1000));
+          ctx.stroke();
+        }
+
+        // Expanding glowing beat shockwave ring on every kick!
+        const shockR = beatFrac * Math.max(w, h) * 0.72;
+        const shockAlpha = Math.pow(1 - beatFrac, 1.6) * 0.85;
+        ctx.strokeStyle = isAlt
+          ? `rgba(255, 238, 150, ${shockAlpha})`
+          : `rgba(125, 245, 255, ${shockAlpha})`;
+        ctx.lineWidth = Math.max(2, (5.5 * (1 - beatFrac) + 1.5) * (w / 1000));
+        ctx.beginPath();
+        ctx.arc(cx, cy, shockR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Warp-speed 3D bright streaking sparks
+        for (const s of stars3D) {
+          const prevZ = s.z;
+          s.z -= 0.036 + beat * 0.045;
+          if (s.z < 0.14) {
+            s.z = 3.0;
+            s.x = (Math.random() - 0.5) * 2.4;
+            s.y = (Math.random() - 0.5) * 1.5;
+            continue;
+          }
+          const x1 = cx + (s.x / prevZ) * w * 0.42;
+          const y1 = cy + (s.y / prevZ) * h * 0.42;
+          const x2 = cx + (s.x / s.z) * w * 0.42;
+          const y2 = cy + (s.y / s.z) * h * 0.42;
+          if (x2 < -30 || x2 > w + 30 || y2 < -30 || y2 > h + 30) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          ctx.strokeStyle =
+            s.hue === 40
+              ? `rgba(255, 240, 165, ${Math.min(1, prox * (0.85 + beat * 0.35))})`
+              : `rgba(103, 232, 249, ${Math.min(1, prox * (0.85 + beat * 0.35))})`;
+          ctx.lineWidth = Math.max(1, s.size * prox * (w / 620));
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (presetId === 'praise-stage-strobe') {
+        // High-energy 126 BPM concert praise lighting + jumping 3D floor equalizer
+        const bpm = 126;
+        const beatFloat = (t * bpm) / 60;
+        const beatIndex = Math.floor(beatFloat);
+        const beatFrac = beatFloat - beatIndex;
+        const beat = Math.pow(1 - beatFrac, 3.0);
+        const isOdd = beatIndex % 2 === 0;
+
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#070b24');
+        bg.addColorStop(0.52, isOdd ? '#161b5e' : '#311052');
+        bg.addColorStop(1, '#1c0c2b');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Stage floor glowing beat-reactive burst
+        const stageGlow = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.92,
+          0,
+          w * 0.5,
+          h * 0.88,
+          Math.max(w, h) * (0.68 + beat * 0.2)
+        );
+        stageGlow.addColorStop(0, `rgba(255, 232, 130, ${0.42 + beat * 0.42})`);
+        stageGlow.addColorStop(
+          0.35,
+          isOdd
+            ? `rgba(56, 189, 248, ${0.32 + beat * 0.3})`
+            : `rgba(236, 72, 153, ${0.34 + beat * 0.3})`
+        );
+        stageGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = stageGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // 7 Energetic moving-head neon concert spotlights pulsing on alternating beats
+        const beams = [
+          { x: 0.08, base: 0.42, sway: 0.26, speed: 1.5, color: 'rgba(34, 211, 238,', group: 0 },
+          { x: 0.22, base: 0.26, sway: 0.24, speed: 1.35, color: 'rgba(244, 114, 182,', group: 1 },
+          { x: 0.36, base: 0.12, sway: 0.22, speed: 1.25, color: 'rgba(251, 191, 36,', group: 0 },
+          { x: 0.5, base: 0.0, sway: 0.2, speed: 1.1, color: 'rgba(255, 250, 210,', group: 2 },
+          { x: 0.64, base: -0.12, sway: 0.22, speed: 1.25, color: 'rgba(251, 191, 36,', group: 0 },
+          { x: 0.78, base: -0.26, sway: 0.24, speed: 1.35, color: 'rgba(244, 114, 182,', group: 1 },
+          { x: 0.92, base: -0.42, sway: 0.26, speed: 1.5, color: 'rgba(34, 211, 238,', group: 0 },
+        ];
+
+        for (let i = 0; i < beams.length; i++) {
+          const b = beams[i];
+          const ox = w * b.x;
+          const oy = -h * 0.03;
+          const angle = b.base + Math.sin(t * b.speed + i * 1.15) * b.sway;
+          const activeHit = b.group === 2 || (isOdd ? b.group === 0 : b.group === 1);
+          const power = activeHit ? 0.28 + beat * 0.42 : 0.13 + beat * 0.12;
+          const beamW = w * (0.095 + (activeHit ? beat * 0.045 : 0));
+
+          // Intense lamp flare at top truss
+          const flareR = w * (0.1 + (activeHit ? beat * 0.08 : 0));
+          const flare = ctx.createRadialGradient(ox, h * 0.02, 0, ox, h * 0.02, flareR);
+          flare.addColorStop(0, `rgba(255, 255, 255, ${activeHit ? 0.95 : 0.55})`);
+          flare.addColorStop(0.35, `${b.color} ${Math.min(0.85, power * 1.3)})`);
+          flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = flare;
+          ctx.fillRect(ox - flareR, 0, flareR * 2, flareR * 1.4);
+
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(angle);
+          const cone = ctx.createLinearGradient(0, 0, 0, h * 1.35);
+          cone.addColorStop(0, `${b.color} ${Math.min(0.92, power * 1.5)})`);
+          cone.addColorStop(0.55, `${b.color} ${power * 0.65})`);
+          cone.addColorStop(1, `${b.color} 0)`);
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(-beamW * 0.14, 0);
+          ctx.lineTo(beamW * 0.14, 0);
+          ctx.lineTo(beamW * 1.45, h * 1.35);
+          ctx.lineTo(-beamW * 1.45, h * 1.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Dancing glowing LED audio-equalizer bars along the bottom concert stage!
+        const barCount = isPreview ? 18 : 30;
+        const barGap = w / barCount;
+        for (let i = 0; i < barCount; i++) {
+          const distCenter = Math.abs((i + 0.5) / barCount - 0.5) * 2; // 0 at center, 1 at edge
+          const waveBounce =
+            0.35 +
+            0.65 * Math.abs(Math.sin(t * 5.2 + i * 0.62)) * (1 - distCenter * 0.45) +
+            beat * (0.72 - distCenter * 0.25);
+          const barH = Math.min(h * 0.46, h * 0.08 + waveBounce * h * 0.22);
+          const bx = i * barGap + barGap * 0.18;
+          const bw = barGap * 0.64;
+
+          const barGrad = ctx.createLinearGradient(0, h, 0, h - barH);
+          barGrad.addColorStop(0, 'rgba(255, 250, 200, 0.72)');
+          barGrad.addColorStop(0.45, i % 2 === 0 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(244, 114, 182, 0.55)');
+          barGrad.addColorStop(1, 'rgba(139, 92, 246, 0.06)');
+          ctx.fillStyle = barGrad;
+          ctx.fillRect(bx, h - barH, bw, barH);
+
+          // Glowing peak cap
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.55 + beat * 0.4})`;
+          ctx.fillRect(bx, h - barH - Math.max(2, h * 0.008), bw, Math.max(2, h * 0.008));
+        }
+
+        // Fast rising bright stage sparks
+        for (const p of particles) {
+          p.y += p.vy * (2.6 + beat * 2.2);
+          p.x += Math.sin(t * 2.4 + p.phase) * 0.0011;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const r = Math.max(1.1, p.r * (1 + beat * 0.55) * (w / 620));
+          ctx.fillStyle =
+            p.hue > 120
+              ? `rgba(125, 242, 255, ${0.65 + beat * 0.35})`
+              : `rgba(255, 232, 145, ${0.7 + beat * 0.3})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'praise-eq-waves') {
+        // 130 BPM High-energy glowing 3D beat wave horizon + concentric sound pulses
+        const bpm = 130;
+        const beatFloat = (t * bpm) / 60;
+        const beatFrac = beatFloat % 1;
+        const beat = Math.pow(1 - beatFrac, 3.0);
+
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#09031f');
+        bg.addColorStop(0.45, '#2b0d66');
+        bg.addColorStop(0.72, '#0c2761');
+        bg.addColorStop(1, '#050817');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const horizonY = h * 0.46;
+
+        // Blazing beat-pulsing neon horizon sun/core
+        const sunR = Math.max(w, h) * (0.48 + beat * 0.24);
+        const sunGlow = ctx.createRadialGradient(w * 0.5, horizonY, 0, w * 0.5, horizonY, sunR);
+        sunGlow.addColorStop(0, `rgba(255, 252, 215, ${0.68 + beat * 0.32})`);
+        sunGlow.addColorStop(0.22, `rgba(251, 146, 60, ${0.46 + beat * 0.34})`);
+        sunGlow.addColorStop(0.48, `rgba(236, 72, 153, ${0.32 + beat * 0.22})`);
+        sunGlow.addColorStop(0.76, `rgba(34, 211, 238, ${0.22 + beat * 0.14})`);
+        sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Pulsing neon soundwave arcs radiating above the horizon
+        for (let k = 0; k < 5; k++) {
+          const phase = (beatFrac + k / 5) % 1;
+          const arcR = (0.08 + phase * 0.62) * Math.max(w, h);
+          const alpha = Math.pow(1 - phase, 1.5) * (0.45 + beat * 0.45);
+          ctx.strokeStyle =
+            k % 2 === 0
+              ? `rgba(56, 235, 255, ${alpha})`
+              : `rgba(244, 114, 182, ${alpha})`;
+          ctx.lineWidth = Math.max(1.2, (3.2 * (1 - phase) + 1) * (w / 1000));
+          ctx.beginPath();
+          ctx.arc(w * 0.5, horizonY, arcR, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Fast 3D luminous wave terrain surging on the beat
+        const rows = isPreview ? 12 : 20;
+        const cols = isPreview ? 20 : 34;
+        const focal = Math.min(w, h) * 0.9;
+        const camY = 0.54;
+        const beatLift = 1 + beat * 0.95;
+
+        for (let r = rows - 1; r >= 0; r--) {
+          const zShift = (t * 2.2) % (4.2 / rows);
+          const z = Math.max(0.45, 0.72 + (r / rows) * 4.2 - zShift);
+          const depthRatio = Math.max(0, 1 - z / 4.9);
+          const lineAlpha = 0.25 + depthRatio * 0.72;
+          const isGold = r % 3 === 0;
+          const isPink = r % 3 === 1;
+
+          ctx.beginPath();
+          for (let c = 0; c <= cols; c++) {
+            const x3 = (c / cols - 0.5) * 7.0;
+            const wave =
+              (Math.sin(x3 * 1.45 + t * 3.4 + z * 0.9) * 0.22 +
+                Math.cos(x3 * 0.9 - t * 2.6 + z * 1.3) * 0.14) *
+              beatLift;
+            const y3 = camY - wave;
+            const scale = focal / z;
+            const sx = w * 0.5 + x3 * scale;
+            const sy = horizonY + y3 * scale * 0.56;
+            if (c === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+
+          ctx.strokeStyle = isGold
+            ? `rgba(254, 240, 138, ${Math.min(1, lineAlpha * (0.85 + beat * 0.35))})`
+            : isPink
+            ? `rgba(244, 114, 182, ${Math.min(1, lineAlpha * (0.82 + beat * 0.35))})`
+            : `rgba(34, 211, 238, ${Math.min(1, lineAlpha * (0.88 + beat * 0.35))})`;
+          ctx.lineWidth = Math.max(1.1, (1.4 + depthRatio * 2.8 + beat * 1.2) * (w / 1000));
+          ctx.stroke();
+        }
+
+        // Fast neon particles surging outward
+        for (const s of stars3D) {
+          s.z -= 0.024 + beat * 0.03;
+          if (s.z < 0.2) s.z = 3.0;
+          const sx = w * 0.5 + (s.x / s.z) * w * 0.44;
+          const sy = horizonY + (s.y / s.z) * h * 0.36;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          ctx.fillStyle =
+            s.hue === 40
+              ? `rgba(255, 242, 160, ${Math.min(1, prox * 1.1)})`
+              : `rgba(103, 232, 249, ${Math.min(1, prox * 1.1)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(1.1, s.size * prox * (1 + beat * 0.4) * (w / 560)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'praise-fire-glory') {
+        // 124 BPM Triumphant blazing golden-fire glory burst!
+        const bpm = 124;
+        const beatFloat = (t * bpm) / 60;
+        const beatFrac = beatFloat % 1;
+        const beat = Math.pow(1 - beatFrac, 3.0);
+
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.55, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+        bg.addColorStop(0, '#6e1d08');
+        bg.addColorStop(0.45, '#3b0b09');
+        bg.addColorStop(1, '#120305');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+
+        // Blazing beat-pumping golden glory core
+        const gloryR = Math.max(w, h) * (0.56 + beat * 0.26);
+        const glory = ctx.createRadialGradient(cx, cy, 0, cx, cy, gloryR);
+        glory.addColorStop(0, `rgba(255, 255, 230, ${0.65 + beat * 0.35})`);
+        glory.addColorStop(0.22, `rgba(253, 204, 48, ${0.52 + beat * 0.38})`);
+        glory.addColorStop(0.52, `rgba(249, 115, 22, ${0.34 + beat * 0.28})`);
+        glory.addColorStop(0.82, `rgba(220, 38, 38, ${0.18 + beat * 0.14})`);
+        glory.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glory;
+        ctx.fillRect(0, 0, w, h);
+
+        // 12 Spinning blazing golden victory rays flashing on beat
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 + t * 0.28;
+          const spread = 0.075 + beat * 0.04;
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.86);
+          const alpha = 0.16 + beat * 0.28;
+          rayGrad.addColorStop(0, `rgba(255, 250, 210, ${Math.min(0.9, alpha * 1.9)})`);
+          rayGrad.addColorStop(0.45, `rgba(251, 146, 60, ${alpha})`);
+          rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.88, ang - spread, ang + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Expanding golden 3D shockwave rings on beat
+        for (let r = 0; r < 2; r++) {
+          const phase = (beatFrac + r * 0.5) % 1;
+          const ringR = phase * Math.max(w, h) * 0.68;
+          const ringAlpha = Math.pow(1 - phase, 1.5) * 0.85;
+          ctx.strokeStyle = `rgba(254, 240, 138, ${ringAlpha})`;
+          ctx.lineWidth = Math.max(1.8, (5.5 * (1 - phase) + 1.2) * (w / 1000));
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Rapid roaring fire-gold embers flying upward!
+        for (const p of particles) {
+          p.y += p.vy * (2.8 + beat * 2.4);
+          p.x += Math.sin(t * 2.8 + p.phase) * 0.0012;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const life = Math.sin(Math.max(0, Math.min(1, p.y)) * Math.PI);
+          const sz = Math.max(1.4, p.r * (1.2 + beat * 0.6) * (w / 560));
+          const rad = ctx.createRadialGradient(p.x * w, p.y * h, 0, p.x * w, p.y * h, sz * 3.4);
+          rad.addColorStop(0, `rgba(255, 252, 220, ${Math.min(1, life * 1.1)})`);
+          rad.addColorStop(0.35, `rgba(251, 191, 36, ${life * 0.85})`);
+          rad.addColorStop(0.75, `rgba(249, 115, 22, ${life * 0.4})`);
+          rad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, sz * 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === '3d-worship-waves') {
+        // Vibrant glowing 3D sanctuary horizon wave
+        const beat = Math.pow(1 - ((t * 116) / 60) % 1, 3.2);
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#050c24');
+        bg.addColorStop(0.46, '#132766');
+        bg.addColorStop(0.68, '#17387a');
+        bg.addColorStop(1, '#05091a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Bright radiant volumetric horizon glow with subtle beat pulse
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const horizonY = h * 0.46;
         const hGlow = ctx.createRadialGradient(
-          w * (0.5 + Math.sin(t * 0.22) * 0.08),
+          w * (0.5 + Math.sin(t * 0.35) * 0.08),
           horizonY,
           0,
           w * 0.5,
           horizonY,
-          Math.max(w, h) * 0.72
+          Math.max(w, h) * (0.72 + beat * 0.12)
         );
-        hGlow.addColorStop(0, 'rgba(255, 214, 130, 0.36)');
-        hGlow.addColorStop(0.28, 'rgba(56, 189, 248, 0.24)');
-        hGlow.addColorStop(0.62, 'rgba(99, 102, 241, 0.14)');
+        hGlow.addColorStop(0, `rgba(255, 232, 150, ${0.52 + beat * 0.25})`);
+        hGlow.addColorStop(0.28, `rgba(56, 205, 255, ${0.38 + beat * 0.2})`);
+        hGlow.addColorStop(0.62, `rgba(129, 140, 248, ${0.22 + beat * 0.1})`);
         hGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = hGlow;
         ctx.fillRect(0, 0, w, h);
@@ -157,7 +613,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         for (let r = rows - 1; r >= 0; r--) {
           const z = 0.75 + (r / rows) * 4.4;
           const depthRatio = 1 - r / rows; // 1 = closest, 0 = horizon
-          const lineAlpha = 0.12 + depthRatio * 0.48;
+          const lineAlpha = 0.22 + depthRatio * 0.65;
           const isGoldenRibbon = r % 3 === 0;
 
           ctx.beginPath();
@@ -165,8 +621,9 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           for (let c = 0; c <= cols; c++) {
             const x3 = ((c / cols) - 0.5) * 6.8;
             const wave =
-              Math.sin(x3 * 1.15 + t * 0.95 + z * 0.65) * 0.24 +
-              Math.cos(x3 * 0.62 - t * 0.68 + z * 1.1) * 0.16;
+              (Math.sin(x3 * 1.15 + t * 1.65 + z * 0.65) * 0.25 +
+                Math.cos(x3 * 0.62 - t * 1.15 + z * 1.1) * 0.16) *
+              (1 + beat * 0.32);
             const y3 = camY - wave;
             const scale = focal / z;
             const sx = w * 0.5 + x3 * scale;
@@ -177,19 +634,19 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           }
 
           ctx.strokeStyle = isGoldenRibbon
-            ? `rgba(255, 206, 104, ${lineAlpha * 0.85})`
-            : `rgba(56, 205, 255, ${lineAlpha * 0.78})`;
-          ctx.lineWidth = Math.max(0.8, (0.9 + depthRatio * 1.8) * (w / 1000));
+            ? `rgba(255, 222, 120, ${Math.min(1, lineAlpha * (0.92 + beat * 0.25))})`
+            : `rgba(56, 220, 255, ${Math.min(1, lineAlpha * (0.88 + beat * 0.25))})`;
+          ctx.lineWidth = Math.max(1.0, (1.2 + depthRatio * 2.2) * (w / 1000));
           ctx.stroke();
 
           // Glowing 3D light nodes along wave crests
           for (let c = 0; c < pts.length; c += isPreview ? 2 : 1) {
             const pt = pts[c];
             if (pt.sx < -20 || pt.sx > w + 20 || pt.sy < -20 || pt.sy > h + 20) continue;
-            const nodeR = Math.max(0.9, (1.1 + depthRatio * 2.5 + Math.max(0, pt.crest) * 2.2) * (w / 1100));
+            const nodeR = Math.max(1.0, (1.3 + depthRatio * 2.8 + Math.max(0, pt.crest) * 2.4) * (w / 1050));
             ctx.fillStyle = isGoldenRibbon
-              ? `rgba(255, 232, 165, ${lineAlpha * 0.95})`
-              : `rgba(148, 233, 255, ${lineAlpha * 0.9})`;
+              ? `rgba(255, 245, 190, ${Math.min(1, lineAlpha)})`
+              : `rgba(165, 243, 255, ${Math.min(1, lineAlpha * 0.95)})`;
             ctx.beginPath();
             ctx.arc(pt.sx, pt.sy, nodeR, 0, Math.PI * 2);
             ctx.fill();
@@ -198,76 +655,77 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
         // Upper atmospheric 3D drifting glow motes
         for (const s of stars3D) {
-          s.z -= 0.0045;
+          s.z -= 0.0085;
           if (s.z < 0.25) s.z = 3.0;
           const sx = w * 0.5 + (s.x / s.z) * w * 0.42;
           const sy = h * 0.42 + (s.y / s.z) * h * 0.36;
           if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
           const prox = Math.max(0, 1 - s.z / 3.0);
-          const rad = Math.max(0.8, s.size * prox * (w / 620));
+          const rad = Math.max(0.9, s.size * prox * (w / 580));
           ctx.fillStyle =
             s.hue === 40
-              ? `rgba(255, 224, 150, ${prox * 0.8})`
-              : `rgba(125, 226, 255, ${prox * 0.7})`;
+              ? `rgba(255, 236, 165, ${prox * 0.95})`
+              : `rgba(125, 236, 255, ${prox * 0.85})`;
           ctx.beginPath();
           ctx.arc(sx, sy, rad, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       } else if (presetId === '3d-glory-tunnel') {
-        // Deep cathedral indigo-violet backdrop
+        // Bright energetic violet-gold 3D cathedral tunnel with beat pulse
+        const beat = Math.pow(1 - ((t * 120) / 60) % 1, 3.0);
         const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-        bg.addColorStop(0, '#2a124a');
-        bg.addColorStop(0.45, '#130829');
-        bg.addColorStop(1, '#05020d');
+        bg.addColorStop(0, '#441a75');
+        bg.addColorStop(0.45, '#1d0b42');
+        bg.addColorStop(1, '#070312');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        const cx = w * (0.5 + Math.sin(t * 0.25) * 0.045);
-        const cy = h * (0.5 + Math.cos(t * 0.2) * 0.035);
+        const cx = w * (0.5 + Math.sin(t * 0.4) * 0.045);
+        const cy = h * (0.5 + Math.cos(t * 0.35) * 0.035);
 
-        // Radiant vanishing-point glory burst
-        const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.55);
-        coreGlow.addColorStop(0, 'rgba(255, 244, 200, 0.55)');
-        coreGlow.addColorStop(0.22, 'rgba(255, 178, 60, 0.32)');
-        coreGlow.addColorStop(0.55, 'rgba(139, 92, 246, 0.16)');
+        // Radiant vanishing-point glory burst pulsing on beat
+        const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * (0.58 + beat * 0.18));
+        coreGlow.addColorStop(0, `rgba(255, 252, 225, ${0.65 + beat * 0.32})`);
+        coreGlow.addColorStop(0.22, `rgba(255, 192, 68, ${0.44 + beat * 0.3})`);
+        coreGlow.addColorStop(0.55, `rgba(168, 85, 247, ${0.24 + beat * 0.16})`);
         coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = coreGlow;
         ctx.fillRect(0, 0, w, h);
 
         // Volumetric rays radiating from the 3D tunnel center
-        for (let i = 0; i < 10; i++) {
-          const ang = (i / 10) * Math.PI * 2 + t * 0.09;
-          const spread = 0.08 + (i % 2) * 0.04;
-          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.72);
-          const pulse = 0.08 + 0.05 * Math.sin(t * 0.9 + i * 1.4);
-          rayGrad.addColorStop(0, `rgba(255, 218, 128, ${pulse * 1.8})`);
-          rayGrad.addColorStop(0.55, `rgba(196, 120, 255, ${pulse * 0.75})`);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 + t * 0.18;
+          const spread = 0.08 + beat * 0.025 + (i % 2) * 0.03;
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.76);
+          const pulse = 0.12 + beat * 0.16 + 0.06 * Math.sin(t * 1.4 + i * 1.4);
+          rayGrad.addColorStop(0, `rgba(255, 232, 150, ${Math.min(0.85, pulse * 2.0)})`);
+          rayGrad.addColorStop(0.55, `rgba(216, 130, 255, ${pulse * 0.9})`);
           rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = rayGrad;
           ctx.beginPath();
           ctx.moveTo(cx, cy);
-          ctx.arc(cx, cy, Math.max(w, h) * 0.75, ang - spread, ang + spread);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.78, ang - spread, ang + spread);
           ctx.closePath();
           ctx.fill();
         }
 
-        // 3D perspective rotating glowing octagonal rings flying toward the viewer
-        const ringCount = isPreview ? 9 : 14;
+        // 3D perspective rotating glowing octagonal rings flying briskly toward the viewer
+        const ringCount = isPreview ? 10 : 15;
         const sides = 8;
         const maxZ = 4.2;
-        const speed = 0.42;
+        const speed = 0.82;
 
         for (let i = 0; i < ringCount; i++) {
           const rawZ = ((i / ringCount) * maxZ - ((t * speed) % maxZ) + maxZ) % maxZ;
           const z = Math.max(0.18, rawZ);
           const prox = Math.max(0, 1 - z / maxZ);
-          const fade = Math.sin(prox * Math.PI); // smooth fade-in at center, smooth fade-out near camera
-          const radius = (Math.min(w, h) * 0.56) / z;
-          const rot = t * 0.14 + z * 0.22;
+          const fade = Math.sin(prox * Math.PI);
+          const radius = ((Math.min(w, h) * 0.58) / z) * (1 + beat * 0.09);
+          const rot = t * 0.25 + z * 0.22;
 
           ctx.beginPath();
           for (let s = 0; s <= sides; s++) {
@@ -281,9 +739,9 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
           const isWarm = i % 2 === 0;
           ctx.strokeStyle = isWarm
-            ? `rgba(255, 198, 92, ${fade * 0.62})`
-            : `rgba(167, 139, 250, ${fade * 0.52})`;
-          ctx.lineWidth = Math.max(1, (1.2 + prox * 3.8) * (w / 1000));
+            ? `rgba(255, 214, 102, ${Math.min(1, fade * (0.78 + beat * 0.35))})`
+            : `rgba(192, 132, 252, ${Math.min(1, fade * (0.72 + beat * 0.35))})`;
+          ctx.lineWidth = Math.max(1.2, (1.6 + prox * 4.4 + beat * 1.4) * (w / 1000));
           ctx.stroke();
 
           // Corner spark highlights on each 3D ring vertex
@@ -292,16 +750,16 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
             const px = cx + Math.cos(a) * radius * 1.18;
             const py = cy + Math.sin(a) * radius * 0.84;
             if (px < -15 || px > w + 15 || py < -15 || py > h + 15) continue;
-            ctx.fillStyle = `rgba(255, 240, 196, ${fade * 0.85})`;
+            ctx.fillStyle = `rgba(255, 248, 210, ${Math.min(1, fade * (0.92 + beat * 0.25))})`;
             ctx.beginPath();
-            ctx.arc(px, py, Math.max(1, (1.2 + prox * 2.4) * (w / 1000)), 0, Math.PI * 2);
+            ctx.arc(px, py, Math.max(1.2, (1.5 + prox * 2.8) * (w / 1000)), 0, Math.PI * 2);
             ctx.fill();
           }
         }
 
         // 3D streaking light particles flying out of the tunnel
         for (const s of stars3D) {
-          s.z -= 0.011;
+          s.z -= 0.02 + beat * 0.018;
           if (s.z < 0.18) {
             s.z = 3.0;
             s.x = (Math.random() - 0.5) * 2.2;
@@ -311,33 +769,34 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           const sy = cy + (s.y / s.z) * h * 0.38;
           if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
           const prox = Math.max(0, 1 - s.z / 3.0);
-          ctx.fillStyle = `rgba(255, 232, 175, ${prox * 0.85})`;
+          ctx.fillStyle = `rgba(255, 240, 185, ${Math.min(1, prox * 0.95)})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.8, s.size * prox * (w / 620)), 0, Math.PI * 2);
+          ctx.arc(sx, sy, Math.max(1.0, s.size * prox * (w / 580)), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       } else if (presetId === '3d-sacred-prism') {
-        // Rich sapphire-magenta sanctuary base
+        // Bright vibrant sapphire-magenta crystal prism stage
+        const beat = Math.pow(1 - ((t * 118) / 60) % 1, 3.0);
         const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#090418');
-        bg.addColorStop(0.5, '#1e0b3b');
-        bg.addColorStop(1, '#0b0820');
+        bg.addColorStop(0, '#100729');
+        bg.addColorStop(0.5, '#341266');
+        bg.addColorStop(1, '#120b38');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        // Diagonal glowing prism light bands
+        // Bright diagonal glowing prism light bands pulsing with beat
         const bandColors = [
-          'rgba(168, 85, 247, 0.22)',
-          'rgba(236, 72, 153, 0.18)',
-          'rgba(251, 191, 36, 0.18)',
-          'rgba(56, 189, 248, 0.16)',
+          `rgba(192, 102, 255, ${0.32 + beat * 0.22})`,
+          `rgba(244, 92, 178, ${0.28 + beat * 0.22})`,
+          `rgba(253, 210, 70, ${0.28 + beat * 0.22})`,
+          `rgba(56, 210, 255, ${0.28 + beat * 0.2})`,
         ];
         for (let i = 0; i < 4; i++) {
-          const offset = Math.sin(t * 0.28 + i * 1.5) * w * 0.12;
+          const offset = Math.sin(t * 0.55 + i * 1.5) * w * 0.14;
           const bx = w * (0.2 + i * 0.22) + offset;
           const grad = ctx.createLinearGradient(bx - w * 0.18, 0, bx + w * 0.18, h);
           grad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -353,7 +812,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           ctx.fill();
         }
 
-        // True 3D rotating crystal octahedron prisms with glowing translucent facets
+        // True 3D rotating crystal octahedron prisms with bright glowing facets
         const baseVerts: [number, number, number][] = [
           [0, 1.35, 0],
           [0, -1.35, 0],
@@ -374,23 +833,22 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         ];
 
         for (const pr of prisms3D) {
-          const ax = t * pr.rotSpeedX + pr.phase;
-          const ay = t * pr.rotSpeedY + pr.phase * 0.7;
+          const ax = t * pr.rotSpeedX * 1.8 + pr.phase;
+          const ay = t * pr.rotSpeedY * 1.8 + pr.phase * 0.7;
           const cosX = Math.cos(ax);
           const sinX = Math.sin(ax);
           const cosY = Math.cos(ay);
           const sinY = Math.sin(ay);
 
-          const driftX = pr.x + Math.sin(t * 0.2 + pr.phase) * 0.12;
-          const driftY = pr.y + Math.cos(t * 0.24 + pr.phase) * 0.09;
-          const persp = Math.min(w, h) * 0.62;
+          const driftX = pr.x + Math.sin(t * 0.4 + pr.phase) * 0.14;
+          const driftY = pr.y + Math.cos(t * 0.45 + pr.phase) * 0.1;
+          const persp = Math.min(w, h) * 0.64;
           const cx = w * 0.5 + (driftX / pr.z) * persp;
           const cy = h * 0.5 + (driftY / pr.z) * persp;
-          const rad = (pr.scale * persp) / pr.z;
-          const depthAlpha = Math.max(0.14, 1 - pr.z / 3.4);
+          const rad = ((pr.scale * persp) / pr.z) * (1 + beat * 0.12);
+          const depthAlpha = Math.max(0.24, 1 - pr.z / 3.4);
 
           const projected = baseVerts.map(([vx, vy, vz]) => {
-            // Rotate Y then X
             const x1 = vx * cosY - vz * sinY;
             const z1 = vx * sinY + vz * cosY;
             const y2 = vy * cosX - z1 * sinX;
@@ -404,7 +862,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
             const pb = projected[b];
             const pc = projected[c];
             const avgZ = (pa.z + pb.z + pc.z) / 3;
-            const facetLight = 0.05 + Math.max(0, (avgZ + 0.8) / 1.8) * 0.14 * depthAlpha;
+            const facetLight = (0.09 + Math.max(0, (avgZ + 0.8) / 1.8) * 0.24 * depthAlpha) * (1 + beat * 0.45);
 
             ctx.beginPath();
             ctx.moveTo(pa.x, pa.y);
@@ -412,60 +870,61 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
             ctx.lineTo(pc.x, pc.y);
             ctx.closePath();
 
-            ctx.fillStyle = `hsla(${pr.hue}, 88%, 68%, ${facetLight})`;
+            ctx.fillStyle = `hsla(${pr.hue}, 95%, 72%, ${Math.min(0.65, facetLight)})`;
             ctx.fill();
-            ctx.strokeStyle = `hsla(${pr.hue}, 95%, 80%, ${depthAlpha * 0.34})`;
-            ctx.lineWidth = Math.max(0.7, (w / 1200) * depthAlpha * 1.4);
+            ctx.strokeStyle = `hsla(${pr.hue}, 100%, 86%, ${Math.min(0.95, depthAlpha * (0.55 + beat * 0.35))})`;
+            ctx.lineWidth = Math.max(0.9, (w / 1050) * depthAlpha * 1.7);
             ctx.stroke();
           }
         }
 
         // Sparkling foreground light motes
         for (const s of stars3D) {
-          const sx = w * 0.5 + (s.x / s.z) * w * 0.45 + Math.sin(t * 0.4 + s.phase) * 14;
-          const sy = h * 0.5 + (s.y / s.z) * h * 0.45 + Math.cos(t * 0.35 + s.phase) * 10;
+          const sx = w * 0.5 + (s.x / s.z) * w * 0.45 + Math.sin(t * 0.8 + s.phase) * 16;
+          const sy = h * 0.5 + (s.y / s.z) * h * 0.45 + Math.cos(t * 0.7 + s.phase) * 12;
           if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
-          const tw = 0.35 + 0.65 * Math.sin(t * 2.1 + s.phase);
-          ctx.fillStyle = `rgba(255, 238, 210, ${tw * 0.55})`;
+          const tw = 0.45 + 0.55 * Math.sin(t * 3.5 + s.phase);
+          ctx.fillStyle = `rgba(255, 245, 215, ${Math.min(1, tw * (0.75 + beat * 0.35))})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.8, s.size * (w / 950)), 0, Math.PI * 2);
+          ctx.arc(sx, sy, Math.max(1.0, s.size * (w / 820)), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       } else if (presetId === '3d-stage-rays') {
-        // Modern worship concert / sanctuary stage haze
+        // Bright modern worship concert stage spotlights with beat pulse
+        const beat = Math.pow(1 - ((t * 122) / 60) % 1, 3.0);
         const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#040916');
-        bg.addColorStop(0.55, '#0b1838');
-        bg.addColorStop(1, '#120d0a');
+        bg.addColorStop(0, '#07112b');
+        bg.addColorStop(0.55, '#132863');
+        bg.addColorStop(1, '#1e140c');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        // Floor atmospheric golden-blue reflection horizon
+        // Floor atmospheric golden-blue reflection horizon pulsing on beat
         const floorGlow = ctx.createRadialGradient(
           w * 0.5,
           h * 0.92,
           0,
           w * 0.5,
           h * 0.92,
-          Math.max(w, h) * 0.72
+          Math.max(w, h) * (0.76 + beat * 0.14)
         );
-        floorGlow.addColorStop(0, 'rgba(251, 191, 36, 0.32)');
-        floorGlow.addColorStop(0.42, 'rgba(37, 99, 235, 0.22)');
+        floorGlow.addColorStop(0, `rgba(253, 212, 72, ${0.46 + beat * 0.32})`);
+        floorGlow.addColorStop(0.42, `rgba(56, 189, 248, ${0.32 + beat * 0.2})`);
         floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = floorGlow;
         ctx.fillRect(0, 0, w, h);
 
-        // 5 Volumetric 3D stage truss spotlights sweeping gracefully across haze
+        // 5 Bright Volumetric 3D stage truss spotlights sweeping energetically
         const spots = [
-          { x: 0.14, baseAngle: 0.32, sway: 0.14, speed: 0.38, color: 'rgba(56, 189, 248,' },
-          { x: 0.32, baseAngle: 0.14, sway: 0.12, speed: 0.31, color: 'rgba(251, 191, 36,' },
-          { x: 0.5, baseAngle: 0.0, sway: 0.1, speed: 0.24, color: 'rgba(255, 236, 179,' },
-          { x: 0.68, baseAngle: -0.14, sway: 0.12, speed: 0.33, color: 'rgba(251, 191, 36,' },
-          { x: 0.86, baseAngle: -0.32, sway: 0.14, speed: 0.4, color: 'rgba(96, 165, 250,' },
+          { x: 0.14, baseAngle: 0.32, sway: 0.18, speed: 0.72, color: 'rgba(56, 205, 255,' },
+          { x: 0.32, baseAngle: 0.14, sway: 0.16, speed: 0.62, color: 'rgba(253, 204, 56,' },
+          { x: 0.5, baseAngle: 0.0, sway: 0.14, speed: 0.5, color: 'rgba(255, 246, 200,' },
+          { x: 0.68, baseAngle: -0.14, sway: 0.16, speed: 0.64, color: 'rgba(253, 204, 56,' },
+          { x: 0.86, baseAngle: -0.32, sway: 0.18, speed: 0.75, color: 'rgba(96, 185, 255,' },
         ];
 
         for (let i = 0; i < spots.length; i++) {
@@ -473,31 +932,31 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           const originX = w * sp.x;
           const originY = -h * 0.04;
           const angle = sp.baseAngle + Math.sin(t * sp.speed + i * 1.4) * sp.sway;
-          const beamW = w * 0.13;
+          const beamW = w * (0.14 + beat * 0.03);
 
           // Bright lamp source flare at top truss
-          const flare = ctx.createRadialGradient(originX, h * 0.02, 0, originX, h * 0.02, w * 0.12);
-          flare.addColorStop(0, 'rgba(255, 252, 235, 0.72)');
-          flare.addColorStop(0.35, `${sp.color} 0.32)`);
+          const flare = ctx.createRadialGradient(originX, h * 0.02, 0, originX, h * 0.02, w * (0.14 + beat * 0.04));
+          flare.addColorStop(0, 'rgba(255, 255, 245, 0.92)');
+          flare.addColorStop(0.35, `${sp.color} ${0.46 + beat * 0.25})`);
           flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = flare;
-          ctx.fillRect(originX - w * 0.14, 0, w * 0.28, w * 0.16);
+          ctx.fillRect(originX - w * 0.18, 0, w * 0.36, w * 0.2);
 
           // Sweeping volumetric cone
           ctx.save();
           ctx.translate(originX, originY);
           ctx.rotate(angle);
           const coneGrad = ctx.createLinearGradient(0, 0, 0, h * 1.35);
-          const intensity = 0.16 + 0.06 * Math.sin(t * 0.7 + i * 2.1);
-          coneGrad.addColorStop(0, `${sp.color} ${intensity * 1.6})`);
-          coneGrad.addColorStop(0.55, `${sp.color} ${intensity * 0.65})`);
+          const intensity = 0.24 + beat * 0.2 + 0.08 * Math.sin(t * 1.3 + i * 2.1);
+          coneGrad.addColorStop(0, `${sp.color} ${Math.min(0.9, intensity * 1.65)})`);
+          coneGrad.addColorStop(0.55, `${sp.color} ${intensity * 0.72})`);
           coneGrad.addColorStop(1, `${sp.color} 0)`);
           ctx.fillStyle = coneGrad;
           ctx.beginPath();
-          ctx.moveTo(-beamW * 0.12, 0);
-          ctx.lineTo(beamW * 0.12, 0);
-          ctx.lineTo(beamW * 1.45, h * 1.35);
-          ctx.lineTo(-beamW * 1.45, h * 1.35);
+          ctx.moveTo(-beamW * 0.13, 0);
+          ctx.lineTo(beamW * 0.13, 0);
+          ctx.lineTo(beamW * 1.48, h * 1.35);
+          ctx.lineTo(-beamW * 1.48, h * 1.35);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
@@ -505,7 +964,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
         // 3D depth-drifting glowing haze particles
         for (const s of stars3D) {
-          s.z -= 0.005;
+          s.z -= 0.011;
           if (s.z < 0.25) {
             s.z = 3.0;
             s.x = (Math.random() - 0.5) * 2.4;
@@ -517,10 +976,10 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           const prox = Math.max(0, 1 - s.z / 3.0);
           ctx.fillStyle =
             s.hue === 40
-              ? `rgba(255, 224, 150, ${prox * 0.78})`
-              : `rgba(147, 210, 255, ${prox * 0.68})`;
+              ? `rgba(255, 236, 165, ${prox * 0.92})`
+              : `rgba(147, 226, 255, ${prox * 0.84})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.8, s.size * prox * (w / 620)), 0, Math.PI * 2);
+          ctx.arc(sx, sy, Math.max(1.0, s.size * prox * (w / 580)), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();

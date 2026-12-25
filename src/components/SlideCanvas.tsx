@@ -214,14 +214,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         isPreview={isPreview}
       />
 
-      {/* Contrast Scrim for maximum congregation readability */}
+      {/* Contrast Scrim for crisp congregation readability while keeping bright LED glow vibrant */}
       <div
         className="absolute inset-0 transition-opacity duration-500 pointer-events-none"
         style={{
           background: `radial-gradient(circle at center, rgba(0,0,0,${Math.max(
             0,
-            typography.overlayOpacity - 0.08
-          )}) 0%, rgba(0,0,0,${Math.min(0.92, typography.overlayOpacity + 0.22)}) 100%)`,
+            typography.overlayOpacity - 0.14
+          )}) 0%, rgba(0,0,0,${Math.min(0.78, typography.overlayOpacity + 0.08)}) 100%)`,
         }}
       />
 

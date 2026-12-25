@@ -37,6 +37,10 @@ export interface OnlineSongResult {
 }
 
 export type BackgroundPresetId =
+  | 'praise-pulse-3d'
+  | 'praise-stage-strobe'
+  | 'praise-eq-waves'
+  | 'praise-fire-glory'
   | '3d-worship-waves'
   | '3d-glory-tunnel'
   | '3d-sacred-prism'
@@ -220,7 +224,7 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
   textAlign: 'center',
   uppercase: false,
   textShadow: 'strong',
-  overlayOpacity: 0.32,
+  overlayOpacity: 0.2,
   showSongMeta: false,
   transition: 'fade',
   churchName: 'Selamat Beribadah',
@@ -228,6 +232,34 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
 };
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  {
+    id: 'praise-pulse-3d',
+    name: 'Pujian Jedag-Jedug 3D',
+    subtitle: 'Denyut beat laser & lorong nyala',
+    mood: 'Jedag-Jedug',
+    previewGradient: 'linear-gradient(135deg, #0b0630 0%, #db2777 45%, #06b6d4 78%, #fef08a 100%)',
+  },
+  {
+    id: 'praise-stage-strobe',
+    name: 'Konser Pujian Neon',
+    subtitle: 'Sorot lampu panggung & beat EQ',
+    mood: 'Jedag-Jedug',
+    previewGradient: 'linear-gradient(135deg, #071033 0%, #2563eb 38%, #ec4899 72%, #fbbf24 100%)',
+  },
+  {
+    id: 'praise-eq-waves',
+    name: 'Gelombang Beat 3D',
+    subtitle: 'Grid & gelombang beat menyala',
+    mood: 'Jedag-Jedug',
+    previewGradient: 'linear-gradient(135deg, #10052b 0%, #7c3aed 40%, #00e5ff 76%, #fde047 100%)',
+  },
+  {
+    id: 'praise-fire-glory',
+    name: 'Api Pujian Menyala',
+    subtitle: 'Ledakan cahaya emas penuh semangat',
+    mood: 'Pujian Nyala',
+    previewGradient: 'linear-gradient(135deg, #2b0707 0%, #dc2626 38%, #f97316 72%, #fef08a 100%)',
+  },
   {
     id: '3d-worship-waves',
     name: '3D Luminous Waves',
@@ -323,7 +355,7 @@ export const DEFAULT_PROJECTION_STATE: LiveProjectionState = {
   slideLines: [],
   totalSlides: 0,
   mode: 'logo',
-  backgroundId: 'golden-rays',
+  backgroundId: 'praise-pulse-3d',
   typography: DEFAULT_TYPOGRAPHY,
   updatedAt: Date.now(),
 };
