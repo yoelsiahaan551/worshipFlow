@@ -354,9 +354,11 @@ export const OperatorConsole: React.FC = () => {
   }, [applyTheme]);
 
   // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search
+  // Works seamlessly in BOTH "Cari" AND "Daftar" tabs so users never hit a dead end!
+  const activeOnlineQuery = leftTab === 'catalog' ? catalogSearch : searchQuery;
   useEffect(() => {
-    const q = searchQuery.trim();
-    if (q.length < 2 || sourceFilter === 'local') {
+    const q = activeOnlineQuery.trim();
+    if (q.length < 2 || (leftTab === 'search' && sourceFilter === 'local') || (leftTab !== 'search' && leftTab !== 'catalog')) {
       setOnlineResults([]);
       setKidungFragmentResults([]);
       setOnlineLoading(false);
@@ -396,7 +398,7 @@ export const OperatorConsole: React.FC = () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, sourceFilter]);
+  }, [activeOnlineQuery, leftTab, sourceFilter]);
 
   // Fetch active Bible chapter when Alkitab view is open
   useEffect(() => {
@@ -2254,6 +2256,53 @@ export const OperatorConsole: React.FC = () => {
                   >
                     Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
                   </button>
+                )}
+
+                {/* Auto Online Fallback right inside Daftar tab when user searches any song */}
+                {catalogSearch.trim().length >= 2 && (
+                  <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800/70 space-y-2">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                        <Globe className="h-3 w-3" />
+                        Hasil Pencarian Online ({onlineResults.length})
+                      </span>
+                      {onlineLoading && (
+                        <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
+                      )}
+                    </div>
+                    {onlineResults.slice(0, 8).map((res) => (
+                      <div
+                        key={res.id}
+                        onClick={() => handleSelectOnlineSong(res)}
+                        className="rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                              ONLINE
+                            </span>
+                            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {res.title}
+                            </p>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {res.artist}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSaveOnlineToLibrary(convertOnlineToSong(res));
+                          }}
+                          title="Simpan offline"
+                          className="shrink-0 rounded-md p-1 text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
