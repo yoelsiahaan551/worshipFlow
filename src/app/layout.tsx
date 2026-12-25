@@ -1,64 +1,69 @@
 import type { Metadata } from 'next';
 import {
   Plus_Jakarta_Sans,
+  Outfit,
+  Quicksand,
   Playfair_Display,
-  Montserrat,
-  Poppins,
-  Oswald,
+  Barlow_Condensed,
   Dancing_Script,
-  Pacifico,
+  Cormorant_Garamond,
   Caveat,
 } from 'next/font/google';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-plus-jakarta',
+  display: 'swap',
+});
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-outfit',
+  display: 'swap',
+});
+
+const quicksand = Quicksand({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-quicksand',
   display: 'swap',
 });
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
+  weight: ['400', '500', '600'],
   variable: '--font-playfair',
   display: 'swap',
 });
 
-const montserrat = Montserrat({
+const barlowCondensed = Barlow_Condensed({
   subsets: ['latin'],
-  variable: '--font-montserrat',
-  display: 'swap',
-});
-
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
-  display: 'swap',
-});
-
-const oswald = Oswald({
-  subsets: ['latin'],
-  variable: '--font-oswald',
+  weight: ['400', '500', '600'],
+  variable: '--font-barlow-condensed',
   display: 'swap',
 });
 
 const dancingScript = Dancing_Script({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['400', '500', '600'],
   variable: '--font-dancing',
   display: 'swap',
 });
 
-const pacifico = Pacifico({
+const cormorantItalic = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: '400',
-  variable: '--font-pacifico',
+  weight: ['500', '600'],
+  style: ['italic'],
+  variable: '--font-cormorant',
   display: 'swap',
 });
 
 const caveat = Caveat({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['400', '500', '600'],
   variable: '--font-caveat',
   display: 'swap',
 });
@@ -81,7 +86,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${playfair.variable} ${montserrat.variable} ${poppins.variable} ${oswald.variable} ${dancingScript.variable} ${pacifico.variable} ${caveat.variable} dark`}
+      className={`${plusJakarta.variable} ${outfit.variable} ${quicksand.variable} ${playfair.variable} ${barlowCondensed.variable} ${dancingScript.variable} ${cormorantItalic.variable} ${caveat.variable} dark`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-slate-50 text-slate-900 dark:bg-[#070a10] dark:text-slate-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">

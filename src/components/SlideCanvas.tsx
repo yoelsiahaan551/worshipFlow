@@ -20,21 +20,21 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const fontClass = useMemo(() => {
     switch (typography.fontFamily) {
       case 'serif':
-        return 'font-serif';
+        return 'font-serif font-medium tracking-normal';
       case 'display':
-        return 'font-display';
+        return 'font-display font-medium tracking-normal';
       case 'rounded':
-        return 'font-rounded';
+        return 'font-rounded font-medium tracking-normal';
       case 'condensed':
-        return 'font-condensed tracking-[0.04em]';
+        return 'font-condensed font-medium tracking-[0.03em]';
       case 'script':
-        return 'font-script font-bold tracking-normal';
+        return 'font-script font-medium tracking-wide';
       case 'brush':
-        return 'font-brush font-normal tracking-wide';
+        return 'font-brush italic font-medium tracking-wide';
       case 'handwriting':
-        return 'font-handwriting font-bold tracking-wide';
+        return 'font-handwriting font-medium tracking-wide';
       default:
-        return 'font-sans';
+        return 'font-sans font-medium tracking-tight';
     }
   }, [typography.fontFamily]);
 
@@ -68,7 +68,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const styledTextVisual = useMemo(() => {
     return {
       wrapperClass: '',
-      textClass: 'font-semibold tracking-tight',
+      textClass: 'font-medium',
       textStyle: {
         ...textShadowStyle,
         color: activeTextColor,

@@ -85,13 +85,13 @@ export interface FontPresetMeta {
 
 export const FONT_PRESETS: FontPresetMeta[] = [
   { id: 'sans', label: 'Modern Bersih', familyName: 'Plus Jakarta Sans', className: 'font-sans' },
-  { id: 'display', label: 'Tebal Tegas', familyName: 'Montserrat', className: 'font-display' },
+  { id: 'display', label: 'Rapi Modern', familyName: 'Outfit', className: 'font-display' },
   { id: 'script', label: 'Tulisan Sambung', familyName: 'Dancing Script', className: 'font-script' },
-  { id: 'brush', label: 'Sambung Tebal', familyName: 'Pacifico', className: 'font-brush' },
+  { id: 'brush', label: 'Miring Elegan', familyName: 'Cormorant Italic', className: 'font-brush' },
   { id: 'handwriting', label: 'Tulisan Tangan', familyName: 'Caveat', className: 'font-handwriting' },
-  { id: 'serif', label: 'Klasik Serif', familyName: 'Playfair Display', className: 'font-serif' },
-  { id: 'condensed', label: 'Sinema Tinggi', familyName: 'Oswald', className: 'font-condensed' },
-  { id: 'rounded', label: 'Lembut Bulat', familyName: 'Poppins', className: 'font-rounded' },
+  { id: 'serif', label: 'Klasik Elegan', familyName: 'Playfair Display', className: 'font-serif' },
+  { id: 'condensed', label: 'Tinggi Ramping', familyName: 'Barlow Condensed', className: 'font-condensed' },
+  { id: 'rounded', label: 'Minimalis Bulat', familyName: 'Quicksand', className: 'font-rounded' },
 ];
 
 export type TextStyleOption =
