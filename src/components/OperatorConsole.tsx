@@ -60,8 +60,10 @@ import {
 import {
   CATEGORY_LABELS,
   CatalogSongEntry,
+  ExtraHymnJson,
   WORSHIP_CATALOG,
   WorshipCategory,
+  buildExtraCatalogEntries,
   getCatalogLyricHooks,
 } from '@/data/worshipCatalog';
 import {
@@ -140,6 +142,7 @@ export const OperatorConsole: React.FC = () => {
   // Core Data
   const [songs, setSongs] = useState<Song[]>([]);
   const [onlineCacheSongs, setOnlineCacheSongs] = useState<Song[]>([]);
+  const [extraCatalog, setExtraCatalog] = useState<CatalogSongEntry[]>([]);
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -266,6 +269,18 @@ export const OperatorConsole: React.FC = () => {
     if (initialSongs.length > 0) {
       setSelectedSong(initialSongs[0]);
     }
+
+    // Lazily load 1,595 extra hymnbook entries (KK 802, NP 363, PPK 255, KPRI 175) so First Load JS stays fast
+    fetch('/hymn-catalog-extra.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: ExtraHymnJson | null) => {
+        if (json) {
+          setExtraCatalog(buildExtraCatalogEntries(json));
+        }
+      })
+      .catch(() => {
+        // Optional extra catalog
+      });
 
     void recoverSongsFromIdb().then((idbSongs) => {
       if (idbSongs && idbSongs.length > initialSongs.length) {
@@ -624,9 +639,14 @@ export const OperatorConsole: React.FC = () => {
     return scored.map(({ song, matchedSnippet }) => ({ song, matchedSnippet }));
   }, [songs, onlineCacheSongs, searchQuery]);
 
+  const allCatalogEntries = useMemo(
+    () => (extraCatalog.length > 0 ? [...WORSHIP_CATALOG, ...extraCatalog] : WORSHIP_CATALOG),
+    [extraCatalog]
+  );
+
   const filteredCatalog = useMemo(() => {
     const q = (leftTab === 'catalog' ? catalogSearch : searchQuery).trim();
-    const pool = WORSHIP_CATALOG.filter((entry) => {
+    const pool = allCatalogEntries.filter((entry) => {
       if (leftTab === 'catalog' && categoryFilter !== 'all' && entry.group !== categoryFilter) {
         return false;
       }
@@ -655,7 +675,7 @@ export const OperatorConsole: React.FC = () => {
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ entry, matchedSnippet }) => ({ entry, matchedSnippet }));
-  }, [leftTab, catalogSearch, searchQuery, categoryFilter]);
+  }, [allCatalogEntries, leftTab, catalogSearch, searchQuery, categoryFilter]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -759,9 +779,8 @@ export const OperatorConsole: React.FC = () => {
   };
 
   const handleSelectKidungFragment = async (hit: KidungFragmentResult) => {
-    // Check if this Kidung matches an entry in WORSHIP_CATALOG (which may already have builtin/offline lyrics!)
     if (hit.hymnCode) {
-      const catMatch = WORSHIP_CATALOG.find(
+      const catMatch = allCatalogEntries.find(
         (c) => c.hymnCode?.toLowerCase() === hit.hymnCode?.toLowerCase()
       );
       if (catMatch) {
@@ -1378,6 +1397,10 @@ export const OperatorConsole: React.FC = () => {
       case 'kj':
       case 'pkj':
       case 'nkb':
+      case 'kk':
+      case 'np':
+      case 'ppk':
+      case 'kpri':
         return 'text-emerald-600 dark:text-emerald-400';
       case 'natal':
         return 'text-red-600 dark:text-red-400';

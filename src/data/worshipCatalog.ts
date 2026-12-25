@@ -6,6 +6,10 @@ export type WorshipCategory =
   | 'kj'
   | 'pkj'
   | 'nkb'
+  | 'kk'
+  | 'np'
+  | 'ppk'
+  | 'kpri'
   | 'natal'
   | 'katolik'
   | 'western';
@@ -17,7 +21,7 @@ export interface CatalogSongEntry {
   group: WorshipCategory;
   category: string;
   hymnCode?: string;
-  hymnBook?: 'KJ' | 'PKJ' | 'NKB';
+  hymnBook?: 'KJ' | 'PKJ' | 'NKB' | 'KK' | 'NP' | 'PPK' | 'KPRI';
   hymnNumber?: number;
   referenceUrl?: string;
   lyricHooks?: string;
@@ -35,10 +39,52 @@ export const CATEGORY_LABELS: { id: 'all' | WorshipCategory; label: string }[] =
   { id: 'kj', label: 'KJ' },
   { id: 'pkj', label: 'PKJ' },
   { id: 'nkb', label: 'NKB' },
+  { id: 'kk', label: 'KK' },
+  { id: 'np', label: 'NP' },
+  { id: 'ppk', label: 'PPK' },
+  { id: 'kpri', label: 'KPRI' },
   { id: 'natal', label: 'Natal' },
   { id: 'katolik', label: 'Katolik' },
   { id: 'western', label: 'Barat' },
 ];
+
+export type ExtraHymnJson = Record<
+  'KK' | 'NP' | 'PPK' | 'KPRI',
+  [string, string, string][]
+>;
+
+export function buildExtraCatalogEntries(json: ExtraHymnJson): CatalogSongEntry[] {
+  const bookMeta: {
+    code: 'KK' | 'NP' | 'PPK' | 'KPRI';
+    group: WorshipCategory;
+    fullName: string;
+  }[] = [
+    { code: 'KK', group: 'kk', fullName: 'Kidung Keesaan' },
+    { code: 'NP', group: 'np', fullName: 'Nyanyian Pujian' },
+    { code: 'PPK', group: 'ppk', fullName: 'Puji-Pujian Kristen' },
+    { code: 'KPRI', group: 'kpri', fullName: 'Kidung Persekutuan Reformed Injili' },
+  ];
+
+  const entries: CatalogSongEntry[] = [];
+  for (const meta of bookMeta) {
+    const rows = json[meta.code] || [];
+    for (const [numStr, title, slug] of rows) {
+      entries.push({
+        id: `cat-${meta.group}-${numStr}`,
+        title: `${meta.code} ${numStr} — ${title}`,
+        artist: `${meta.fullName} ${numStr}`,
+        group: meta.group,
+        category: meta.fullName,
+        hymnCode: `${meta.code} ${numStr}`,
+        hymnBook: meta.code,
+        hymnNumber: parseInt(numStr, 10),
+        referenceUrl: slug ? `https://www.kidung.co${slug}` : undefined,
+        searchQuery: title.replace(/['’]/g, ''),
+      });
+    }
+  }
+  return entries;
+}
 
 const BUILTIN_KJ_MAP: Record<string, string> = {
   '2': 'builtin-suci-suci-suci',
@@ -1173,6 +1219,326 @@ export const WORSHIP_CATALOG: CatalogSongEntry[] = [
     group: 'pujian',
     category: 'Pujian & Penyembahan',
     searchQuery: 'Yesus Mulia JPCC',
+  },
+  {
+    id: 'cat-puj-yesus-kekasih-jiwaku',
+    title: 'Yesus Kekasih Jiwaku',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Yesus Kekasih Jiwaku',
+  },
+  {
+    id: 'cat-puj-sungguh-alangkah-baiknya',
+    title: 'Sungguh Alangkah Baiknya',
+    artist: 'Mazmur 133 / Pujian Rohani',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Sungguh Alangkah Baiknya',
+  },
+  {
+    id: 'cat-puj-kucinta-keluarga-tuhan',
+    title: 'Kucinta Keluarga Tuhan',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Kucinta Keluarga Tuhan',
+  },
+  {
+    id: 'cat-puj-hatiku-percaya',
+    title: 'Hatiku Percaya',
+    artist: 'Edward Chen / True Worshippers',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Hatiku Percaya',
+  },
+  {
+    id: 'cat-puj-bagimu-pujian',
+    title: 'BagiMu Pujian',
+    artist: 'True Worshippers / JPCC',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'BagiMu Pujian',
+  },
+  {
+    id: 'cat-puj-surya-bersinar',
+    title: 'Tuhan Ini Tugas Kami',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tuhan Ini Tugas Kami',
+  },
+  {
+    id: 'cat-puj-jadikanku-indah',
+    title: 'Jadikanku Rumah DoaMu',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Jadikanku Rumah DoaMu',
+  },
+  {
+    id: 'cat-puj-kusembah-kau-allahku',
+    title: 'Allahku Dahsyat',
+    artist: 'Franky Sihombing / True Worshippers',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Allahku Dahsyat',
+  },
+  {
+    id: 'cat-puj-nyanyi-dan-bersoraklah',
+    title: 'Nyanyi Dan Bersoraklah (Shout To The Lord ID)',
+    artist: 'True Worshippers / Darlene Zschech',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Nyanyi Dan Bersoraklah',
+  },
+  {
+    id: 'cat-puj-kudatang-ke-hadiratmu',
+    title: 'Ku Datang Ke HadiratMu',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Ku Datang Ke HadiratMu',
+  },
+  {
+    id: 'cat-puj-bapa-yang-mengasihiku',
+    title: 'Bapa Yang Mengasihiku',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Bapa Yang Mengasihiku',
+  },
+  {
+    id: 'cat-puj-karena-kita',
+    title: 'Karena Kita',
+    artist: 'True Worshippers / JPCC',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Karena Kita True Worshippers',
+  },
+  {
+    id: 'cat-puj-yesus-jawaban',
+    title: 'Yesus Jawaban',
+    artist: 'NDC Worship / GMS',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Yesus Jawaban',
+  },
+  {
+    id: 'cat-puj-curahkan-kuasamu',
+    title: 'Curahkan KuasaMu',
+    artist: 'GMS Live / JPCC Worship',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Curahkan KuasaMu',
+  },
+  {
+    id: 'cat-puj-ajar-kami-tuhan',
+    title: 'Ajar Kami Tuhan (Menghitung Hari-Hari)',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Ajar Kami Tuhan',
+  },
+  {
+    id: 'cat-puj-sungguh-besar-setiamu',
+    title: 'Sungguh Besar SetiaMu',
+    artist: 'Maria Shandi / Nikita',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Sungguh Besar SetiaMu',
+  },
+  {
+    id: 'cat-puj-ku-mau-bersyukur',
+    title: 'Ku Mau Bersyukur',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Ku Mau Bersyukur',
+  },
+  {
+    id: 'cat-puj-dengan-sayapmu',
+    title: 'Dengan SayapMu',
+    artist: 'Sari Simorangkir / GMB',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Dengan SayapMu',
+  },
+  {
+    id: 'cat-puj-el-shaddai',
+    title: 'El Shaddai (Tak Usah Ku Takut)',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tak Usah Ku Takut Allah Besertaku',
+  },
+  {
+    id: 'cat-puj-yesus-ku-cinta-kau',
+    title: 'Yesus Ku Cinta Kau',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Yesus Ku Cinta Kau',
+  },
+  {
+    id: 'cat-puj-bapa-sorgawi',
+    title: 'Bapa Sorgawi',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Bapa Sorgawi',
+  },
+  {
+    id: 'cat-puj-kasih-yesus-lebih-dari-semua',
+    title: 'Kasih Yesus Lebih Dari Semua',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Kasih Yesus Lebih Dari Semua',
+  },
+  {
+    id: 'cat-puj-bila-roh-allah-ada',
+    title: 'Bila Roh Allah Ada Di Dalamku',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Bila Roh Allah Ada Di Dalamku',
+  },
+  {
+    id: 'cat-puj-mengikut-yesus-keputusanku',
+    title: 'Mengikut Yesus Keputusanku',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Mengikut Yesus Keputusanku',
+  },
+  {
+    id: 'cat-puj-yesus-mengasihimu',
+    title: 'Di Doa Ibuku Namaku Disebut',
+    artist: 'Nikita / Pujian Rohani',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Di Doa Ibuku Namaku Disebut',
+  },
+  {
+    id: 'cat-puj-kudatang-padamu-tuhan',
+    title: 'Kudatang PadaMu (Sujud Di HadapanMu)',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Kudatang PadaMu',
+  },
+  {
+    id: 'cat-puj-hati-yang-gembira',
+    title: 'Hati Yang Gembira Adalah Obat',
+    artist: 'Pujian Rohani / Amsal 17:22',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Hati Yang Gembira Adalah Obat',
+  },
+  {
+    id: 'cat-puj-sukacita-melimpah',
+    title: 'Bersuka Dalam Tuhan',
+    artist: 'True Worshippers / Pujian Rohani',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Bersuka Dalam Tuhan',
+  },
+  {
+    id: 'cat-puj-bapa-ku-rindu',
+    title: 'Bapa Kurindu',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Bapa Kurindu',
+  },
+  {
+    id: 'cat-puj-tuhan-yang-benar',
+    title: 'Tuhan Yang Benar',
+    artist: 'JPCC Worship',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tuhan Yang Benar JPCC',
+  },
+  {
+    id: 'cat-puj-tak-berubah',
+    title: 'Kau Tak Berubah',
+    artist: 'JPCC Worship / GMS',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Kau Tak Berubah',
+  },
+  {
+    id: 'cat-puj-hadiratmu-membawa-kesembuhan',
+    title: 'HadiratMu Membawa Kesembuhan',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'HadiratMu Membawa Kesembuhan',
+  },
+  {
+    id: 'cat-puj-tiada-terukur',
+    title: 'Tiada Terukur Besar Kasih SetiaMu',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tiada Terukur Besar Kasih SetiaMu',
+  },
+  {
+    id: 'cat-puj-sungguh-ku-rindu',
+    title: 'Sungguh Ku Rindu (Ingin Selalu BersamaMu)',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Sungguh Ku Rindu',
+  },
+  {
+    id: 'cat-puj-dalam-yesus-kita-bersaudara',
+    title: 'Dalam Yesus Kita Bersaudara',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Dalam Yesus Kita Bersaudara',
+  },
+  {
+    id: 'cat-puj-kukan-terbang-tinggi',
+    title: 'Ku Kan Terbang Tinggi',
+    artist: 'Pujian Rohani Indonesia',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Ku Kan Terbang Tinggi',
+  },
+  {
+    id: 'cat-puj-yesus-sumber-hidupku',
+    title: 'Yesus Sumber Hidupku',
+    artist: 'GMS Live / NDC Worship',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Yesus Sumber Hidupku',
+  },
+  {
+    id: 'cat-puj-tuhan-ku-percaya',
+    title: 'Tuhan Ku Percaya',
+    artist: 'Symphony Worship / GMS',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tuhan Ku Percaya',
+  },
+  {
+    id: 'cat-puj-tetap-ku-sembah',
+    title: 'Tetap Ku Sembah',
+    artist: 'GMS Live / JPCC Worship',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'Tetap Ku Sembah',
+  },
+  {
+    id: 'cat-puj-kasihmu-tiada-berujung',
+    title: 'KasihMu Tiada Berujung',
+    artist: 'NDC Worship / JPCC',
+    group: 'pujian',
+    category: 'Pujian & Penyembahan',
+    searchQuery: 'KasihMu Tiada Berujung',
   },
 
   // ================= KIDUNG JEMAAT (KJ), PKJ, NKB =================
