@@ -978,99 +978,6 @@ export const OperatorConsole: React.FC = () => {
     return parseLyricsToSlides(liveSongRef.rawLyrics);
   }, [liveSongRef]);
 
-  const activeBgPreset = useMemo(
-    () => BACKGROUND_PRESETS.find((b) => b.id === liveState.backgroundId) ?? BACKGROUND_PRESETS[0],
-    [liveState.backgroundId]
-  );
-
-  const activeLiveCardStyle = useMemo<React.CSSProperties>(() => {
-    if (liveState.backgroundId === 'custom-image' && liveState.customBackgroundUrl) {
-      return {
-        backgroundImage: `linear-gradient(180deg, rgba(4,7,16,0.4) 0%, rgba(4,7,16,0.62) 100%), url(${liveState.customBackgroundUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      };
-    }
-    return {
-      backgroundImage: `linear-gradient(180deg, rgba(4,7,16,0.3) 0%, rgba(4,7,16,0.56) 100%), ${activeBgPreset.previewGradient}`,
-    };
-  }, [liveState.backgroundId, liveState.customBackgroundUrl, activeBgPreset]);
-
-  // Tampilan 1 (Layar Lirik / Ayat di Kolom Tengah — selalu terang menampilkan background + lirik yang dipilih)
-  const middleStageState = useMemo<LiveProjectionState>(() => {
-    if (centerView === 'bible' && bibleSlides.length > 0) {
-      const activeKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
-      let targetIdx = 0;
-      if (liveState.songId === activeKey && bibleSlides[liveState.slideIndex]) {
-        targetIdx = liveState.slideIndex;
-      } else if (highlightedVerse !== null) {
-        const foundIdx = bibleSlides.findIndex(
-          (s) => highlightedVerse >= s.startVerse && highlightedVerse <= s.endVerse
-        );
-        if (foundIdx >= 0) targetIdx = foundIdx;
-      }
-      const s = bibleSlides[targetIdx] ?? bibleSlides[0];
-      const refText = `${bibleBook.name} ${bibleChapter}:${s.startVerse}${
-        s.endVerse !== s.startVerse ? `-${s.endVerse}` : ''
-      } (${bibleTranslation})`;
-      return {
-        ...liveState,
-        contentType: 'scripture',
-        scriptureReference: refText,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        songId: activeKey,
-        songTitle: `${bibleBook.name} ${bibleChapter}`,
-        songArtist: bibleTranslation,
-        slideIndex: targetIdx,
-        slideLabel: refText,
-        slideLines: s.lines,
-        totalSlides: bibleSlides.length,
-        mode: 'live',
-      };
-    }
-
-    if (selectedSong && selectedSlides.length > 0) {
-      const targetIdx =
-        liveState.songId === selectedSong.id && selectedSlides[liveState.slideIndex]
-          ? liveState.slideIndex
-          : 0;
-      const s = selectedSlides[targetIdx] ?? selectedSlides[0];
-      return {
-        ...liveState,
-        contentType: 'song',
-        scriptureReference: undefined,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        songId: selectedSong.id,
-        songTitle: selectedSong.title,
-        songArtist: selectedSong.artist,
-        slideIndex: targetIdx,
-        slideLabel: s.label,
-        slideLines: s.lines,
-        totalSlides: selectedSlides.length,
-        mode: 'live',
-      };
-    }
-
-    return {
-      ...liveState,
-      mode: 'live',
-    };
-  }, [
-    centerView,
-    bibleSlides,
-    bibleTranslation,
-    bibleBook,
-    bibleChapter,
-    highlightedVerse,
-    selectedSong,
-    selectedSlides,
-    liveState,
-  ]);
-
   const projectSlide = useCallback(
     (song: Song, slideIndex: number, forceLive = false) => {
       const slides = parseLyricsToSlides(song.rawLyrics);
@@ -3028,51 +2935,6 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* TAMPILAN 1 (TENGAH): Layar Lirik / Ayat dengan Background Aktif */}
-              {bibleSlides.length > 0 && (
-                <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#090e1a] px-4 py-2.5 flex items-center gap-3.5">
-                  <div
-                    className={`relative w-[210px] sm:w-[244px] aspect-video shrink-0 rounded-xl overflow-hidden border transition-all duration-300 ${
-                      projectorConnected
-                        ? 'border-emerald-400 ring-2 ring-emerald-400/45 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
-                        : 'border-indigo-400/70 shadow-md'
-                    }`}
-                  >
-                    <SlideCanvas state={middleStageState} isPreview className="h-full w-full" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                        Tampilan Layar Tengah
-                      </span>
-                      {projectorConnected && (
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Proyektor Menyala
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {middleStageState.slideLabel}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                      {projectorConnected
-                        ? 'Aktif sinkron bersama Monitor Proyektor di sebelah kanan.'
-                        : 'Nyalakan proyektor agar Monitor Proyektor di sebelah kanan ikut menyala.'}
-                    </p>
-                    {!projectorConnected && (
-                      <button
-                        type="button"
-                        onClick={openProjectorWindow}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer pt-0.5"
-                      >
-                        Nyalakan Proyektor →
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
               {(liveState.mode === 'clear' || liveState.mode === 'black') && (
                 <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
                   <span className="text-sky-800 dark:text-sky-200 font-medium">
@@ -3114,8 +2976,6 @@ export const OperatorConsole: React.FC = () => {
                         highlightedVerse >= slide.startVerse &&
                         highlightedVerse <= slide.endVerse;
 
-                      const isLiveOnAir = isLive && projectorConnected;
-
                       return (
                         <button
                           key={slide.id}
@@ -3125,44 +2985,37 @@ export const OperatorConsole: React.FC = () => {
                             setHighlightedVerse(slide.startVerse);
                             projectBibleSlide(idx);
                           }}
-                          style={isLiveOnAir ? activeLiveCardStyle : undefined}
-                          className={`text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-start ${
-                            isLiveOnAir
-                              ? 'border-emerald-400 border-l-emerald-400 ring-2 ring-emerald-400/60 shadow-[0_0_24px_rgba(16,185,129,0.28)]'
-                              : isLive
-                              ? 'border-amber-500 border-l-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] ring-1 ring-amber-400/50'
+                          className={`text-left rounded-xl border border-l-4 border-l-indigo-500 dark:border-l-indigo-400 p-4 transition-all cursor-pointer flex flex-col justify-start ${
+                            isLive
+                              ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
                               : isQueued
-                              ? 'border-sky-500 border-l-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
+                              ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
                               : isHighlighted
-                              ? 'border-indigo-400 border-l-indigo-500 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35 ring-1 ring-indigo-400/50'
-                              : 'border-slate-200 border-l-indigo-500 dark:border-l-indigo-400 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-indigo-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                              ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35 ring-1 ring-indigo-400/50'
+                              : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-indigo-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
-                            <span
-                              className={`text-[11px] font-bold uppercase tracking-wide ${
-                                isLiveOnAir
-                                  ? 'text-amber-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
-                                  : 'text-indigo-600 dark:text-indigo-400'
-                              }`}
-                            >
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
                               {bibleBook.name} {bibleChapter}:{slide.startVerse}
                               {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
                             </span>
                             {isLive && (
                               <span
                                 className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
-                                  isLiveOnAir
-                                    ? 'text-emerald-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]'
+                                  projectorConnected
+                                    ? 'text-emerald-600 dark:text-emerald-400'
                                     : 'text-amber-600 dark:text-amber-400'
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
-                                    isLiveOnAir ? 'bg-emerald-400 animate-pulse' : 'bg-amber-500'
+                                    projectorConnected
+                                      ? 'bg-emerald-500 animate-pulse'
+                                      : 'bg-amber-500'
                                   }`}
                                 />
-                                {isLiveOnAir ? 'SEDANG TAYANG' : 'DIPILIH'}
+                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
                               </span>
                             )}
                             {isQueued && (
@@ -3173,13 +3026,7 @@ export const OperatorConsole: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <div
-                            className={`text-[13.5px] leading-relaxed space-y-1 ${
-                              isLiveOnAir
-                                ? 'font-semibold text-white text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]'
-                                : 'font-medium text-slate-800 dark:text-slate-100'
-                            }`}
-                          >
+                          <div className="text-[13.5px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 space-y-1">
                             {slide.lines.map((line, i) => (
                               <p key={i}>{line}</p>
                             ))}
@@ -3306,52 +3153,6 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* TAMPILAN 1 (TENGAH): Layar Lirik dengan Background Aktif */}
-              {selectedSlides.length > 0 && (
-                <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#090e1a] px-4 py-2.5 flex items-center gap-3.5">
-                  <div
-                    className={`relative w-[210px] sm:w-[244px] aspect-video shrink-0 rounded-xl overflow-hidden border transition-all duration-300 ${
-                      projectorConnected
-                        ? 'border-emerald-400 ring-2 ring-emerald-400/45 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
-                        : 'border-amber-400/70 shadow-md'
-                    }`}
-                  >
-                    <SlideCanvas state={middleStageState} isPreview className="h-full w-full" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                        Tampilan Layar Tengah
-                      </span>
-                      {projectorConnected && (
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Proyektor Menyala
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {selectedSong.title} • Slide {middleStageState.slideIndex + 1}/
-                      {selectedSlides.length}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                      {projectorConnected
-                        ? 'Aktif sinkron bersama Monitor Proyektor di sebelah kanan.'
-                        : 'Nyalakan proyektor agar Monitor Proyektor di sebelah kanan ikut menyala.'}
-                    </p>
-                    {!projectorConnected && (
-                      <button
-                        type="button"
-                        onClick={openProjectorWindow}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer pt-0.5"
-                      >
-                        Nyalakan Proyektor →
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
               {/* Clear / Black Lock Banner so operator knows lyrics are hidden while browsing slides */}
               {(liveState.mode === 'clear' || liveState.mode === 'black') && (
                 <div className="shrink-0 border-b border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/35 px-4 py-2 flex items-center justify-between gap-2 text-xs">
@@ -3381,33 +3182,26 @@ export const OperatorConsole: React.FC = () => {
                       isThisSlideSelected &&
                       (liveState.mode === 'clear' || liveState.mode === 'black');
 
-                    const isThisSlideOnAir = isThisSlideLive && projectorConnected;
-
                     return (
                       <button
                         key={slide.id}
                         type="button"
                         onClick={() => projectSlide(selectedSong, idx)}
-                        style={isThisSlideOnAir ? activeLiveCardStyle : undefined}
-                        className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${
-                          isThisSlideOnAir
-                            ? 'border-emerald-400 border-l-emerald-400 ring-2 ring-emerald-400/60 shadow-[0_0_24px_rgba(16,185,129,0.28)]'
-                            : `${getSectionAccentBorder(slide.type)} ${
-                                isThisSlideLive
-                                  ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] ring-1 ring-amber-400/50'
-                                  : isThisSlideQueued
-                                  ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
-                                  : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
-                              }`
+                        className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${getSectionAccentBorder(
+                          slide.type
+                        )} ${
+                          isThisSlideLive
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            : isThisSlideQueued
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
+                            : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-2.5">
                           <span
-                            className={`text-[11px] font-bold uppercase tracking-wide ${
-                              isThisSlideOnAir
-                                ? 'text-amber-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
-                                : getSectionBadgeClasses(slide.type)
-                            }`}
+                            className={`text-[11px] font-bold uppercase tracking-wide ${getSectionBadgeClasses(
+                              slide.type
+                            )}`}
                           >
                             {slide.label}
                           </span>
@@ -3415,19 +3209,19 @@ export const OperatorConsole: React.FC = () => {
                             {isThisSlideLive && (
                               <span
                                 className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
-                                  isThisSlideOnAir
-                                    ? 'text-emerald-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]'
+                                  projectorConnected
+                                    ? 'text-emerald-600 dark:text-emerald-400'
                                     : 'text-amber-600 dark:text-amber-400'
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
-                                    isThisSlideOnAir
-                                      ? 'bg-emerald-400 animate-pulse'
+                                    projectorConnected
+                                      ? 'bg-emerald-500 animate-pulse'
                                       : 'bg-amber-500'
                                   }`}
                                 />
-                                {isThisSlideOnAir ? 'SEDANG TAYANG' : 'DIPILIH'}
+                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
                               </span>
                             )}
                             {isThisSlideQueued && (
@@ -3437,25 +3231,13 @@ export const OperatorConsole: React.FC = () => {
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
                             )}
-                            <span
-                              className={`text-[11px] font-mono font-semibold ${
-                                isThisSlideOnAir
-                                  ? 'text-white/80 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
-                                  : 'text-slate-400 dark:text-slate-500'
-                              }`}
-                            >
+                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
                               #{idx + 1}
                             </span>
                           </div>
                         </div>
 
-                        <div
-                          className={`text-[14px] leading-relaxed whitespace-pre-line my-auto ${
-                            isThisSlideOnAir
-                              ? 'font-semibold text-white text-center drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]'
-                              : 'font-medium text-slate-800 dark:text-slate-100'
-                          }`}
-                        >
+                        <div className="text-[14px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 whitespace-pre-line my-auto">
                           {slide.lines.join('\n')}
                         </div>
                       </button>
@@ -3540,12 +3322,12 @@ export const OperatorConsole: React.FC = () => {
               )}
             </div>
 
-            {/* 16:9 Live Preview Canvas — clearly lights up when Projector is active, dimmed standby when inactive */}
+            {/* 16:9 Live Preview Canvas */}
             <div
-              className={`relative w-full aspect-video rounded-xl overflow-hidden border transition-all duration-300 ${
-                projectorConnected
-                  ? 'border-emerald-400 ring-2 ring-emerald-400/50 shadow-[0_0_28px_rgba(16,185,129,0.34)]'
-                  : 'border-slate-300 dark:border-slate-800 opacity-45 grayscale-[35%] shadow-sm'
+              className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
+                projectorConnected && liveState.mode === 'live'
+                  ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
+                  : 'border-slate-300 dark:border-slate-700/80'
               }`}
             >
               <SlideCanvas state={liveState} isPreview className="h-full w-full" />
