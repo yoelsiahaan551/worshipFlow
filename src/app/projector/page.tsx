@@ -71,6 +71,24 @@ export default function ProjectorPage() {
     };
   }, []);
 
+  // Auto-request fullscreen when launched on an external projector monitor (?external=1)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('external') === '1') {
+      const tryAutoFs = async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch {
+          // Some browsers require 1 click on the popup window; fallback button stays visible
+        }
+      };
+      void tryAutoFs();
+    }
+  }, []);
+
   // Track fullscreen status + auto-hide mouse cursor & hint so congregation sees ZERO UI
   useEffect(() => {
     const onFsChange = () => {

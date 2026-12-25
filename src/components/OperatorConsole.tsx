@@ -97,6 +97,25 @@ import { ProjectorGuideModal } from '@/components/ProjectorGuideModal';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
 
+interface ScreenDetailed extends Screen {
+  availLeft: number;
+  availTop: number;
+  left: number;
+  top: number;
+  isPrimary: boolean;
+  isInternal?: boolean;
+  label?: string;
+}
+
+interface ScreenDetails {
+  screens: ScreenDetailed[];
+  currentScreen: ScreenDetailed;
+}
+
+type MultiScreenWindow = Window & {
+  getScreenDetails?: () => Promise<ScreenDetails>;
+};
+
 export const OperatorConsole: React.FC = () => {
   // Theme (Dark / Light mode for Multimedia comfort)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -627,27 +646,85 @@ export const OperatorConsole: React.FC = () => {
     [updateTypography]
   );
 
-  const openProjectorWindow = useCallback(() => {
+  const openProjectorWindow = useCallback(async () => {
     if (projectorWindowRef.current && !projectorWindowRef.current.closed) {
       projectorWindowRef.current.focus();
-      showToast('Layar Proyektor sudah terbuka — geser ke monitor proyektor.');
+      showToast('Layar Proyektor sudah aktif di jendela terpisah.');
       return;
     }
 
     saveLiveStateToStorage(liveStateRef.current);
-    const popup = window.open(
-      '/projector/',
-      'WorshellProjector',
-      'popup=yes,width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
-    );
+
+    let targetScreen: ScreenDetailed | null = null;
+    let totalScreens = 1;
+
+    // Use Chromium/Edge Multi-Screen Window Management API to auto-launch directly on the Projector (2nd monitor)
+    try {
+      const win = window as MultiScreenWindow;
+      if (typeof win.getScreenDetails === 'function') {
+        const details = await win.getScreenDetails();
+        totalScreens = details.screens.length;
+        targetScreen =
+          details.screens.find((s) => s !== details.currentScreen && !s.isPrimary) ||
+          details.screens.find((s) => s !== details.currentScreen) ||
+          details.screens.find((s) => !s.isPrimary) ||
+          null;
+      }
+    } catch {
+      // Permission declined or unsupported browser — fallback below
+    }
+
+    let features = 'popup=yes,menubar=no,toolbar=no,location=no,status=no';
+    let url = '/projector/';
+
+    if (targetScreen) {
+      // Automatically place directly on the Projector screen (Monitor 2) at full screen size!
+      const left = Math.round(targetScreen.left);
+      const top = Math.round(targetScreen.top);
+      const width = Math.round(targetScreen.width);
+      const height = Math.round(targetScreen.height);
+      features += `,left=${left},top=${top},width=${width},height=${height}`;
+      url = '/projector/?external=1';
+    } else {
+      // Only 1 display detected (or Windows is on Duplicate instead of Extend):
+      // Open a compact window instead of covering the entire Operator laptop screen!
+      const width = 640;
+      const height = 380;
+      const left = Math.max(0, Math.round(window.screen.availWidth - width - 32));
+      const top = Math.max(0, Math.round(window.screen.availHeight - height - 48));
+      features += `,left=${left},top=${top},width=${width},height=${height}`;
+    }
+
+    const popup = window.open(url, 'WorshellProjector', features);
 
     if (!popup) {
-      showToast('Pop-up diblokir browser! Izinkan pop-up untuk membuka layar proyektor.');
+      showToast('Pop-up diblokir browser! Izinkan pop-up di pojok kanan atas browser.');
       return;
     }
 
     projectorWindowRef.current = popup;
-    showToast('Layar Proyektor dibuka! Geser ke monitor proyektor lalu tekan F (Fullscreen).');
+
+    if (targetScreen) {
+      // Keep Operator laptop focused so operator can immediately control songs while Projector is on Screen 2!
+      try {
+        popup.moveTo(targetScreen.left, targetScreen.top);
+        popup.resizeTo(targetScreen.width, targetScreen.height);
+      } catch {
+        // Ignore cross-window move restrictions
+      }
+      setTimeout(() => window.focus(), 250);
+      showToast(
+        'Layar Proyektor otomatis dibuka di Monitor 2! Laptop Anda tetap menjadi Panel Operator.'
+      );
+    } else if (totalScreens <= 1) {
+      showToast(
+        'Baru 1 layar terdeteksi. Colok proyektor → tekan Win + P → pilih Extend (Perluas) agar otomatis Fullscreen di proyektor.'
+      );
+    } else {
+      showToast(
+        'Jendela Proyektor dibuka — geser ke layar proyektor kedua lalu tekan F (Fullscreen).'
+      );
+    }
   }, [showToast]);
 
   const toggleSingleScreenFullscreen = useCallback(async () => {
