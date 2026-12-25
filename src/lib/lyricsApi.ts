@@ -425,8 +425,9 @@ function parseKidungWikitext(wikitext: string): KidungLyricsData | null {
   if (!wikitext || wikitext.length < 20) return null;
 
   // Parse MediaWiki template fields: |Key = Value (multiline until next |Key= or }})
+  // Use [ \t]* after "=" so an empty field (e.g. "|penerjemah =\n\n|B1 =") never swallows |B1!
   const fields = new Map<string, string>();
-  const fieldRegex = /^\|\s*([A-Za-z0-9_]+)\s*=\s*([\s\S]*?)(?=\n\|\s*[A-Za-z0-9_]+\s*=|\n\}\}|$)/gm;
+  const fieldRegex = /^\|\s*([A-Za-z0-9_]+)\s*=[ \t]*([\s\S]*?)(?=\n\|\s*[A-Za-z0-9_]+\s*=|\n\}\}|$)/gm;
   let match: RegExpExecArray | null;
   while ((match = fieldRegex.exec(wikitext)) !== null) {
     const key = match[1].trim();
