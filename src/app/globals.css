@@ -120,8 +120,8 @@
   background: rgba(100, 116, 139, 0.7);
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.45);
+  background: rgba(115, 115, 115, 0.45);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+  background: rgba(163, 163, 163, 0.7);
 }

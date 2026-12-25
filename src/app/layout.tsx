@@ -89,7 +89,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${outfit.variable} ${quicksand.variable} ${playfair.variable} ${barlowCondensed.variable} ${dancingScript.variable} ${cormorantItalic.variable} ${caveat.variable} dark`}
       suppressHydrationWarning
     >
-      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-[#070a10] dark:text-slate-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">
+      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-black dark:text-neutral-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">
         {children}
       </body>
     </html>

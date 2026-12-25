@@ -136,7 +136,7 @@ const GoogleLyricSnippet: React.FC<{ snippet: string; query: string }> = ({
 }) => {
   const parts = highlightSnippetParts(snippet, query);
   return (
-    <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2">
+    <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-neutral-400 line-clamp-2">
       &hellip;
       {parts.map((part, i) =>
         part.matched ? (
@@ -2303,7 +2303,7 @@ export const OperatorConsole: React.FC = () => {
 
   if (!hydrated) {
     return (
-      <div className="h-screen w-screen bg-slate-50 dark:bg-[#070a10] flex items-center justify-center text-slate-500 dark:text-slate-400 text-sm gap-2">
+      <div className="h-screen w-screen bg-slate-50 dark:bg-[#000000] flex items-center justify-center text-slate-500 dark:text-neutral-400 text-sm gap-2">
         <Loader2 className="h-5 w-5 animate-spin text-amber-500" />
         Memuat Worshell...
       </div>
@@ -2340,7 +2340,7 @@ export const OperatorConsole: React.FC = () => {
           void handleFilesAdded(e.dataTransfer.files);
         }
       }}
-      className="relative h-screen w-screen overflow-hidden flex flex-col bg-slate-100 dark:bg-[#070a10] text-slate-900 dark:text-slate-100 transition-colors duration-200"
+      className="relative h-screen w-screen overflow-hidden flex flex-col bg-slate-100 dark:bg-[#000000] text-slate-900 dark:text-neutral-100 transition-colors duration-200"
     >
       {/* Hidden File Inputs */}
       <input
@@ -2369,8 +2369,8 @@ export const OperatorConsole: React.FC = () => {
 
       {/* GLOBAL DRAG & DROP OVERLAY FOR PPT, IMAGES & VIDEOS */}
       {isDraggingFile && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
-          <div className="w-full max-w-lg rounded-2xl border-2 border-dashed border-amber-400 bg-slate-900/95 px-8 py-10 text-center shadow-2xl space-y-3">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+          <div className="w-full max-w-lg rounded-2xl border-2 border-dashed border-amber-400 bg-neutral-950/95 px-8 py-10 text-center shadow-2xl space-y-3">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
               <Upload className="h-7 w-7" />
             </div>
@@ -2385,7 +2385,7 @@ export const OperatorConsole: React.FC = () => {
       )}
 
       {/* TOP HEADER BAR */}
-      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shadow-xs">
+      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-neutral-800/90 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shadow-xs">
         {/* Brand + Desktop Menu Bar + Live Status */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="flex items-center gap-2.5 shrink-0">
@@ -2426,15 +2426,15 @@ export const OperatorConsole: React.FC = () => {
                     }}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                       isOpen
-                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-950 dark:text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                        ? 'bg-slate-200 dark:bg-neutral-800 text-slate-950 dark:text-white'
+                        : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800/70 hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
                     {menu.label}
                   </button>
 
                   {isOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-[#111622] p-1.5 shadow-2xl z-50 text-xs">
+                    <div className="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-[#121212] p-1.5 shadow-2xl z-50 text-xs">
                       {menu.id === 'file' && (
                         <>
                           <button
@@ -2443,7 +2443,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               handleNewSchedule();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Jadwal Baru</span>
                           </button>
@@ -2453,21 +2453,21 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               importInputRef.current?.click();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Buka Jadwal / Import...</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+O
                             </kbd>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
                               handleExportScheduleOnly();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Simpan Jadwal Ibadah (.json)</span>
                           </button>
@@ -2477,21 +2477,21 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               handleExportBackup();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Simpan Backup Lengkap</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+S
                             </kbd>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
                               mediaUploadInputRef.current?.click();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Upload PPT (.pptx) &amp; Media...</span>
                           </button>
@@ -2501,7 +2501,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               bgUploadInputRef.current?.click();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Upload Background Video / Gambar...</span>
                           </button>
@@ -2516,7 +2516,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setLeftTab('schedule');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Buka Tab Jadwal ({scheduleSongs.length})</span>
                           </button>
@@ -2527,7 +2527,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               if (selectedSong) toggleInSchedule(selectedSong);
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
                           >
                             <span>
                               {isSelectedInSchedule
@@ -2541,11 +2541,11 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               handleStartFirstScheduleSong();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Mulai dari Lagu Pertama</span>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
@@ -2568,7 +2568,7 @@ export const OperatorConsole: React.FC = () => {
                               setEditingReferenceUrl(undefined);
                               setEditingSong(null);
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Tambah Lagu Baru</span>
                           </button>
@@ -2582,7 +2582,7 @@ export const OperatorConsole: React.FC = () => {
                                 setEditingSong(selectedSong);
                               }
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
                           >
                             <span>Edit Lirik Lagu Ini</span>
                           </button>
@@ -2594,14 +2594,14 @@ export const OperatorConsole: React.FC = () => {
                               setCenterView('song');
                               setTimeout(() => searchInputRef.current?.focus(), 0);
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Cari Lagu / Sepenggal Lirik</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+F
                             </kbd>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
@@ -2609,7 +2609,7 @@ export const OperatorConsole: React.FC = () => {
                               setLeftTab('bible');
                               setCenterView('bible');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Buka Alkitab (66 Kitab)</span>
                           </button>
@@ -2620,7 +2620,7 @@ export const OperatorConsole: React.FC = () => {
                               setLeftTab('media');
                               if (pptDecks.length > 0) setCenterView('ppt');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Buka Tab PPT &amp; Media</span>
                           </button>
@@ -2630,7 +2630,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setStudioTab('announcements');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Buka Pengumuman / Warta</span>
                           </button>
@@ -2645,7 +2645,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               void openProjectorWindow();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Tayangkan ke Proyektor</span>
                           </button>
@@ -2655,7 +2655,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               void openExternalProjectorWindow();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>
                               {isDesktopApp
@@ -2683,18 +2683,18 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               void toggleSingleScreenFullscreen();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Mode 1 Layar Fullscreen</span>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
                               setProjectionMode('live');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Tampilkan Lirik</span>
                           </button>
@@ -2704,10 +2704,10 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setProjectionMode('clear');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Clear Teks</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               C
                             </kbd>
                           </button>
@@ -2717,10 +2717,10 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setProjectionMode('logo');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Layar Sambutan</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               L
                             </kbd>
                           </button>
@@ -2730,24 +2730,24 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setProjectionMode('black');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Layar Gelap</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               B
                             </kbd>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
                               stepLiveSlide(-1);
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Slide Sebelumnya</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               ←
                             </kbd>
                           </button>
@@ -2757,10 +2757,10 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               stepLiveSlide(1);
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Slide Berikutnya</span>
-                            <kbd className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               →
                             </kbd>
                           </button>
@@ -2775,7 +2775,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               toggleTheme();
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>
                               Ganti ke Mode {theme === 'dark' ? 'Terang (Light)' : 'Gelap (Dark)'}
@@ -2787,7 +2787,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setStudioTab('backgrounds');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Pilih Background Ibadah</span>
                           </button>
@@ -2797,11 +2797,11 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setStudioTab('typography');
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Atur Teks Sambutan & Ukuran</span>
                           </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
@@ -2811,7 +2811,7 @@ export const OperatorConsole: React.FC = () => {
                                 'Warna teks dikembalikan ke default (Putih)'
                               );
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Kembalikan Warna Teks Putih</span>
                           </button>
@@ -2832,7 +2832,7 @@ export const OperatorConsole: React.FC = () => {
                                 'Pengaturan teks dikembalikan ke default'
                               );
                             }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>Reset Tampilan Teks Default</span>
                           </button>
@@ -2847,7 +2847,7 @@ export const OperatorConsole: React.FC = () => {
 
           {projectorConnected && (
             <>
-              <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+              <div className="h-5 w-px bg-slate-200 dark:bg-neutral-800 hidden sm:block" />
               <div
                 className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold ${
                   liveState.mode === 'live'
@@ -2856,7 +2856,7 @@ export const OperatorConsole: React.FC = () => {
                     ? 'text-sky-600 dark:text-sky-400'
                     : liveState.mode === 'logo'
                     ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    : 'text-slate-500 dark:text-neutral-400'
                 }`}
               >
                 <span
@@ -2881,7 +2881,7 @@ export const OperatorConsole: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Ganti ke Mode Terang (Light)' : 'Ganti ke Mode Gelap (Dark)'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-slate-100 dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             {theme === 'dark' ? (
               <>
@@ -2902,7 +2902,7 @@ export const OperatorConsole: React.FC = () => {
               setEditingReferenceUrl(undefined);
               setEditingSong(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Tambah Lagu</span>
@@ -2912,7 +2912,7 @@ export const OperatorConsole: React.FC = () => {
             type="button"
             onClick={handleExportBackup}
             title="Backup daftar lagu (.json)"
-            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
           </button>
@@ -2921,7 +2921,7 @@ export const OperatorConsole: React.FC = () => {
             type="button"
             onClick={() => importInputRef.current?.click()}
             title="Import file .json atau banyak file lirik .txt sekaligus"
-            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
           </button>
@@ -2930,7 +2930,7 @@ export const OperatorConsole: React.FC = () => {
             type="button"
             onClick={toggleSingleScreenFullscreen}
             title="Tampilkan Fullscreen di layar ini saja"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">1 Layar</span>
@@ -2941,13 +2941,13 @@ export const OperatorConsole: React.FC = () => {
             onClick={openProjectorWindow}
             className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md transition cursor-pointer ${
               projectorConnected
-                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-emerald-500/20 hover:bg-emerald-500 dark:hover:bg-emerald-400'
+                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-neutral-950 shadow-emerald-500/20 hover:bg-emerald-500 dark:hover:bg-emerald-400'
                 : 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300'
             }`}
           >
             {projectorConnected ? (
               <>
-                <span className="h-2 w-2 rounded-full bg-white dark:bg-slate-950 animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-white dark:bg-neutral-950 animate-pulse" />
                 <span>Proyektor Sedang Tayang</span>
               </>
             ) : (
@@ -2961,15 +2961,15 @@ export const OperatorConsole: React.FC = () => {
       </header>
 
       {/* MAIN 3-COLUMN MULTIMEDIA WORKSPACE */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[340px_1fr_380px] xl:grid-cols-[365px_1fr_415px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800/80 overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[340px_1fr_380px] xl:grid-cols-[365px_1fr_415px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
         {/* ================= KOLOM 1 (KIRI): PILIH & CARI LAGU ================= */}
-        <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#0a0f1a]">
+        <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* Section Label */}
-          <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0d1320]">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0a0a0a]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
               1. Lagu / Alkitab / Media
             </span>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] text-slate-400 dark:text-neutral-500">
               {leftTab === 'bible'
                 ? '66 Kitab'
                 : leftTab === 'media'
@@ -2979,7 +2979,7 @@ export const OperatorConsole: React.FC = () => {
           </div>
 
           {/* 4 Clean Unified Tabs: Lagu, Alkitab, Media/PPT, Jadwal */}
-          <div className="grid grid-cols-4 px-2 pb-2.5 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1320]">
+          <div className="grid grid-cols-4 px-2 pb-2.5 gap-1 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0a0a0a]">
             <button
               type="button"
               onClick={() => {
@@ -2988,8 +2988,8 @@ export const OperatorConsole: React.FC = () => {
               }}
               className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'songs'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-neutral-800/40'
               }`}
             >
               <Library className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -3003,8 +3003,8 @@ export const OperatorConsole: React.FC = () => {
               }}
               className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'bible'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-neutral-800/40'
               }`}
             >
               <BookMarked className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -3018,8 +3018,8 @@ export const OperatorConsole: React.FC = () => {
               }}
               className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'media'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-neutral-800/40'
               }`}
             >
               <Presentation className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -3038,8 +3038,8 @@ export const OperatorConsole: React.FC = () => {
               }}
               className={`flex items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 leftTab === 'schedule'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                  ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-neutral-800/40'
               }`}
             >
               <ListMusic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
@@ -3055,7 +3055,7 @@ export const OperatorConsole: React.FC = () => {
           {leftTab === 'songs' ? (
             /* DAFTAR LAGU TERPADU (CARI JUDUL, POTONGAN LIRIK/REFF, OFFLINE, 8 BUKU KIDUNG & ONLINE) */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
+              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input
@@ -3067,7 +3067,7 @@ export const OperatorConsole: React.FC = () => {
                       setCatalogLimit(80);
                     }}
                     placeholder="Cari judul lagu atau sepenggal lirik..."
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-300 dark:border-neutral-700/80 bg-slate-50 dark:bg-neutral-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-emerald-500 focus:bg-white dark:focus:bg-neutral-950 focus:outline-none transition"
                   />
                   {searchQuery && (
                     <button
@@ -3094,7 +3094,7 @@ export const OperatorConsole: React.FC = () => {
                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       categoryFilter === 'all'
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
+                        : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-neutral-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     Semua
@@ -3108,7 +3108,7 @@ export const OperatorConsole: React.FC = () => {
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       categoryFilter === 'saved'
                         ? 'bg-amber-500 text-slate-950 shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
+                        : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-neutral-800 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     <HardDrive className="h-3 w-3" />
@@ -3125,7 +3125,7 @@ export const OperatorConsole: React.FC = () => {
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                         categoryFilter === cat.id
                           ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
+                          : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-neutral-800 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
                       {cat.label}
@@ -3133,7 +3133,7 @@ export const OperatorConsole: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
                   <span>
                     {categoryFilter === 'saved'
                       ? 'Lagu tersimpan offline & hasil editan Anda'
@@ -3164,7 +3164,7 @@ export const OperatorConsole: React.FC = () => {
                     )}
 
                     {filteredLocalSongs.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center text-xs text-slate-500">
+                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-4 text-center text-xs text-slate-500">
                         Tidak ada lagu tersimpan yang cocok.
                       </div>
                     ) : (
@@ -3187,7 +3187,7 @@ export const OperatorConsole: React.FC = () => {
                               className={`group rounded-xl border p-2.5 transition cursor-pointer ${
                                 isSelected
                                   ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/10'
-                                  : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
+                                  : 'border-slate-200/80 dark:border-neutral-800/60 bg-slate-50/50 dark:bg-neutral-900/35 hover:border-slate-300 dark:hover:border-neutral-700 hover:bg-slate-100/80 dark:hover:bg-neutral-900/80'
                               }`}
                             >
                               <div className="flex items-start justify-between gap-2">
@@ -3196,12 +3196,12 @@ export const OperatorConsole: React.FC = () => {
                                     {isLive && (
                                       <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                                     )}
-                                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                    <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">
                                       {song.title}
                                     </p>
                                   </div>
                                   <div className="flex items-center gap-1.5 mt-0.5">
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
                                       {song.artist || 'Rohani'}
                                     </p>
                                     {song.musicalKey && (
@@ -3226,7 +3226,7 @@ export const OperatorConsole: React.FC = () => {
                                     className={`rounded-md p-1.5 transition cursor-pointer ${
                                       inSchedule
                                         ? 'text-sky-600 dark:text-sky-400 bg-sky-100 dark:bg-sky-500/15'
-                                        : 'text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                        : 'text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white'
                                     }`}
                                   >
                                     {inSchedule ? (
@@ -3242,7 +3242,7 @@ export const OperatorConsole: React.FC = () => {
                                       setEditingSong(song);
                                     }}
                                     title="Edit lirik"
-                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
+                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
                                   >
                                     <Edit3 className="h-3.5 w-3.5" />
                                   </button>
@@ -3297,7 +3297,7 @@ export const OperatorConsole: React.FC = () => {
                           className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
                             isSelected
                               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10'
-                              : 'border-slate-200/80 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
+                              : 'border-slate-200/80 dark:border-neutral-800/60 bg-slate-50/50 dark:bg-neutral-900/35 hover:border-slate-300 dark:hover:border-neutral-700 hover:bg-slate-100/80 dark:hover:bg-neutral-900/80'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -3309,11 +3309,11 @@ export const OperatorConsole: React.FC = () => {
                               >
                                 {getCategoryTagText(entry)}
                               </span>
-                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">
                                 {entry.title}
                               </p>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate mt-0.5">
                               {entry.artist}
                             </p>
                             {matchedSnippet && (
@@ -3350,7 +3350,7 @@ export const OperatorConsole: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setCatalogLimit((prev) => prev + 100)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer mt-2"
+                        className="w-full rounded-xl border border-slate-300 dark:border-neutral-700/80 bg-slate-100 dark:bg-neutral-900/90 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-neutral-800 transition cursor-pointer mt-2"
                       >
                         Tampilkan 100 Lagu Berikutnya (Tersisa {filteredCatalog.length - catalogLimit})
                       </button>
@@ -3360,7 +3360,7 @@ export const OperatorConsole: React.FC = () => {
 
                 {/* LIVE KIDUNG FULL-TEXT & ONLINE SEARCH FALLBACK */}
                 {categoryFilter !== 'saved' && searchQuery.trim().length >= 2 && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800/70 space-y-2.5">
+                  <div className="pt-3 border-t border-slate-200 dark:border-neutral-800/70 space-y-2.5">
                     {kidungFragmentResults.length > 0 && (
                       <div className="space-y-1.5">
                         <span className="inline-flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -3372,13 +3372,13 @@ export const OperatorConsole: React.FC = () => {
                             key={hit.pageId}
                             type="button"
                             onClick={() => handleSelectKidungFragment(hit)}
-                            className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-emerald-400 dark:hover:border-emerald-500/40 p-2.5 transition cursor-pointer"
+                            className="w-full text-left rounded-xl border border-slate-200 dark:border-neutral-800/60 bg-slate-50/70 dark:bg-neutral-900/40 hover:border-emerald-400 dark:hover:border-emerald-500/40 p-2.5 transition cursor-pointer"
                           >
                             <div className="flex items-center gap-1.5">
                               <span className="shrink-0 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                                 {hit.hymnCode || 'KIDUNG'}
                               </span>
-                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">
                                 {hit.title}
                               </p>
                             </div>
@@ -3409,7 +3409,7 @@ export const OperatorConsole: React.FC = () => {
                         filteredCatalog.length > 0 ||
                         kidungFragmentResults.length > 0 ||
                         filteredLocalSongs.length > 0 ? (
-                          <div className="rounded-xl border border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="rounded-xl border border-slate-200 dark:border-neutral-800/70 bg-slate-50/70 dark:bg-neutral-900/40 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-neutral-400">
                             <span>Belum ketemu yang dicari?</span>
                             <a
                               href={`https://www.google.com/search?q=${encodeURIComponent(
@@ -3424,8 +3424,8 @@ export const OperatorConsole: React.FC = () => {
                             </a>
                           </div>
                         ) : (
-                          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-4 text-center space-y-2.5">
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                          <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-4 text-center space-y-2.5">
+                            <p className="text-xs text-slate-500 dark:text-neutral-400">
                               Lirik &ldquo;{searchQuery}&rdquo; belum ditemukan otomatis.
                             </p>
                             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -3435,7 +3435,7 @@ export const OperatorConsole: React.FC = () => {
                                 )}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:border-sky-400 transition"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:border-sky-400 transition"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 Cari di Google
@@ -3455,7 +3455,7 @@ export const OperatorConsole: React.FC = () => {
                                     updatedAt: Date.now(),
                                   });
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:border-amber-400 transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:border-amber-400 transition cursor-pointer"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tempel Lirik
@@ -3470,18 +3470,18 @@ export const OperatorConsole: React.FC = () => {
                             <div
                               key={res.id}
                               onClick={() => handleSelectOnlineSong(res)}
-                              className="rounded-xl border border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
+                              className="rounded-xl border border-slate-200 dark:border-neutral-800/60 bg-slate-50/70 dark:bg-neutral-900/40 hover:border-sky-400 dark:hover:border-sky-500/40 p-2.5 transition cursor-pointer flex items-start justify-between gap-2"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <span className="shrink-0 text-[10px] font-bold text-sky-600 dark:text-sky-400">
                                     ONLINE
                                   </span>
-                                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                  <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">
                                     {res.title}
                                   </p>
                                 </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate mt-0.5">
                                   {res.artist}
                                 </p>
                                 {onlineSnippet && (
@@ -3511,7 +3511,7 @@ export const OperatorConsole: React.FC = () => {
           ) : leftTab === 'bible' ? (
             /* ALKITAB (66 KITAB — PERJANJIAN LAMA & BARU + PENCARIAN AYAT) */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
+              <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -3525,7 +3525,7 @@ export const OperatorConsole: React.FC = () => {
                     value={bibleQuery}
                     onChange={(e) => setBibleQuery(e.target.value)}
                     placeholder="Ketik Yoh 3:16, Mzm 23, atau kata ayat..."
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-300 dark:border-neutral-700/80 bg-slate-50 dark:bg-neutral-950/90 pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-indigo-500 focus:bg-white dark:focus:bg-neutral-950 focus:outline-none transition"
                   />
                   {bibleQuery && (
                     <button
@@ -3564,7 +3564,7 @@ export const OperatorConsole: React.FC = () => {
                     aria-label="Terjemahan Alkitab"
                     value={bibleTranslation}
                     onChange={(e) => setBibleTranslation(e.target.value as BibleTranslationId)}
-                    className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                    className="rounded-lg border border-slate-300 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-950 px-2 py-1 text-[11px] font-semibold text-slate-800 dark:text-neutral-100 focus:border-indigo-500 focus:outline-none cursor-pointer"
                   >
                     {BIBLE_TRANSLATIONS.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -3588,7 +3588,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`rounded-md px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
                           bibleTestamentFilter === tf.id
                             ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                            : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-neutral-800'
                         }`}
                       >
                         {tf.label}
@@ -3632,7 +3632,7 @@ export const OperatorConsole: React.FC = () => {
                                 Tampilkan
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-700 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                            <p className="text-[11px] text-slate-700 dark:text-neutral-300 line-clamp-2 leading-relaxed">
                               {hit.text}
                             </p>
                           </button>
@@ -3644,7 +3644,7 @@ export const OperatorConsole: React.FC = () => {
 
                 <div>
                   <div className="px-1.5 mb-1.5 flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                       Daftar Kitab ({filteredBibleBooks.length})
                     </span>
                   </div>
@@ -3664,7 +3664,7 @@ export const OperatorConsole: React.FC = () => {
                           className={`text-left rounded-xl border px-2.5 py-2 transition cursor-pointer ${
                             active
                               ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-900 dark:text-indigo-200'
-                              : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200'
+                              : 'border-slate-200/80 dark:border-neutral-800/70 bg-slate-50/60 dark:bg-neutral-900/40 hover:border-slate-300 dark:hover:border-neutral-700 text-slate-800 dark:text-neutral-200'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -3679,7 +3679,7 @@ export const OperatorConsole: React.FC = () => {
                               {book.testament}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-[10px] text-slate-500 dark:text-neutral-400 mt-0.5">
                             {book.chapters} Pasal
                           </div>
                         </button>
@@ -3692,7 +3692,7 @@ export const OperatorConsole: React.FC = () => {
           ) : leftTab === 'media' ? (
             /* MEDIA & POWERPOINT (.PPTX, GAMBAR, VIDEO) + DRAG & DROP */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 border-b border-slate-200 dark:border-slate-800/70 bg-white dark:bg-[#0b111e]">
+              <div className="p-3 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
                 <button
                   type="button"
                   disabled={parsingMedia}
@@ -3709,7 +3709,7 @@ export const OperatorConsole: React.FC = () => {
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
                     {parsingMedia ? 'Memproses file...' : 'Ambil atau Seret PPT & Media'}
                   </p>
-                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
                     PowerPoint (.pptx), Gambar (PNG/JPG), Video (MP4/WebM)
                   </p>
                 </button>
@@ -3726,7 +3726,7 @@ export const OperatorConsole: React.FC = () => {
                   </div>
 
                   {pptDecks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-neutral-400">
                       Belum ada file <strong>.pptx</strong>. Klik kotak di atas atau seret file PowerPoint ke layar.
                     </div>
                   ) : (
@@ -3747,7 +3747,7 @@ export const OperatorConsole: React.FC = () => {
                           className={`group rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
                             isSelected
                               ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/10'
-                              : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-900/40 hover:border-amber-400/70 dark:hover:border-slate-700'
+                              : 'border-slate-200/80 dark:border-neutral-800/70 bg-slate-50/60 dark:bg-neutral-900/40 hover:border-amber-400/70 dark:hover:border-neutral-700'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -3759,7 +3759,7 @@ export const OperatorConsole: React.FC = () => {
                                 {deck.name}
                               </p>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
                               {deck.slides.length} Slide PowerPoint
                             </p>
                           </div>
@@ -3776,7 +3776,7 @@ export const OperatorConsole: React.FC = () => {
                                 projectPptSlide(deck, 0, true);
                               }}
                               title="Tayangkan Slide 1"
-                              className="rounded-md bg-emerald-600/90 dark:bg-emerald-500 p-1.5 text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                              className="rounded-md bg-emerald-600/90 dark:bg-emerald-500 p-1.5 text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
                             >
                               <Play className="h-3 w-3 fill-current" />
                             </button>
@@ -3805,7 +3805,7 @@ export const OperatorConsole: React.FC = () => {
                   </div>
 
                   {mediaItems.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-3.5 text-center text-[11px] text-slate-500 dark:text-neutral-400">
                       Belum ada gambar atau video. Klik kotak di atas atau seret foto/video ke layar untuk langsung tayang.
                     </div>
                   ) : (
@@ -3823,10 +3823,10 @@ export const OperatorConsole: React.FC = () => {
                             className={`group relative overflow-hidden rounded-xl border transition cursor-pointer ${
                               isLive
                                 ? 'border-emerald-500 ring-2 ring-emerald-500/35'
-                                : 'border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-slate-600'
+                                : 'border-slate-200 dark:border-neutral-800 hover:border-amber-400 dark:hover:border-neutral-600'
                             }`}
                           >
-                            <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
+                            <div className="relative aspect-video w-full bg-black overflow-hidden">
                               {item.type === 'video' ? (
                                 <video
                                   src={item.url}
@@ -3880,8 +3880,8 @@ export const OperatorConsole: React.FC = () => {
                                 </button>
                               </div>
                             </div>
-                            <div className="bg-white dark:bg-slate-900/95 px-2 py-1.5">
-                              <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            <div className="bg-white dark:bg-neutral-900/95 px-2 py-1.5">
+                              <p className="text-[11px] font-semibold text-slate-900 dark:text-neutral-100 truncate">
                                 {item.name}
                               </p>
                             </div>
@@ -3896,8 +3896,8 @@ export const OperatorConsole: React.FC = () => {
           ) : (
             /* JADWAL IBADAH */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 border-b border-slate-200 dark:border-slate-800/70 flex items-center justify-between bg-white dark:bg-[#0b111e]">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="p-3 border-b border-slate-200 dark:border-neutral-800/70 flex items-center justify-between bg-white dark:bg-[#090909]">
+                <span className="text-xs text-slate-500 dark:text-neutral-400">
                   Urutan lagu untuk ibadah
                 </span>
                 {scheduleSongs.length > 0 && (
@@ -3916,9 +3916,9 @@ export const OperatorConsole: React.FC = () => {
 
               <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
                 {scheduleSongs.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-6 text-center text-xs text-slate-500 space-y-2">
-                    <ListMusic className="h-7 w-7 mx-auto text-slate-400 dark:text-slate-700" />
-                    <p className="font-medium text-slate-700 dark:text-slate-300">
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-6 text-center text-xs text-slate-500 space-y-2">
+                    <ListMusic className="h-7 w-7 mx-auto text-slate-400 dark:text-neutral-700" />
+                    <p className="font-medium text-slate-700 dark:text-neutral-300">
                       Jadwal ibadah masih kosong
                     </p>
                     <p className="text-[11px] text-slate-500">
@@ -3940,10 +3940,10 @@ export const OperatorConsole: React.FC = () => {
                         className={`flex items-center gap-2 rounded-xl border p-2.5 transition cursor-pointer ${
                           isSelected
                             ? 'border-amber-400 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10'
-                            : 'border-slate-200 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-900/80'
+                            : 'border-slate-200 dark:border-neutral-800/70 bg-slate-50/70 dark:bg-neutral-900/40 hover:bg-slate-100 dark:hover:bg-neutral-900/80'
                         }`}
                       >
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200 dark:bg-neutral-800 text-[11px] font-bold text-slate-700 dark:text-neutral-300">
                           {idx + 1}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -3955,7 +3955,7 @@ export const OperatorConsole: React.FC = () => {
                               {song.title}
                             </p>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
                             {song.artist}
                           </p>
                         </div>
@@ -3998,11 +3998,11 @@ export const OperatorConsole: React.FC = () => {
         </section>
 
         {/* ================= KOLOM 2 (TENGAH): KLIK SLIDE / AYAT UNTUK TAMPIL KE PROYEKTOR ================= */}
-        <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-slate-100/80 dark:bg-[#080c15]">
+        <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-slate-100/80 dark:bg-[#000000]">
           {centerView === 'bible' ? (
             <>
               {/* Bible Chapter Header Bar — crisp 2-row layout, zero narrow wrapping */}
-              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2.5">
+              <div className="shrink-0 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#090909] px-4 py-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -4028,7 +4028,7 @@ export const OperatorConsole: React.FC = () => {
                       <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
                         {bibleTranslation}
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                      <span className="text-xs text-slate-500 dark:text-neutral-400">
                         • {bibleVerses.length} Ayat
                       </span>
                     </div>
@@ -4050,7 +4050,7 @@ export const OperatorConsole: React.FC = () => {
                           : 0;
                       projectBibleSlide(targetIdx, true);
                     }}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     Tayangkan
@@ -4060,7 +4060,7 @@ export const OperatorConsole: React.FC = () => {
                 {/* Chapter + Verse Navigation & Verses Per Slide */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 overflow-hidden">
                       <button
                         type="button"
                         disabled={bibleChapter <= 1}
@@ -4069,7 +4069,7 @@ export const OperatorConsole: React.FC = () => {
                           setHighlightedVerse(null);
                         }}
                         title="Pasal Sebelumnya"
-                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                        className="px-2 py-1.5 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
@@ -4086,7 +4086,7 @@ export const OperatorConsole: React.FC = () => {
                           <option
                             key={ch}
                             value={ch}
-                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                            className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
                           >
                             Pasal {ch}
                           </option>
@@ -4100,14 +4100,14 @@ export const OperatorConsole: React.FC = () => {
                           setHighlightedVerse(null);
                         }}
                         title="Pasal Berikutnya"
-                        className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-35 cursor-pointer"
+                        className="px-2 py-1.5 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
                     {/* Quick Verse Selector right beside Pasal */}
-                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                    <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 overflow-hidden">
                       <select
                         aria-label="Pilih Ayat"
                         disabled={bibleVerses.length === 0}
@@ -4135,7 +4135,7 @@ export const OperatorConsole: React.FC = () => {
                       >
                         <option
                           value=""
-                          className="bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400"
+                          className="bg-white dark:bg-neutral-900 text-slate-500 dark:text-neutral-400"
                         >
                           Pilih Ayat ({bibleVerses.length})
                         </option>
@@ -4143,7 +4143,7 @@ export const OperatorConsole: React.FC = () => {
                           <option
                             key={v.verse}
                             value={v.verse}
-                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                            className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
                           >
                             Ayat {v.verse}
                           </option>
@@ -4152,7 +4152,7 @@ export const OperatorConsole: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-0.5 text-[11px]">
+                  <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 p-0.5 text-[11px]">
                     {([1, 2, 3] as (1 | 2 | 3)[]).map((count) => (
                       <button
                         key={count}
@@ -4161,7 +4161,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
                           versesPerSlide === count
                             ? 'bg-indigo-600 text-white'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {count} Ayat
@@ -4181,7 +4181,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setProjectionMode('live')}
-                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
                   >
                     Tampilkan
                   </button>
@@ -4190,7 +4190,7 @@ export const OperatorConsole: React.FC = () => {
 
               <div className="flex-1 overflow-y-auto p-4">
                 {bibleLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-500 dark:text-neutral-400">
                     <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
                     Memuat {bibleBook.name} {bibleChapter} ({bibleTranslation})...
                   </div>
@@ -4223,12 +4223,12 @@ export const OperatorConsole: React.FC = () => {
                           }}
                           className={`text-left rounded-xl border border-l-4 border-l-indigo-500 dark:border-l-indigo-400 p-4 transition-all cursor-pointer flex flex-col justify-start ${
                             isLive
-                              ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                              ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
                               : isQueued
-                              ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
+                              ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
                               : isHighlighted
                               ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35 ring-1 ring-indigo-400/50'
-                              : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-indigo-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                              : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-indigo-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
@@ -4262,7 +4262,7 @@ export const OperatorConsole: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <div className="text-[13.5px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 space-y-1">
+                          <div className="text-[13.5px] font-medium leading-relaxed text-slate-800 dark:text-neutral-100 space-y-1">
                             {slide.lines.map((line, i) => (
                               <p key={i}>{line}</p>
                             ))}
@@ -4274,7 +4274,7 @@ export const OperatorConsole: React.FC = () => {
                 )}
               </div>
 
-              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+              <div className="shrink-0 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#060606] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400 flex-wrap gap-2">
                 <span>Klik ayat mana saja untuk tampil di proyektor • Panah ← → untuk pindah ayat</span>
                 <span className="font-semibold text-indigo-600 dark:text-indigo-400">
                   66 Kitab Lengkap (Kejadian – Wahyu)
@@ -4284,7 +4284,7 @@ export const OperatorConsole: React.FC = () => {
           ) : centerView === 'ppt' && selectedPptDeck ? (
             <>
               {/* PPT Deck Header Bar */}
-              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 flex items-center justify-between gap-3">
+              <div className="shrink-0 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#090909] px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-0.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
@@ -4304,7 +4304,7 @@ export const OperatorConsole: React.FC = () => {
                     <h1 className="text-base font-bold text-slate-900 dark:text-white truncate">
                       {selectedPptDeck.name}
                     </h1>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-slate-500 dark:text-neutral-400">
                       • {selectedPptDeck.slides.length} Slide
                     </span>
                   </div>
@@ -4314,7 +4314,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => mediaUploadInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5 text-amber-500" />
                     Upload PPT / Media
@@ -4322,7 +4322,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => projectPptSlide(selectedPptDeck, 0, true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     Tayangkan
@@ -4340,7 +4340,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setProjectionMode('live')}
-                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
                   >
                     Tampilkan
                   </button>
@@ -4365,10 +4365,10 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => projectPptSlide(selectedPptDeck, idx)}
                         className={`text-left rounded-xl border border-l-4 border-l-amber-500 p-3.5 transition-all cursor-pointer flex flex-col gap-2 min-h-[140px] ${
                           isLive
-                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
                             : isQueued
-                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
-                            : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
+                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-amber-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
@@ -4401,14 +4401,14 @@ export const OperatorConsole: React.FC = () => {
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
                             )}
-                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-neutral-500">
                               #{idx + 1}
                             </span>
                           </div>
                         </div>
 
                         {slide.imageUrl && (
-                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-black border border-slate-200 dark:border-neutral-800">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={slide.imageUrl}
@@ -4425,11 +4425,11 @@ export const OperatorConsole: React.FC = () => {
                         )}
 
                         {slide.lines.length > 0 ? (
-                          <div className="text-[12.5px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4 whitespace-pre-line">
+                          <div className="text-[12.5px] font-medium leading-relaxed text-slate-600 dark:text-neutral-300 line-clamp-4 whitespace-pre-line">
                             {slide.lines.join('\n')}
                           </div>
                         ) : !slide.title && !slide.imageUrl ? (
-                          <p className="text-xs italic text-slate-400 dark:text-slate-500 my-auto">
+                          <p className="text-xs italic text-slate-400 dark:text-neutral-500 my-auto">
                             (Slide kosong)
                           </p>
                         ) : null}
@@ -4439,7 +4439,7 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+              <div className="shrink-0 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#060606] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400 flex-wrap gap-2">
                 <span>Klik slide PPT di atas atau gunakan tombol panah ← → untuk pindah slide</span>
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                   Seret file .pptx / gambar / video kapan saja ke layar
@@ -4449,11 +4449,11 @@ export const OperatorConsole: React.FC = () => {
           ) : selectedSong ? (
             <>
               {/* Song Header Bar — crisp 2-row layout, never squishes title */}
-              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0c1220] px-4 py-3 space-y-2">
+              <div className="shrink-0 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#090909] px-4 py-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                         2. Klik Slide untuk Ditayangkan
                       </span>
                       {projectorConnected && isSelectedSongOnAir ? (
@@ -4478,7 +4478,7 @@ export const OperatorConsole: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-neutral-400 truncate mt-0.5">
                       {selectedSong.artist} • {selectedSlides.length} Slide
                     </p>
                   </div>
@@ -4486,7 +4486,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => projectSlide(selectedSong, 0, true)}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 shadow-sm transition cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 shadow-sm transition cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     Tayangkan
@@ -4500,7 +4500,7 @@ export const OperatorConsole: React.FC = () => {
                       type="button"
                       onClick={handleCycleAltVersion}
                       title="Coba versi lirik lain jika aransemen berbeda"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:border-violet-400 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:border-violet-400 transition cursor-pointer"
                     >
                       <Globe className="h-3.5 w-3.5" />
                       Versi {altVersionIdx + 1}/{altVersions.length}
@@ -4511,7 +4511,7 @@ export const OperatorConsole: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleSaveOnlineToLibrary(selectedSong)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:border-sky-400 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:border-sky-400 transition cursor-pointer"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       Simpan
@@ -4523,8 +4523,8 @@ export const OperatorConsole: React.FC = () => {
                     onClick={() => toggleInSchedule(selectedSong)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                       isSelectedInSchedule
-                        ? 'border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300'
-                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'border-sky-300 dark:border-sky-500/40 bg-white dark:bg-neutral-900 text-sky-700 dark:text-sky-300'
+                        : 'border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800'
                     }`}
                   >
                     {isSelectedInSchedule ? (
@@ -4546,7 +4546,7 @@ export const OperatorConsole: React.FC = () => {
                       setEditingReferenceUrl(undefined);
                       setEditingSong(selectedSong);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     Edit Lirik
@@ -4565,7 +4565,7 @@ export const OperatorConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setProjectionMode('live')}
-                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer"
+                    className="shrink-0 rounded-md bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
                   >
                     Ubah ke Lirik
                   </button>
@@ -4592,10 +4592,10 @@ export const OperatorConsole: React.FC = () => {
                           slide.type
                         )} ${
                           isThisSlideLive
-                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#121622] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#111726] dark:to-[#0d1321] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
                             : isThisSlideQueued
-                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#0c1b2e] ring-2 ring-sky-400/40'
-                            : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0d1321] hover:border-amber-400 dark:hover:border-slate-600 hover:shadow-sm dark:hover:bg-[#11192b]'
+                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
+                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-amber-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -4632,13 +4632,13 @@ export const OperatorConsole: React.FC = () => {
                                   : 'SIAP TAYANG • GELAP'}
                               </span>
                             )}
-                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                            <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-neutral-500">
                               #{idx + 1}
                             </span>
                           </div>
                         </div>
 
-                        <div className="text-[14px] font-medium leading-relaxed text-slate-800 dark:text-slate-100 whitespace-pre-line my-auto">
+                        <div className="text-[14px] font-medium leading-relaxed text-slate-800 dark:text-neutral-100 whitespace-pre-line my-auto">
                           {slide.lines.join('\n')}
                         </div>
                       </button>
@@ -4648,29 +4648,29 @@ export const OperatorConsole: React.FC = () => {
               </div>
 
               {/* Bottom Shortcut Helper */}
-              <div className="shrink-0 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0f1a] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+              <div className="shrink-0 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#060606] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400 flex-wrap gap-2">
                 <span>Tips: Klik slide di atas atau gunakan tombol panah keyboard</span>
                 <div className="hidden sm:flex items-center gap-3">
                   <span>
-                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                    <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-slate-700 dark:text-neutral-300">
                       ← →
                     </kbd>{' '}
                     Ganti Slide
                   </span>
                   <span>
-                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                    <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-slate-700 dark:text-neutral-300">
                       C
                     </kbd>{' '}
                     Clear
                   </span>
                   <span>
-                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                    <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-slate-700 dark:text-neutral-300">
                       B
                     </kbd>{' '}
                     Gelap
                   </span>
                   <span>
-                    <kbd className="rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-300">
+                    <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-slate-700 dark:text-neutral-300">
                       L
                     </kbd>{' '}
                     Sambutan
@@ -4680,8 +4680,8 @@ export const OperatorConsole: React.FC = () => {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
-              <BookOpen className="h-10 w-10 mb-3 text-slate-400 dark:text-slate-700" />
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <BookOpen className="h-10 w-10 mb-3 text-slate-400 dark:text-neutral-700" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-neutral-300">
                 Pilih atau Cari Lagu di Sebelah Kiri
               </p>
               <p className="text-xs mt-1 max-w-sm">
@@ -4692,11 +4692,11 @@ export const OperatorConsole: React.FC = () => {
         </section>
 
         {/* ================= KOLOM 3 (KANAN): LAYAR PROYEKTOR, BACKGROUND & TEKS ================= */}
-        <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-white dark:bg-[#0a0f1a]">
+        <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* LIVE MONITOR PREVIEW */}
-          <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0d1321] space-y-2.5">
+          <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
                 3. Monitor Proyektor
               </span>
               {projectorConnected && (
@@ -4708,7 +4708,7 @@ export const OperatorConsole: React.FC = () => {
                       ? 'text-sky-600 dark:text-sky-400'
                       : liveState.mode === 'logo'
                       ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-slate-500 dark:text-slate-400'
+                      : 'text-slate-500 dark:text-neutral-400'
                   }`}
                 >
                   <span
@@ -4728,7 +4728,7 @@ export const OperatorConsole: React.FC = () => {
               className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
                 projectorConnected && liveState.mode === 'live'
                   ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
-                  : 'border-slate-300 dark:border-slate-700/80'
+                  : 'border-slate-300 dark:border-neutral-700/80'
               }`}
             >
               <SlideCanvas state={liveState} isPreview className="h-full w-full" />
@@ -4736,7 +4736,7 @@ export const OperatorConsole: React.FC = () => {
 
             {/* Clean 1-line Live Broadcast Info Strip */}
             <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
-              <div className="min-w-0 truncate font-semibold text-slate-600 dark:text-slate-300">
+              <div className="min-w-0 truncate font-semibold text-slate-600 dark:text-neutral-300">
                 {liveNowSummary}
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -4745,7 +4745,7 @@ export const OperatorConsole: React.FC = () => {
                     type="button"
                     onClick={toggleLiveMediaMute}
                     title={liveState.mediaMuted ? 'Nyalakan suara video di proyektor' : 'Bisukan suara video di proyektor'}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
                   >
                     {liveState.mediaMuted ? (
                       <>
@@ -4788,7 +4788,7 @@ export const OperatorConsole: React.FC = () => {
                     ? bibleSlides.length === 0
                     : liveSlides.length === 0 && selectedSlides.length === 0
                 }
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 py-2 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Sebelumnya
@@ -4807,7 +4807,7 @@ export const OperatorConsole: React.FC = () => {
                     ? bibleSlides.length === 0
                     : liveSlides.length === 0 && selectedSlides.length === 0
                 }
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 py-2 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
               >
                 Berikutnya
                 <ChevronRight className="h-4 w-4" />
@@ -4822,7 +4822,7 @@ export const OperatorConsole: React.FC = () => {
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'live'
                     ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" />
@@ -4835,7 +4835,7 @@ export const OperatorConsole: React.FC = () => {
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'clear'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <EyeOff className="h-3.5 w-3.5" />
@@ -4848,7 +4848,7 @@ export const OperatorConsole: React.FC = () => {
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'logo'
                     ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Tv className="h-3.5 w-3.5" />
@@ -4861,7 +4861,7 @@ export const OperatorConsole: React.FC = () => {
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-2 text-[10px] font-bold transition cursor-pointer ${
                   liveState.mode === 'black'
                     ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
@@ -4870,8 +4870,8 @@ export const OperatorConsole: React.FC = () => {
             </div>
 
             {/* Quick Always-Visible Persistent Text Style (Font Shape) Picker */}
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 px-2.5 py-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-neutral-300 shrink-0">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
                 <span>Style Teks</span>
               </div>
@@ -4883,7 +4883,7 @@ export const OperatorConsole: React.FC = () => {
                     : 'sans'
                 }
                 onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
-                className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
+                className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
               >
                 {FONT_PRESETS.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -4916,7 +4916,7 @@ export const OperatorConsole: React.FC = () => {
                     }
                     title="Kembalikan ke warna default (Putih)"
                     aria-label="Reset warna teks ke default"
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:border-amber-500 transition cursor-pointer"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:text-slate-950 dark:hover:text-white hover:border-amber-500 transition cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                   </button>
@@ -4927,14 +4927,14 @@ export const OperatorConsole: React.FC = () => {
 
           {/* BOTTOM DOCK: BACKGROUND, SAMBUTAN & PENGUMUMAN */}
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="grid grid-cols-3 p-2 gap-1 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0b111d]">
+            <div className="grid grid-cols-3 p-2 gap-1 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#090909]">
               <button
                 type="button"
                 onClick={() => setStudioTab('backgrounds')}
                 className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                   studioTab === 'backgrounds'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                    : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -4945,8 +4945,8 @@ export const OperatorConsole: React.FC = () => {
                 onClick={() => setStudioTab('typography')}
                 className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                   studioTab === 'typography'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                    : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
                 <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -4957,8 +4957,8 @@ export const OperatorConsole: React.FC = () => {
                 onClick={() => setStudioTab('announcements')}
                 className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                   studioTab === 'announcements'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                    : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
                 <Megaphone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
@@ -4979,7 +4979,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                           active
                             ? 'border-amber-500 ring-2 ring-amber-400/40'
-                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+                            : 'border-slate-200 dark:border-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600'
                         }`}
                       >
                         <div
@@ -4992,11 +4992,11 @@ export const OperatorConsole: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="bg-white dark:bg-slate-900/95 px-2.5 py-1.5">
-                          <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <div className="bg-white dark:bg-neutral-900/95 px-2.5 py-1.5">
+                          <p className="text-[11px] font-semibold text-slate-900 dark:text-neutral-100 truncate">
                             {preset.name}
                           </p>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
                             {preset.subtitle}
                           </p>
                         </div>
@@ -5006,15 +5006,15 @@ export const OperatorConsole: React.FC = () => {
                 </div>
 
                 {/* Custom Background */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3 space-y-2.5">
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-neutral-200">
                       Pakai Gambar / Video Sendiri
                     </span>
                     <button
                       type="button"
                       onClick={() => bgUploadInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-700 transition cursor-pointer"
                     >
                       <Upload className="h-3 w-3" />
                       Upload File
@@ -5026,7 +5026,7 @@ export const OperatorConsole: React.FC = () => {
                       <select
                         value={customBgTypeInput}
                         onChange={(e) => setCustomBgTypeInput(e.target.value as 'image' | 'video')}
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
+                        className="rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-neutral-200 focus:border-amber-500 focus:outline-none"
                       >
                         <option value="image">Gambar</option>
                         <option value="video">Video MP4</option>
@@ -5036,20 +5036,20 @@ export const OperatorConsole: React.FC = () => {
                         value={customBgUrlInput}
                         onChange={(e) => setCustomBgUrlInput(e.target.value)}
                         placeholder="https://... (URL gambar/video)"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="w-full rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                      className="w-full rounded-lg bg-slate-200 dark:bg-neutral-800 hover:bg-slate-300 dark:hover:bg-neutral-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
                     >
                       Terapkan URL Background
                     </button>
                   </form>
 
                   {/* Quick Links to Free Church Motion Background Libraries */}
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
-                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="pt-2 border-t border-slate-200 dark:border-neutral-800/80 space-y-1.5">
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-neutral-400">
                       Download Video Background Gratis (lalu Upload File di atas):
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -5065,7 +5065,7 @@ export const OperatorConsole: React.FC = () => {
                           href={site.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
                         >
                           {site.label}
                           <ExternalLink className="h-2.5 w-2.5 opacity-70" />
@@ -5097,20 +5097,20 @@ export const OperatorConsole: React.FC = () => {
                     value={liveState.typography.churchName}
                     onChange={(e) => updateTypography({ churchName: e.target.value })}
                     placeholder="Selamat Beribadah"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   />
                   <input
                     type="text"
                     value={liveState.typography.welcomeMessage}
                     onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
                     placeholder="Tuhan Yesus Memberkati"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   />
                 </div>
 
-                <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
+                <div className="border-t border-slate-200 dark:border-neutral-800 pt-3">
                   <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-600 dark:text-slate-400">
+                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
                       Ukuran Huruf Lirik
                     </span>
                     <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
@@ -5130,7 +5130,7 @@ export const OperatorConsole: React.FC = () => {
 
                 <div>
                   <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-600 dark:text-slate-400">
+                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
                       Gelapkan Background (Biar Lirik Jelas)
                     </span>
                     <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
@@ -5152,7 +5152,7 @@ export const OperatorConsole: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
                       Posisi Teks
                     </label>
                     <div className="grid grid-cols-2 gap-1">
@@ -5162,7 +5162,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
                           liveState.typography.textAlign === 'center'
                             ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
                         }`}
                       >
                         <AlignCenter className="h-4 w-4" />
@@ -5173,7 +5173,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
                           liveState.typography.textAlign === 'left'
                             ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
                         }`}
                       >
                         <AlignLeft className="h-4 w-4" />
@@ -5182,7 +5182,7 @@ export const OperatorConsole: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
                       Animasi Pindah Slide
                     </label>
                     <select
@@ -5190,7 +5190,7 @@ export const OperatorConsole: React.FC = () => {
                       onChange={(e) =>
                         updateTypography({ transition: e.target.value as TransitionOption })
                       }
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                     >
                       <option value="fade">Fade Halus</option>
                       <option value="slide">Slide Naik</option>
@@ -5201,7 +5201,7 @@ export const OperatorConsole: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
                     Bayangan / Garis Tepi Teks
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -5219,7 +5219,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                           liveState.typography.textShadow === s.id
                             ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400'
                         }`}
                       >
                         {s.label}
@@ -5229,8 +5229,8 @@ export const OperatorConsole: React.FC = () => {
                 </div>
 
                 <div className="space-y-2 pt-1">
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
                       HURUF BESAR SEMUA (ALL CAPS)
                     </span>
                     <input
@@ -5240,8 +5240,8 @@ export const OperatorConsole: React.FC = () => {
                       className="accent-amber-500 h-4 w-4 cursor-pointer"
                     />
                   </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
                       Tampilkan Judul Lagu di Pojok Bawah
                     </span>
                     <input
@@ -5257,13 +5257,13 @@ export const OperatorConsole: React.FC = () => {
               /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
               <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
                     Warta Jemaat, Persembahan &amp; Info Bebas
                   </span>
                   <button
                     type="button"
                     onClick={handleAddAnnouncement}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-slate-950 hover:bg-emerald-500 transition cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Tambah
@@ -5271,9 +5271,9 @@ export const OperatorConsole: React.FC = () => {
                 </div>
 
                 {announcements.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-5 text-center text-slate-500 space-y-1.5">
-                    <Megaphone className="h-6 w-6 mx-auto text-slate-400 dark:text-slate-600" />
-                    <p className="font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-5 text-center text-slate-500 space-y-1.5">
+                    <Megaphone className="h-6 w-6 mx-auto text-slate-400 dark:text-neutral-600" />
+                    <p className="font-semibold text-slate-700 dark:text-neutral-300">
                       Belum ada pengumuman
                     </p>
                     <p className="text-[11px]">
@@ -5294,7 +5294,7 @@ export const OperatorConsole: React.FC = () => {
                         className={`rounded-xl border p-2.5 space-y-2 transition ${
                           isLiveAnn
                             ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
-                            : 'border-slate-200 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/45 hover:border-emerald-400/70 dark:hover:border-slate-700'
+                            : 'border-slate-200 dark:border-neutral-800/80 bg-slate-50/60 dark:bg-neutral-900/45 hover:border-emerald-400/70 dark:hover:border-neutral-700'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -5315,7 +5315,7 @@ export const OperatorConsole: React.FC = () => {
                               </p>
                             </div>
                             {!isEditing && (
-                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 whitespace-pre-line">
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-2 whitespace-pre-line">
                                 {item.body}
                               </p>
                             )}
@@ -5330,7 +5330,7 @@ export const OperatorConsole: React.FC = () => {
                               className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
                                 isLiveAnn
                                   ? 'bg-emerald-600 text-white'
-                                  : 'bg-emerald-600/90 dark:bg-emerald-500 text-white dark:text-slate-950 hover:bg-emerald-500'
+                                  : 'bg-emerald-600/90 dark:bg-emerald-500 text-white dark:text-neutral-950 hover:bg-emerald-500'
                               }`}
                             >
                               <Play className="h-3 w-3 fill-current" />
@@ -5364,7 +5364,7 @@ export const OperatorConsole: React.FC = () => {
                         </div>
 
                         {isEditing && (
-                          <div className="space-y-2 pt-1.5 border-t border-slate-200 dark:border-slate-800">
+                          <div className="space-y-2 pt-1.5 border-t border-slate-200 dark:border-neutral-800">
                             <input
                               type="text"
                               value={item.title}
@@ -5372,7 +5372,7 @@ export const OperatorConsole: React.FC = () => {
                                 handleUpdateAnnouncement(item.id, { title: e.target.value })
                               }
                               placeholder="Judul (misal: Warta Jemaat, Persembahan)"
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                             />
                             <textarea
                               rows={4}
@@ -5381,7 +5381,7 @@ export const OperatorConsole: React.FC = () => {
                                 handleUpdateAnnouncement(item.id, { body: e.target.value })
                               }
                               placeholder="Tulis isi warta jemaat, jadwal ibadah, rekening persembahan, dll..."
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none resize-y"
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none resize-y"
                             />
                             <input
                               type="text"
@@ -5390,10 +5390,10 @@ export const OperatorConsole: React.FC = () => {
                                 handleUpdateAnnouncement(item.id, { footer: e.target.value })
                               }
                               placeholder="Catatan bawah opsional (misal: ayat / nama gereja)"
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                             />
                             <div className="flex items-center justify-between gap-2">
-                              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition cursor-pointer">
+                              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer">
                                 <Upload className="h-3 w-3 text-amber-500" />
                                 {item.imageUrl ? 'Ganti Gambar / QRIS' : 'Upload Gambar / QRIS'}
                                 <input
@@ -5458,7 +5458,7 @@ export const OperatorConsole: React.FC = () => {
 
       {/* TOAST NOTIFICATION */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-400 dark:border-amber-500/40 bg-white dark:bg-[#101827]/95 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-amber-100 shadow-2xl backdrop-blur-md animate-fade-in">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-400 dark:border-amber-500/40 bg-white dark:bg-[#121212]/95 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-amber-100 shadow-2xl backdrop-blur-md animate-fade-in">
           {toast}
         </div>
       )}

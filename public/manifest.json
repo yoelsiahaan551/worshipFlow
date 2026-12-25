@@ -4,8 +4,8 @@
   "description": "Presentasi lirik rohani, Alkitab, dan warta jemaat dengan layar proyektor terpisah.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070a10",
-  "theme_color": "#0b101b",
+  "background_color": "#000000",
+  "theme_color": "#080808",
   "icons": [
     {
       "src": "/icon.svg",

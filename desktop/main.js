@@ -276,7 +276,7 @@ function createMainWindow() {
     height: Math.min(920, primary.workArea.height),
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: '#070a10',
+    backgroundColor: '#000000',
     title: 'Worshell Multimedia',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
