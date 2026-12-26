@@ -9,7 +9,7 @@ exports.default = async function afterPack(context) {
   await rcedit(exePath, {
     icon: icoPath,
     'version-string': {
-      CompanyName: 'Worshell Multimedia',
+      CompanyName: 'Yoel Siahaan — Worshell Multimedia',
       FileDescription: 'Worshell Multimedia — Aplikasi Presentasi Ibadah Gereja',
       ProductName: 'Worshell',
       OriginalFilename: 'Worshell.exe',

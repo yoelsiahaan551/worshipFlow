@@ -44,6 +44,14 @@ import {
   Presentation,
   Volume2,
   VolumeX,
+  Mail,
+  Instagram,
+  Copy,
+  Info,
+  HelpCircle,
+  Settings,
+  Database,
+  User,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -234,9 +242,11 @@ export const OperatorConsole: React.FC = () => {
 
   // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
   const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements'>('backgrounds');
-  const [openTopMenu, setOpenTopMenu] = useState<
-    'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
-  >(null);
+  const [openTopMenu, setOpenTopMenu] = useState<'file' | 'schedule' | 'songs' | 'live' | null>(
+    null
+  );
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
   const topMenuRef = useRef<HTMLDivElement | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementSlide[]>([]);
   const [editingAnnId, setEditingAnnId] = useState<string | null>(null);
@@ -1801,10 +1811,22 @@ export const OperatorConsole: React.FC = () => {
   // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openTopMenu) {
-        e.preventDefault();
-        setOpenTopMenu(null);
-        return;
+      if (e.key === 'Escape') {
+        if (showSettingsModal) {
+          e.preventDefault();
+          setShowSettingsModal(false);
+          return;
+        }
+        if (showHelpModal) {
+          e.preventDefault();
+          setShowHelpModal(false);
+          return;
+        }
+        if (openTopMenu) {
+          e.preventDefault();
+          setOpenTopMenu(null);
+          return;
+        }
       }
 
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -1896,6 +1918,8 @@ export const OperatorConsole: React.FC = () => {
   }, [
     editingSong,
     openTopMenu,
+    showSettingsModal,
+    showHelpModal,
     songs,
     scheduleIds,
     showToast,
@@ -2393,7 +2417,7 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan) */}
+          {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan, Bantuan) */}
           <nav
             ref={topMenuRef}
             aria-label="Menu Utama"
@@ -2405,7 +2429,6 @@ export const OperatorConsole: React.FC = () => {
                 { id: 'schedule', label: 'Jadwal' },
                 { id: 'songs', label: 'Lagu' },
                 { id: 'live', label: 'Live' },
-                { id: 'settings', label: 'Pengaturan' },
               ] as const
             ).map((menu) => {
               const isOpen = openTopMenu === menu.id;
@@ -2761,83 +2784,42 @@ export const OperatorConsole: React.FC = () => {
                           </button>
                         </>
                       )}
-
-                      {menu.id === 'settings' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              toggleTheme();
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>
-                              Ganti ke Mode {theme === 'dark' ? 'Terang (Light)' : 'Gelap (Dark)'}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              setStudioTab('backgrounds');
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Pilih Background Ibadah</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              setStudioTab('typography');
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Atur Teks Sambutan & Ukuran</span>
-                          </button>
-                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              updateTypography(
-                                { textColor: '#ffffff' },
-                                'Warna teks dikembalikan ke default (Putih)'
-                              );
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Kembalikan Warna Teks Putih</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              updateTypography(
-                                {
-                                  fontFamily: 'sans',
-                                  fontSize: DEFAULT_TYPOGRAPHY.fontSize,
-                                  textColor: '#ffffff',
-                                  textAlign: 'center',
-                                  uppercase: false,
-                                  textShadow: 'strong',
-                                  overlayOpacity: DEFAULT_TYPOGRAPHY.overlayOpacity,
-                                },
-                                'Pengaturan teks dikembalikan ke default'
-                              );
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Reset Tampilan Teks Default</span>
-                          </button>
-                        </>
-                      )}
                     </div>
                   )}
                 </div>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => {
+                setOpenTopMenu(null);
+                setShowHelpModal(false);
+                setShowSettingsModal(true);
+              }}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                showSettingsModal
+                  ? 'bg-slate-200 dark:bg-neutral-800 text-slate-950 dark:text-white'
+                  : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800/70 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              Pengaturan
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenTopMenu(null);
+                setShowSettingsModal(false);
+                setShowHelpModal(true);
+              }}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                showHelpModal
+                  ? 'bg-slate-200 dark:bg-neutral-800 text-slate-950 dark:text-white'
+                  : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800/70 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              Bantuan
+            </button>
           </nav>
 
           {projectorConnected && (
@@ -5479,6 +5461,399 @@ export const OperatorConsole: React.FC = () => {
             <Minimize2 className="h-3.5 w-3.5" />
             Keluar (Esc)
           </button>
+        </div>
+      )}
+
+      {/* SETTINGS & APP INFORMATION MODAL */}
+      {showSettingsModal && (
+        <div
+          onClick={() => setShowSettingsModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 px-5 py-4 bg-slate-50 dark:bg-[#0e0e0e]">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <Settings className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Pengaturan &amp; Informasi Aplikasi
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    Data perpustakaan, pengaturan tampilan, dan informasi pembuat Worshell
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(false)}
+                aria-label="Tutup Pengaturan"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {/* App Identity & Creator Card */}
+              <div className="rounded-xl border border-amber-300/60 dark:border-amber-500/25 bg-amber-50/50 dark:bg-[#121212] p-4 flex items-start gap-3.5">
+                <WorshellLogo className="h-12 w-12 shrink-0 rounded-xl shadow-md shadow-orange-500/25" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      Worshell Multimedia
+                    </h3>
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                      v1.0.0
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                      {isDesktopApp ? 'Aplikasi Desktop Windows' : 'Aplikasi Web'}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-slate-600 dark:text-neutral-300 leading-relaxed">
+                    Aplikasi presentasi ibadah gereja — lirik lagu, Alkitab 66 kitab, presentasi PPT,
+                    media gambar/video, pengumuman, dan layar proyektor terpisah.
+                  </p>
+                  <div className="pt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-white">
+                      <User className="h-3.5 w-3.5 text-amber-500" />
+                      Pembuat: <strong className="text-amber-700 dark:text-amber-400">Yoel Siahaan</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSettingsModal(false);
+                        setShowHelpModal(true);
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                    >
+                      Lihat Kontak &amp; Bantuan →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Data & Library Information */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                  <Database className="h-3.5 w-3.5 text-amber-500" />
+                  Data &amp; Informasi Perpustakaan
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">Lagu Offline</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {songs.length} <span className="text-[11px] font-normal text-slate-500 dark:text-neutral-400">lagu</span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">Katalog Lagu</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {allCatalogEntries.length.toLocaleString('id-ID')}{' '}
+                      <span className="text-[11px] font-normal text-slate-500 dark:text-neutral-400">judul</span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">Alkitab Lengkap</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      66 <span className="text-[11px] font-normal text-slate-500 dark:text-neutral-400">kitab (5 versi)</span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">Jadwal Ibadah</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {scheduleSongs.length} <span className="text-[11px] font-normal text-slate-500 dark:text-neutral-400">lagu</span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">Pengumuman / Warta</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {announcements.length} <span className="text-[11px] font-normal text-slate-500 dark:text-neutral-400">slide</span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3">
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">PPT &amp; Media Sesi</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {pptDecks.length} PPT • {mediaItems.length} Media
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* System & Projector Info */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                  <Info className="h-3.5 w-3.5 text-amber-500" />
+                  Informasi Sistem &amp; Proyektor
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] divide-y divide-slate-200 dark:divide-neutral-800">
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-neutral-400">Status Proyektor</span>
+                    <span
+                      className={`font-bold ${
+                        projectorConnected
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-700 dark:text-neutral-200'
+                      }`}
+                    >
+                      {projectorConnected
+                        ? 'Terhubung & Sedang Tayang'
+                        : isDesktopApp
+                        ? `Siap (${desktopDisplayCount} Layar Terdeteksi)`
+                        : 'Siap (Monitor Proyektor Kanan)'}
+                    </span>
+                  </div>
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-neutral-400">Alamat Web</span>
+                    <a
+                      href="https://worshell.vercel.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                    >
+                      https://worshell.vercel.app
+                    </a>
+                  </div>
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-neutral-400">URL Layar Proyektor / OBS</span>
+                    <span className="font-mono text-[11px] text-slate-700 dark:text-neutral-300">
+                      https://worshell.vercel.app/projector/
+                    </span>
+                  </div>
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-neutral-400">Tema Tampilan</span>
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-800 dark:text-white hover:border-amber-500 transition cursor-pointer"
+                    >
+                      {theme === 'dark' ? (
+                        <>
+                          <Moon className="h-3 w-3 text-amber-400" />
+                          Hitam Murni (Ganti ke Terang)
+                        </>
+                      ) : (
+                        <>
+                          <Sun className="h-3 w-3 text-amber-500" />
+                          Terang (Ganti ke Hitam)
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions: Backup & Reset */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[11.5px] font-semibold text-slate-800 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-amber-500" />
+                  Backup Data (.json)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSettingsModal(false);
+                    importInputRef.current?.click();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[11.5px] font-semibold text-slate-800 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5 text-sky-500" />
+                  Import Backup (.json)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTypography(
+                      {
+                        fontFamily: 'sans',
+                        fontSize: DEFAULT_TYPOGRAPHY.fontSize,
+                        textColor: '#ffffff',
+                        textAlign: 'center',
+                        uppercase: false,
+                        textShadow: 'strong',
+                        overlayOpacity: DEFAULT_TYPOGRAPHY.overlayOpacity,
+                      },
+                      'Pengaturan teks dikembalikan ke default'
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[11.5px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer ml-auto"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Teks Default
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* HELP & CREATOR CONTACT MODAL (BANTUAN) */}
+      {showHelpModal && (
+        <div
+          onClick={() => setShowHelpModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 px-5 py-4 bg-slate-50 dark:bg-[#0e0e0e]">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <HelpCircle className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Bantuan &amp; Kontak Pembuat
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    Butuh bantuan, saran fitur, atau laporan kendala? Hubungi pembuat Worshell
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(false)}
+                aria-label="Tutup Bantuan"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {/* Creator Contact Card */}
+              <div className="rounded-xl border border-amber-300/60 dark:border-amber-500/25 bg-amber-50/40 dark:bg-[#111111] p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <WorshellLogo className="h-10 w-10 shrink-0 rounded-xl" />
+                  <div>
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      Pembuat / Developer Worshell
+                    </p>
+                    <p className="text-base font-bold text-slate-900 dark:text-white">
+                      Yoel Siahaan
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  {/* Email */}
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] px-3 py-2.5">
+                    <a
+                      href="mailto:yoelsiahaan111@gmail.com"
+                      className="flex items-center gap-2.5 min-w-0 text-slate-800 dark:text-neutral-100 hover:text-amber-600 dark:hover:text-amber-400 transition"
+                    >
+                      <Mail className="h-4 w-4 text-amber-500 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-slate-500 dark:text-neutral-400">Email</p>
+                        <p className="text-xs font-semibold truncate">yoelsiahaan111@gmail.com</p>
+                      </div>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText('yoelsiahaan111@gmail.com');
+                        showToast('Email yoelsiahaan111@gmail.com disalin!');
+                      }}
+                      title="Salin Email"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-amber-500 transition cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" />
+                      Salin
+                    </button>
+                  </div>
+
+                  {/* Instagram */}
+                  <a
+                    href="https://instagram.com/shn_yoel"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] px-3 py-2.5 text-slate-800 dark:text-neutral-100 hover:border-pink-500/60 transition"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Instagram className="h-4 w-4 text-pink-500 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-slate-500 dark:text-neutral-400">Instagram</p>
+                        <p className="text-xs font-semibold truncate">@shn_yoel</p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 text-[10.5px] font-semibold text-pink-600 dark:text-pink-400">
+                      Buka
+                      <ExternalLink className="h-3 w-3" />
+                    </span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Quick Projector Guide */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                  Cara Cepat Tampil ke Proyektor Gereja
+                </p>
+                <ol className="space-y-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] p-3.5 text-[11.5px] text-slate-700 dark:text-neutral-300 list-decimal list-inside leading-relaxed">
+                  <li>
+                    Colok kabel <strong>HDMI / VGA</strong> ke proyektor, lalu tekan{' '}
+                    <kbd className="rounded bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-[10px]">
+                      Win + P
+                    </kbd>{' '}
+                    dan pilih <strong>Extend</strong>.
+                  </li>
+                  <li>
+                    Klik tombol <strong>Tayangkan ke Proyektor</strong> di pojok kanan atas
+                    {isDesktopApp
+                      ? ' — layar proyektor Monitor 2 langsung Fullscreen otomatis.'
+                      : ' (jika pakai Web, klik Fullscreen (F) 1× di layar proyektor depan).'}
+                  </li>
+                  <li>
+                    Aktifkan <strong>Sambutan</strong>, <strong>Clear</strong>, atau{' '}
+                    <strong>Gelap</strong> saat ingin menyiapkan lagu/PPT agar layar jemaat tetap
+                    terkunci sampai Anda klik <strong>Lirik</strong>.
+                  </li>
+                </ol>
+              </div>
+
+              {/* Keyboard Shortcuts */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                  Pintasan Keyboard
+                </p>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  {[
+                    ['← / → / Spasi', 'Pindah Slide'],
+                    ['Angka 1–9', 'Loncat ke Slide 1–9'],
+                    ['C', 'Mode Clear'],
+                    ['L', 'Layar Sambutan'],
+                    ['B', 'Layar Gelap'],
+                    ['Ctrl + F', 'Cari Lagu / Lirik'],
+                    ['Ctrl + S', 'Simpan Backup'],
+                    ['Ctrl + O', 'Buka / Import Jadwal'],
+                  ].map(([key, desc]) => (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#111111] px-2.5 py-1.5"
+                    >
+                      <span className="text-slate-600 dark:text-neutral-300">{desc}</span>
+                      <kbd className="rounded bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] font-mono text-slate-800 dark:text-neutral-200 shrink-0">
+                        {key}
+                      </kbd>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

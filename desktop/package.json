@@ -2,8 +2,8 @@
   "name": "worshell-desktop",
   "productName": "Worshell",
   "version": "1.0.0",
-  "author": "Worshell Multimedia",
-  "description": "Worshell Multimedia — Aplikasi Presentasi Ibadah Gereja (Lirik, Alkitab 66 Kitab, PPT, Media & Layar Proyektor Otomatis)",
+  "author": "Yoel Siahaan",
+  "description": "Worshell Multimedia — Aplikasi Presentasi Ibadah Gereja oleh Yoel Siahaan",
   "main": "main.js",
   "private": true,
   "scripts": {
