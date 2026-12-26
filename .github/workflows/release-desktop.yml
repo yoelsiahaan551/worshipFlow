@@ -50,13 +50,11 @@ jobs:
             $exe = (Get-ChildItem "desktop/dist/*.exe" | Select-Object -First 1).FullName
           }
           Write-Host "Publishing $exe to release $tag..."
-          $exists = $true
-          try {
-            gh release view $tag | Out-Null
-          } catch {
-            $exists = $false
-          }
-          if ($exists) {
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag 2>$null | Out-Null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($releaseExists) {
             gh release upload $tag $exe --clobber
           } else {
             gh release create $tag $exe `
