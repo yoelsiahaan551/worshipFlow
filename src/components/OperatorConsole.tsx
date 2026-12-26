@@ -283,8 +283,6 @@ export const OperatorConsole: React.FC = () => {
 
   // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
   const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements' | 'countdown'>('backgrounds');
-  const [dualScreenMode, setDualScreenMode] = useState<boolean>(true);
-  const dualScreenModeRef = useRef<boolean>(true);
   const [previewState, setPreviewState] = useState<LiveProjectionState | null>(null);
   const previewStateRef = useRef<LiveProjectionState | null>(null);
   const [countdownMinutes, setCountdownMinutes] = useState<number>(5);
@@ -399,21 +397,6 @@ export const OperatorConsole: React.FC = () => {
     }
   }, []);
 
-  const toggleDualScreenMode = useCallback((next: boolean) => {
-    setDualScreenMode(next);
-    dualScreenModeRef.current = next;
-    try {
-      localStorage.setItem('worshell_dual_screen_v1', next ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
-    showToast(
-      next
-        ? 'Mode 2 Layar aktif (Preview kiri & Live kanan — klik Go Live untuk menayangkan)'
-        : 'Mode 1 Layar aktif (klik slide langsung tayang ke proyektor)'
-    );
-  }, [showToast]);
-
   const stageOrBroadcast = useCallback(
     (candidateState: LiveProjectionState, forceLive = false) => {
       const normalized: LiveProjectionState = {
@@ -430,7 +413,7 @@ export const OperatorConsole: React.FC = () => {
         curLive.songId === normalized.songId &&
         curLive.contentType === normalized.contentType;
 
-      if (!dualScreenModeRef.current || forceLive || sameActiveSource) {
+      if (forceLive || sameActiveSource) {
         broadcastLiveState(normalized);
       }
     },
@@ -509,17 +492,9 @@ export const OperatorConsole: React.FC = () => {
       const next = buildCountdownState(mins * 60, false);
       setPreviewState(next);
       previewStateRef.current = next;
-      if (!dualScreenModeRef.current) {
-        const liveNext = buildCountdownState(mins * 60, true);
-        setPreviewState(liveNext);
-        previewStateRef.current = liveNext;
-        broadcastLiveState(liveNext);
-        showToast(`Countdown ${mins} menit dimulai di proyektor!`);
-      } else {
-        showToast(`Countdown ${mins} menit siap di Preview — klik Go Live untuk memulai!`);
-      }
+      showToast(`Countdown ${mins} menit siap di Preview — klik Go Live untuk memulai!`);
     },
-    [countdownMinutes, buildCountdownState, broadcastLiveState, showToast]
+    [countdownMinutes, buildCountdownState, showToast]
   );
 
   const startCountdownLive = useCallback(
@@ -576,13 +551,8 @@ export const OperatorConsole: React.FC = () => {
       if (savedTheme === 'light' || savedTheme === 'dark') {
         applyTheme(savedTheme);
       }
-      const savedDual = localStorage.getItem('worshell_dual_screen_v1');
-      if (savedDual === '0') {
-        setDualScreenMode(false);
-        dualScreenModeRef.current = false;
-      }
     } catch {
-      // Default dark + dual screen
+      // Default dark
     }
 
     const initialSongs = loadSongs();
@@ -1706,9 +1676,9 @@ export const OperatorConsole: React.FC = () => {
     [stageOrBroadcast]
   );
 
-  // In 2-screen Preview+Live mode, selecting a different song in the library automatically loads its Slide 1 into Preview without disturbing Live
+  // Selecting a different song in the library automatically loads its Slide 1 into Preview without disturbing Live
   useEffect(() => {
-    if (!dualScreenMode || !selectedSong) return;
+    if (!selectedSong) return;
     if (previewStateRef.current?.songId === selectedSong.id) return;
     const slides = parseLyricsToSlides(selectedSong.rawLyrics);
     if (slides.length === 0) return;
@@ -1739,7 +1709,7 @@ export const OperatorConsole: React.FC = () => {
     };
     setPreviewState(staged);
     previewStateRef.current = staged;
-  }, [dualScreenMode, selectedSong]);
+  }, [selectedSong]);
 
   const projectAnnouncement = useCallback(
     (item: AnnouncementSlide, idx: number, total: number, forceLive = false) => {
@@ -2803,7 +2773,7 @@ export const OperatorConsole: React.FC = () => {
       } else if (e.key === 'l' || e.key === 'L') {
         e.preventDefault();
         setProjectionMode(liveStateRef.current.mode === 'logo' ? 'live' : 'logo');
-      } else if ((e.key === 'g' || e.key === 'G') && dualScreenModeRef.current) {
+      } else if (e.key === 'g' || e.key === 'G') {
         e.preventDefault();
         goLiveFromPreview();
       } else if (e.key === 'Escape' && singleScreenFullscreen) {
@@ -3248,8 +3218,7 @@ export const OperatorConsole: React.FC = () => {
   const effectivePreviewState = previewState ?? liveState;
   const previewNowSummary = formatStateSummary(effectivePreviewState);
   const hasPendingPreview = Boolean(
-    dualScreenMode &&
-      previewState &&
+    previewState &&
       (previewState.songId !== liveState.songId ||
         previewState.slideIndex !== liveState.slideIndex ||
         previewState.contentType !== liveState.contentType ||
@@ -3972,16 +3941,14 @@ export const OperatorConsole: React.FC = () => {
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {dualScreenMode && (
-                    <button
-                      type="button"
-                      onClick={() => stageCountdown(countdownMinutes)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 transition cursor-pointer"
-                    >
-                      <Timer className="h-3.5 w-3.5" />
-                      Siapkan di Preview
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => stageCountdown(countdownMinutes)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 transition cursor-pointer"
+                  >
+                    <Timer className="h-3.5 w-3.5" />
+                    Siapkan di Preview
+                  </button>
                   <button
                     type="button"
                     onClick={() => startCountdownLive(countdownMinutes)}
@@ -4394,7 +4361,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Mode 1 Layar Fullscreen</span>
+                            <span>Fullscreen di Layar Ini</span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
@@ -4762,7 +4729,7 @@ export const OperatorConsole: React.FC = () => {
             className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">1 Layar</span>
+            <span className="hidden xl:inline">Fullscreen</span>
           </button>
 
           <button
@@ -6115,58 +6082,26 @@ export const OperatorConsole: React.FC = () => {
             <div className="w-full space-y-2">
               <div className="flex items-center justify-between gap-2 text-[11px] flex-wrap">
                 <div className="flex items-center gap-2 min-w-0">
-                  {/* 2 Layar (Preview + Live) vs 1 Layar Mode Toggle */}
-                  <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-0.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleDualScreenMode(true)}
-                      title="Mode 2 Layar ala EasyWorship: Preview (kiri) untuk persiapan, Live (kanan) tayang ke proyektor"
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
-                        dualScreenMode
-                          ? 'bg-sky-600 text-white'
-                          : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      <Columns2 className="h-3 w-3" />
-                      2 Layar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleDualScreenMode(false)}
-                      title="Mode 1 Layar langsung: setiap klik slide langsung tampil di proyektor"
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
-                        !dualScreenMode
-                          ? 'bg-slate-800 dark:bg-neutral-700 text-white'
-                          : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      1 Layar
-                    </button>
-                  </div>
-
-                  {!dualScreenMode && (
-                    <span className="min-w-0 truncate font-semibold text-slate-700 dark:text-neutral-300">
-                      {liveNowSummary}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
+                    <Columns2 className="h-3.5 w-3.5 text-sky-500" />
+                    Monitor Preview &amp; Live
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {dualScreenMode && (
-                    <button
-                      type="button"
-                      onClick={goLiveFromPreview}
-                      title="Tayangkan isi Preview (kiri) ke Live Proyektor (kanan) — Shortcut: G"
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
-                        hasPendingPreview
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/30 ring-2 ring-emerald-400/40'
-                          : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-                      }`}
-                    >
-                      <Play className="h-3 w-3 fill-current" />
-                      <span>Go Live</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={goLiveFromPreview}
+                    title="Tayangkan isi Preview (kiri) ke Live Proyektor (kanan) — Shortcut: G"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      hasPendingPreview
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/30 ring-2 ring-emerald-400/40'
+                        : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                    }`}
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Go Live</span>
+                  </button>
 
                   {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
                     <button
@@ -6219,70 +6154,58 @@ export const OperatorConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* Dual-Monitor (Preview + Live) OR Single Full-Width Monitor */}
-              {dualScreenMode ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {/* LEFT: PREVIEW OUTPUT (Persiapan Operator — belum tampil di proyektor) */}
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
-                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
-                        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                        Preview
-                      </span>
-                      <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
-                        {previewNowSummary}
-                      </span>
-                    </div>
-                    <div
-                      onDoubleClick={goLiveFromPreview}
-                      title="Klik ganda untuk langsung Go Live ke Proyektor"
-                      className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition cursor-pointer ${
-                        hasPendingPreview
-                          ? 'border-sky-500/80 ring-1 ring-sky-400/35'
-                          : 'border-slate-300 dark:border-neutral-800'
-                      }`}
-                    >
-                      <SlideCanvas
-                        state={effectivePreviewState}
-                        isPreview
-                        className="h-full w-full"
-                      />
-                    </div>
+              {/* Always-On Pro Dual Monitor: Preview (Left) + Live Output (Right) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {/* LEFT: PREVIEW OUTPUT (Persiapan Operator — belum tampil di proyektor) */}
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
+                    <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
+                      <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                      Preview
+                    </span>
+                    <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
+                      {previewNowSummary}
+                    </span>
                   </div>
+                  <div
+                    onDoubleClick={goLiveFromPreview}
+                    title="Klik ganda untuk langsung Go Live ke Proyektor"
+                    className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition cursor-pointer ${
+                      hasPendingPreview
+                        ? 'border-sky-500/80 ring-1 ring-sky-400/35'
+                        : 'border-slate-300 dark:border-neutral-800'
+                    }`}
+                  >
+                    <SlideCanvas
+                      state={effectivePreviewState}
+                      isPreview
+                      className="h-full w-full"
+                    />
+                  </div>
+                </div>
 
-                  {/* RIGHT: LIVE OUTPUT (Sedang Tayang di Proyektor Jemaat) */}
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
-                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Live Output
-                      </span>
-                      <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
-                        {liveNowSummary}
-                      </span>
-                    </div>
-                    <div
-                      className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition ${
-                        liveState.mode === 'live'
-                          ? 'border-emerald-500/75 ring-1 ring-emerald-500/25'
-                          : 'border-slate-300 dark:border-neutral-800'
-                      }`}
-                    >
-                      <SlideCanvas state={liveState} isPreview className="h-full w-full" />
-                    </div>
+                {/* RIGHT: LIVE OUTPUT (Sedang Tayang di Proyektor Jemaat) */}
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
+                    <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Live Output
+                    </span>
+                    <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
+                      {liveNowSummary}
+                    </span>
+                  </div>
+                  <div
+                    className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition ${
+                      liveState.mode === 'live'
+                        ? 'border-emerald-500/75 ring-1 ring-emerald-500/25'
+                        : 'border-slate-300 dark:border-neutral-800'
+                    }`}
+                  >
+                    <SlideCanvas state={liveState} isPreview className="h-full w-full" />
                   </div>
                 </div>
-              ) : (
-                <div
-                  className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
-                    projectorConnected && liveState.mode === 'live'
-                      ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
-                      : 'border-slate-300 dark:border-neutral-700/80'
-                  }`}
-                >
-                  <SlideCanvas state={liveState} isPreview className="h-full w-full" />
-                </div>
-              )}
+              </div>
 
               {/* Single-Row Pro Control Toolbar: Prev/Next | 4 Output Modes | Style Teks + Color */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -7284,7 +7207,6 @@ export const OperatorConsole: React.FC = () => {
                     const isThisSlideLive = isThisSlideSelected && liveState.mode === 'live';
                     const isThisSlideQueued = isThisSlideSelected && liveState.mode !== 'live';
                     const isThisSlidePreview =
-                      dualScreenMode &&
                       !isThisSlideLive &&
                       previewState?.songId === selectedSong.id &&
                       previewState?.slideIndex === idx;
