@@ -905,7 +905,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex flex-col lg:flex-row bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
       {/* LEFT BRAND PANEL (Desktop Split-Screen) */}
-      <aside className="relative hidden lg:flex lg:w-[46%] xl:w-[44%] shrink-0 flex-col justify-between border-r border-slate-200 dark:border-neutral-900 bg-white dark:bg-[#050505] p-10 xl:p-14 overflow-hidden">
+      <aside className="relative hidden lg:flex lg:w-[50%] xl:w-[52%] shrink-0 flex-col justify-between border-r border-slate-200 dark:border-neutral-900 bg-white dark:bg-[#050505] p-10 xl:p-14 overflow-hidden">
         {/* Subtle refined top-left radial glow */}
         <div
           aria-hidden="true"
@@ -938,7 +938,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
 
         {/* Center Hero Copy & Capabilities */}
-        <div className="relative space-y-8 my-auto py-8 max-w-md">
+        <div className="relative space-y-8 my-auto py-8 max-w-lg">
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
               <Cloud className="h-3.5 w-3.5" />
@@ -1033,19 +1033,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           </div>
         </div>
 
-        {/* Centered Main Form Container (Clean Open Full-Page Layout, No Box Card) */}
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-6 sm:py-10">
-          <div className="w-full max-w-[400px] space-y-5 text-xs">
+        {/* Centered Main Form Container (Full, Well-Proportioned Open Layout) */}
+        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 lg:px-12 xl:px-16 py-6 sm:py-10">
+          <div className="w-full max-w-[520px] space-y-6 text-xs">
           {otpStep ? (
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
                   <MailCheck className="h-5 w-5" />
                 </div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-950 dark:text-white">
                   Verifikasi Kode OTP Email
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
+                <p className="text-[13px] text-slate-600 dark:text-neutral-400 leading-relaxed">
                   Masukkan kode OTP 6 digit yang dikirim ke{' '}
                   <strong className="text-slate-900 dark:text-neutral-200 break-all">
                     {pendingEmail}
@@ -1054,9 +1054,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </p>
               </div>
 
-              <form onSubmit={handleVerifyOtp} className="space-y-3.5">
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                  <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                     Kode OTP (6 Digit)
                   </label>
                   <input
@@ -1068,18 +1068,18 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="000000"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-3 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3.5 py-3.5 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
                 {errorMsg && (
-                  <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
+                  <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
                     {errorMsg}
                   </p>
                 )}
 
                 {infoMsg && (
-                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
                     {infoMsg}
                   </p>
                 )}
@@ -1087,14 +1087,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting || otpCode.length < 6}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-4 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-3 px-4 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-60"
                 >
-                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   Verifikasi &amp; Buat Akun
                 </button>
               </form>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800/80 pt-3.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800/80 pt-4 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -1119,12 +1119,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="space-y-1.5">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-950 dark:text-white">
                   {authMode === 'signup' ? 'Buat Akun Gereja' : 'Masuk ke Worshell Cloud'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-neutral-400 leading-relaxed">
+                <p className="text-[13px] text-slate-500 dark:text-neutral-400 leading-relaxed">
                   {authMode === 'signup'
                     ? 'Aktifkan sinkronisasi cloud gratis untuk tim multimedia gereja Anda.'
                     : 'Sinkronkan lagu, jadwal ibadah, warta, & YouTube di semua perangkat.'}
@@ -1143,7 +1143,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
-                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                  className={`rounded-md py-2 text-xs font-semibold transition cursor-pointer ${
                     authMode === 'login'
                       ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
@@ -1161,7 +1161,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
-                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                  className={`rounded-md py-2 text-xs font-semibold transition cursor-pointer ${
                     authMode === 'signup'
                       ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
@@ -1171,10 +1171,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              <form onSubmit={handleAuthSubmit} className="space-y-4">
                 {authMode === 'signup' && (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                       Nama Gereja / Tim Multimedia
                     </label>
                     <input
@@ -1182,13 +1182,13 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={signupChurch}
                       onChange={(e) => setSignupChurch(e.target.value)}
                       placeholder="Contoh: GPdI / GBI / HKBP Multimedia"
-                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
                 )}
 
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                     Email
                   </label>
                   <input
@@ -1197,12 +1197,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="multimedia@gereja.org"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                     Kata Sandi
                   </label>
                   <div className="relative">
@@ -1213,14 +1213,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimal 6 karakter"
-                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] pl-3.5 pr-10 py-3 text-[13px] text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                       title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -1232,8 +1232,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </div>
 
                 {authMode === 'signup' && (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                       Ulangi Kata Sandi
                     </label>
                     <div className="relative">
@@ -1244,7 +1244,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ketik ulang kata sandi yang sama"
-                        className={`w-full rounded-lg border bg-white dark:bg-[#0d0d0d] pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
+                        className={`w-full rounded-lg border bg-white dark:bg-[#0d0d0d] pl-3.5 pr-10 py-3 text-[13px] text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
                           confirmPassword.length > 0 && confirmPassword !== password
                             ? 'border-rose-500 focus:border-rose-500'
                             : confirmPassword.length > 0 && confirmPassword === password
@@ -1265,7 +1265,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                             ? 'Sembunyikan konfirmasi kata sandi'
                             : 'Lihat konfirmasi kata sandi'
                         }
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -1276,7 +1276,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     </div>
                     {confirmPassword.length > 0 && (
                       <p
-                        className={`text-[10.5px] font-medium ${
+                        className={`text-[11px] font-medium ${
                           confirmPassword === password
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
@@ -1291,7 +1291,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 )}
 
                 {errorMsg && (
-                  <div className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300 space-y-1.5">
+                  <div className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 space-y-1.5">
                     <p>{errorMsg}</p>
                     {unconfirmedLoginEmail && (
                       <button
@@ -1314,7 +1314,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 )}
 
                 {infoMsg && (
-                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
                     {infoMsg}
                   </p>
                 )}
@@ -1322,16 +1322,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-4 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-3 px-4 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-60"
                 >
-                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {authMode === 'signup' ? 'Daftar & Aktifkan Cloud Sync' : 'Masuk ke Cloud'}
                 </button>
               </form>
 
               <div className="relative flex items-center py-0.5">
                 <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
-                <span className="mx-3 shrink-0 text-[10.5px] text-slate-400 dark:text-neutral-500">
+                <span className="mx-3 shrink-0 text-[11px] text-slate-400 dark:text-neutral-500">
                   atau lanjutkan dengan
                 </span>
                 <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
@@ -1342,7 +1342,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 type="button"
                 disabled={googleLoading || submitting}
                 onClick={() => void handleGoogleLogin()}
-                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] hover:bg-slate-50 dark:hover:bg-neutral-900 py-2.5 px-4 text-xs font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] hover:bg-slate-50 dark:hover:bg-neutral-900 py-3 px-4 text-[13px] font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60"
               >
                 {googleLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
@@ -1369,14 +1369,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <span>Lanjutkan dengan Google</span>
               </button>
 
-              <div className="pt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-500">
+              <div className="pt-2 flex items-center justify-between text-xs text-slate-500 dark:text-neutral-500">
                 <span>Katalog Lagu Pusat: {centralSongCount} lagu cloud</span>
                 <button
                   type="button"
                   onClick={() => void onRefreshCentral()}
                   className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                 >
-                  <RefreshCw className="h-3 w-3" />
+                  <RefreshCw className="h-3.5 w-3.5" />
                   Muat Ulang
                 </button>
               </div>
