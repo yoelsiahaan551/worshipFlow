@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Cloud,
   Download,
   Eye,
   EyeOff,
   Loader2,
   LogOut,
+  MailCheck,
   RefreshCw,
   ShieldCheck,
   Upload,
@@ -66,6 +68,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [infoMsg, setInfoMsg] = useState('');
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState<number>(0);
+  const [otpStep, setOtpStep] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [unconfirmedLoginEmail, setUnconfirmedLoginEmail] = useState('');
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +96,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     setSubmitting(true);
     setErrorMsg('');
     setInfoMsg('');
+    setUnconfirmedLoginEmail('');
 
     try {
       const supabase = getSupabaseClient();
@@ -95,12 +111,25 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           setSubmitting(false);
           return;
         }
+        const redirectOrigin =
+          typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+            ? window.location.origin
+            : 'https://worshell.vercel.app';
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
+          options: {
+            emailRedirectTo: `${redirectOrigin}/`,
+          },
         });
         if (error) {
-          setErrorMsg(error.message);
+          setErrorMsg(
+            error.message.toLowerCase().includes('already registered')
+              ? 'Email ini sudah terdaftar. Silakan masuk di tab Masuk.'
+              : error.message
+          );
+        } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setErrorMsg('Email ini sudah terdaftar. Silakan masuk di tab Masuk.');
         } else if (data.user && data.session) {
           setFailedAttempts(0);
           setLockedUntil(0);
@@ -111,10 +140,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         } else {
           setFailedAttempts(0);
           setLockedUntil(0);
-          setInfoMsg(
-            'Pendaftaran berhasil! Silakan cek inbox email Anda untuk konfirmasi, lalu masuk kembali.'
-          );
-          setAuthMode('login');
+          setPendingEmail(cleanEmail);
+          setOtpCode('');
+          setOtpStep(true);
+          setResendCooldown(60);
+          setInfoMsg('Kode verifikasi sudah dikirim ke email Anda. Cek Kotak Masuk atau folder Spam.');
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -122,18 +152,23 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           password,
         });
         if (error) {
-          const nextFails = failedAttempts + 1;
-          setFailedAttempts(nextFails);
-          if (nextFails >= 5) {
-            setLockedUntil(Date.now() + 30000);
-            setFailedAttempts(0);
-            setErrorMsg('Terlalu banyak percobaan gagal. Coba lagi dalam 30 detik.');
+          if (error.message.toLowerCase().includes('email not confirmed')) {
+            setUnconfirmedLoginEmail(cleanEmail);
+            setErrorMsg('Akun ini belum diverifikasi. Masukkan kode OTP dari email Anda terlebih dahulu.');
           } else {
-            setErrorMsg(
-              error.message.includes('Invalid login')
-                ? 'Email atau kata sandi salah.'
-                : error.message
-            );
+            const nextFails = failedAttempts + 1;
+            setFailedAttempts(nextFails);
+            if (nextFails >= 5) {
+              setLockedUntil(Date.now() + 30000);
+              setFailedAttempts(0);
+              setErrorMsg('Terlalu banyak percobaan gagal. Coba lagi dalam 30 detik.');
+            } else {
+              setErrorMsg(
+                error.message.includes('Invalid login')
+                  ? 'Email atau kata sandi salah.'
+                  : error.message
+              );
+            }
           }
         } else if (data.user) {
           setFailedAttempts(0);
@@ -143,6 +178,88 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       }
     } catch {
       setErrorMsg('Gagal terhubung ke server Cloud. Periksa koneksi internet Anda.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanOtp = otpCode.replace(/\D/g, '').trim();
+    if (cleanOtp.length < 6) {
+      setErrorMsg('Masukkan kode OTP 6 digit dari email Anda.');
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMsg('');
+    setInfoMsg('');
+
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: pendingEmail,
+        token: cleanOtp,
+        type: 'signup',
+      });
+      if (error) {
+        setErrorMsg(
+          error.message.toLowerCase().includes('expired') ||
+            error.message.toLowerCase().includes('invalid')
+            ? 'Kode OTP salah atau sudah kedaluwarsa. Coba lagi atau klik Kirim Ulang Kode.'
+            : error.message
+        );
+      } else if (data.user) {
+        if (signupChurch.trim()) {
+          onChurchLabelChange(signupChurch.trim());
+        }
+        setOtpStep(false);
+        setOtpCode('');
+        await onSignedIn(data.user);
+      } else {
+        setInfoMsg('Email berhasil diverifikasi! Silakan masuk menggunakan email & kata sandi Anda.');
+        setOtpStep(false);
+        setAuthMode('login');
+      }
+    } catch {
+      setErrorMsg('Gagal memverifikasi kode OTP. Periksa koneksi internet Anda.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async (targetEmail?: string) => {
+    const emailToSend = (targetEmail || pendingEmail).trim();
+    if (!emailToSend || resendCooldown > 0) return;
+
+    setSubmitting(true);
+    setErrorMsg('');
+    setInfoMsg('');
+
+    try {
+      const supabase = getSupabaseClient();
+      const redirectOrigin =
+        typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+          ? window.location.origin
+          : 'https://worshell.vercel.app';
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: emailToSend,
+        options: {
+          emailRedirectTo: `${redirectOrigin}/`,
+        },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setPendingEmail(emailToSend);
+        setOtpStep(true);
+        setOtpCode('');
+        setResendCooldown(60);
+        setInfoMsg('Kode OTP baru telah dikirim. Cek Kotak Masuk atau folder Spam Gmail Anda.');
+      }
+    } catch {
+      setErrorMsg('Gagal mengirim ulang kode OTP. Periksa koneksi internet Anda.');
     } finally {
       setSubmitting(false);
     }
@@ -188,7 +305,89 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
 
         <div className="p-4 space-y-4">
-          {!user ? (
+          {!user && otpStep ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3">
+                <MailCheck className="h-5 w-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Verifikasi Kode OTP Email
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed">
+                    Masukkan kode OTP yang dikirim ke{' '}
+                    <strong className="text-slate-900 dark:text-neutral-200 break-all">
+                      {pendingEmail}
+                    </strong>{' '}
+                    untuk menyelesaikan pembuatan akun.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleVerifyOtp} className="space-y-3">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                    Kode OTP (6 Digit)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    maxLength={8}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    placeholder="000000"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
+                    {errorMsg}
+                  </p>
+                )}
+
+                {infoMsg && (
+                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                    {infoMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting || otpCode.length < 6}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-4 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Verifikasi &amp; Buat Akun
+                </button>
+              </form>
+
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800 pt-3 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStep(false);
+                    setOtpCode('');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                  }}
+                  className="inline-flex items-center gap-1 font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Ganti Email
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting || resendCooldown > 0}
+                  onClick={() => void handleResendOtp()}
+                  className="font-semibold text-sky-600 dark:text-sky-400 hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                >
+                  {resendCooldown > 0 ? `Kirim Ulang (${resendCooldown}d)` : 'Kirim Ulang Kode'}
+                </button>
+              </div>
+            </div>
+          ) : !user ? (
             <>
               <p className="text-[11.5px] text-slate-600 dark:text-neutral-400 leading-relaxed">
                 Masuk dengan akun gereja untuk menyinkronkan{' '}
@@ -358,9 +557,26 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 )}
 
                 {errorMsg && (
-                  <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
-                    {errorMsg}
-                  </p>
+                  <div className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300 space-y-1.5">
+                    <p>{errorMsg}</p>
+                    {unconfirmedLoginEmail && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingEmail(unconfirmedLoginEmail);
+                          setOtpStep(true);
+                          setOtpCode('');
+                          setErrorMsg('');
+                          setInfoMsg(
+                            'Masukkan kode OTP dari email Anda, atau klik Kirim Ulang Kode.'
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                      >
+                        Masukkan Kode OTP Verifikasi
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {infoMsg && (
