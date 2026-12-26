@@ -7,16 +7,18 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileUp,
   Loader2,
   LogOut,
   MailCheck,
   RefreshCw,
   ShieldCheck,
   Upload,
-  X,
+  WifiOff,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabaseCloud';
+import { WorshellLogo } from '@/components/WorshellLogo';
 
 interface CloudSyncModalProps {
   user: User | null;
@@ -311,54 +313,149 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden text-xs"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 px-4 py-3 bg-slate-50 dark:bg-[#0e0e0e]">
-          <div className="flex items-center gap-2 min-w-0">
-            <Cloud className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
-            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-              Worshell Cloud
+    <div className="fixed inset-0 z-50 flex flex-col lg:flex-row bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
+      {/* LEFT BRAND PANEL (Desktop Split-Screen) */}
+      <aside className="relative hidden lg:flex lg:w-[46%] xl:w-[44%] shrink-0 flex-col justify-between border-r border-slate-200 dark:border-neutral-900 bg-white dark:bg-[#050505] p-10 xl:p-14 overflow-hidden">
+        {/* Subtle refined top-left radial glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/12 dark:bg-sky-500/10 blur-3xl"
+        />
+
+        {/* Top Brand Mark */}
+        <div className="relative flex items-center gap-3">
+          <WorshellLogo className="h-10 w-10 rounded-xl shadow-md shadow-sky-500/20" />
+          <div className="flex items-baseline gap-2">
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              Worshell
+            </span>
+            <span className="text-[11px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
+              MULTIMEDIA
             </span>
           </div>
+        </div>
+
+        {/* Center Hero Copy & Capabilities */}
+        <div className="relative space-y-8 my-auto py-8 max-w-md">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+              <Cloud className="h-3.5 w-3.5" />
+              <span>Worshell Cloud</span>
+            </div>
+            <h1 className="text-3xl xl:text-[34px] font-bold tracking-tight leading-tight text-slate-950 dark:text-white">
+              {user
+                ? 'Workspace Cloud Gereja Anda Aktif.'
+                : 'Satu Akun untuk Seluruh Tim Multimedia Gereja.'}
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
+              Siapkan lirik lagu, susun jadwal ibadah, dan atur warta dari rumah — semua langsung
+              siap tayang saat komputer gereja dinyalakan.
+            </p>
+          </div>
+
+          <div className="space-y-4 border-t border-slate-200/80 dark:border-neutral-900 pt-6">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-sky-600 dark:text-sky-400">
+                <Cloud className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Sinkron Otomatis Antar Perangkat
+                </p>
+                <p className="text-[11.5px] text-slate-500 dark:text-neutral-400 mt-0.5 leading-relaxed">
+                  Lagu custom, jadwal ibadah, pengumuman, daftar YouTube, dan pengaturan font ikut
+                  tersimpan di akun gereja Anda.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-sky-600 dark:text-sky-400">
+                <WifiOff className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  100% Tetap Jalan Saat Offline
+                </p>
+                <p className="text-[11.5px] text-slate-500 dark:text-neutral-400 mt-0.5 leading-relaxed">
+                  Ibadah tidak pernah terganggu jika internet gereja putus — data otomatis sinkron
+                  kembali saat terhubung.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-sky-600 dark:text-sky-400">
+                <FileUp className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Pindah Mudah &amp; Privasi Terjaga
+                </p>
+                <p className="text-[11.5px] text-slate-500 dark:text-neutral-400 mt-0.5 leading-relaxed">
+                  Impor ratusan lagu dari EasyWorship, OpenLyrics, atau teks biasa — setiap akun
+                  gereja terpisah &amp; aman.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Credit */}
+        <div className="relative flex items-center justify-between text-[11px] text-slate-400 dark:text-neutral-500">
+          <span>Worshell Multimedia v1.0.0</span>
+          <span>Dibuat oleh Yoel Siahaan</span>
+        </div>
+      </aside>
+
+      {/* RIGHT CONTENT PANEL (Full-Page Form / Account Dashboard) */}
+      <main className="flex-1 min-h-0 flex flex-col overflow-y-auto bg-slate-50 dark:bg-black">
+        {/* Top Navigation Bar */}
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 py-4 border-b border-slate-200/80 dark:border-neutral-900 lg:border-b-0">
+          <div className="flex items-center gap-2.5 lg:invisible">
+            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20" />
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              Worshell{' '}
+              <span className="text-[10px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
+                CLOUD
+              </span>
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+            aria-label="Kembali ke Studio"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
-            Tutup
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Kembali ke Studio</span>
           </button>
         </div>
 
-        <div className="p-4 space-y-4">
+        {/* Centered Main Form / Dashboard Container */}
+        <div className="flex-1 flex items-center justify-center px-5 sm:px-8 py-6 sm:py-10">
+          <div className="w-full max-w-md space-y-5 text-xs">
           {!user && otpStep ? (
-            <div className="space-y-4">
-              <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3">
-                <MailCheck className="h-5 w-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                <div className="space-y-0.5 min-w-0">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Verifikasi Kode OTP Email
-                  </p>
-                  <p className="text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed">
-                    Masukkan kode OTP yang dikirim ke{' '}
-                    <strong className="text-slate-900 dark:text-neutral-200 break-all">
-                      {pendingEmail}
-                    </strong>{' '}
-                    untuk menyelesaikan pembuatan akun.
-                  </p>
+            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
+              <div className="space-y-1.5">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
+                  <MailCheck className="h-5 w-5" />
                 </div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                  Verifikasi Kode OTP Email
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
+                  Masukkan kode OTP 6 digit yang dikirim ke{' '}
+                  <strong className="text-slate-900 dark:text-neutral-200 break-all">
+                    {pendingEmail}
+                  </strong>{' '}
+                  untuk menyelesaikan pembuatan akun.
+                </p>
               </div>
 
-              <form onSubmit={handleVerifyOtp} className="space-y-3">
-                <div className="space-y-1">
+              <form onSubmit={handleVerifyOtp} className="space-y-3.5">
+                <div className="space-y-1.5">
                   <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
                     Kode OTP (6 Digit)
                   </label>
@@ -371,7 +468,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="000000"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-3 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -397,7 +494,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </form>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800 pt-3 text-[11px]">
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800 pt-3.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => {
@@ -422,14 +519,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             </div>
           ) : !user ? (
-            <>
-              <p className="text-[11.5px] text-slate-600 dark:text-neutral-400 leading-relaxed">
-                Masuk dengan akun gereja untuk menyinkronkan{' '}
-                <strong className="text-slate-900 dark:text-neutral-200">
-                  lagu custom, jadwal ibadah, pengumuman, &amp; daftar YouTube
-                </strong>{' '}
-                antar laptop rumah dan komputer gereja. Tetap 100% bisa dipakai offline.
-              </p>
+            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+                  {authMode === 'signup' ? 'Buat Akun Gereja' : 'Masuk ke Worshell Cloud'}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-neutral-400">
+                  {authMode === 'signup'
+                    ? 'Aktifkan sinkronisasi cloud gratis untuk tim multimedia gereja Anda.'
+                    : 'Sinkronkan lagu, jadwal ibadah, warta, & YouTube di semua perangkat.'}
+                </p>
+              </div>
 
               {/* Google One-Click Sign-In (works for ANY Gmail — 0% Spam, no OTP needed) */}
               <button
@@ -522,7 +622,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={signupChurch}
                       onChange={(e) => setSignupChurch(e.target.value)}
                       placeholder="Contoh: GPdI / GBI / HKBP Multimedia"
-                      className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
                 )}
@@ -537,7 +637,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="multimedia@gereja.org"
-                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -553,7 +653,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimal 6 karakter"
-                      className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -584,7 +684,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ketik ulang kata sandi yang sama"
-                        className={`w-full rounded-md border bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
+                        className={`w-full rounded-lg border bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
                           confirmPassword.length > 0 && confirmPassword !== password
                             ? 'border-rose-500 focus:border-rose-500'
                             : confirmPassword.length > 0 && confirmPassword === password
@@ -669,7 +769,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </form>
 
-              <div className="border-t border-slate-200 dark:border-neutral-800 pt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
+              <div className="border-t border-slate-200 dark:border-neutral-800 pt-3.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
                 <span>Katalog Lagu Pusat: {centralSongCount} lagu cloud</span>
                 <button
                   type="button"
@@ -680,11 +780,20 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   Muat Ulang
                 </button>
               </div>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+                  Akun &amp; Sinkronisasi Cloud
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-neutral-400">
+                  Kelola workspace gereja dan sinkronisasi data antar perangkat.
+                </p>
+              </div>
+
               {/* Logged-in Account Info */}
-              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3 space-y-2.5">
+              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -723,13 +832,13 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={churchLabel}
                     onChange={(e) => onChurchLabelChange(e.target.value)}
                     placeholder="Gereja Saya"
-                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Sync Summary */}
-              <div className="grid grid-cols-4 gap-1.5 text-center">
+              <div className="grid grid-cols-4 gap-2 text-center">
                 {[
                   { label: 'Lagu Custom', value: localStats.customSongs },
                   { label: 'Jadwal', value: localStats.schedule },
@@ -738,23 +847,25 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 py-2 px-1"
+                    className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 py-2.5 px-1"
                   >
-                    <p className="text-sm font-bold text-slate-900 dark:text-white font-mono">
+                    <p className="text-base font-bold text-slate-900 dark:text-white font-mono">
                       {stat.value}
                     </p>
-                    <p className="text-[10px] text-slate-500 dark:text-neutral-400">{stat.label}</p>
+                    <p className="text-[10px] text-slate-500 dark:text-neutral-400 mt-0.5">
+                      {stat.label}
+                    </p>
                   </div>
                 ))}
               </div>
 
               {/* Manual Push / Pull Controls */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   disabled={syncStatus === 'syncing'}
                   onClick={() => void onPushToCloud()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2 px-3 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-3 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
                 >
                   {syncStatus === 'syncing' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -767,7 +878,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   type="button"
                   disabled={syncStatus === 'syncing'}
                   onClick={() => void onPullFromCloud()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2 px-3 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2.5 px-3 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Ambil dari Cloud
@@ -775,7 +886,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
 
               {/* Central Library Info */}
-              <div className="rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 px-3.5 py-3 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-semibold text-slate-800 dark:text-neutral-200">
                     Katalog Lagu Pusat ({centralSongCount} lagu)
@@ -789,7 +900,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void onRefreshCentral()}
-                  className="shrink-0 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                  className="shrink-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                 >
                   Refresh
                 </button>
@@ -799,7 +910,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleLogout()}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 py-2 px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 py-2.5 px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
               >
                 {submitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -808,10 +919,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 )}
                 Keluar dari Akun Cloud
               </button>
-            </>
+            </div>
           )}
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
