@@ -4071,7 +4071,7 @@ export const OperatorConsole: React.FC = () => {
         </section>
 
         {/* ================= KOLOM 2 (TENGAH — UTAMA): MONITOR PROYEKTOR, BACKGROUND & TEKS ================= */}
-        <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-white dark:bg-[#060606]">
+        <section className="flex flex-col min-h-[460px] lg:min-h-0 lg:overflow-y-auto bg-white dark:bg-[#060606]">
           {/* LIVE MONITOR PREVIEW */}
           <div className="shrink-0 p-3 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
             <div className="w-full space-y-2">
@@ -4298,8 +4298,8 @@ export const OperatorConsole: React.FC = () => {
           </div>
 
           {/* BOTTOM DOCK: BACKGROUND, SAMBUTAN & PENGUMUMAN */}
-          <div className="flex-1 min-h-0 flex flex-col">
-            <div className="grid grid-cols-3 p-2 gap-1 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#090909]">
+          <div className="flex flex-col">
+            <div className="sticky top-0 z-10 grid grid-cols-3 p-2 gap-1 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50/95 dark:bg-[#090909]/95 backdrop-blur-xs">
               <button
                 type="button"
                 onClick={() => setStudioTab('backgrounds')}
@@ -4339,7 +4339,7 @@ export const OperatorConsole: React.FC = () => {
             </div>
 
             {studioTab === 'backgrounds' ? (
-              <div className="flex-1 overflow-y-auto p-3 space-y-3.5">
+              <div className="p-3 space-y-3.5">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {BACKGROUND_PRESETS.map((preset) => {
                     const active = liveState.backgroundId === preset.id;
@@ -4449,7 +4449,7 @@ export const OperatorConsole: React.FC = () => {
               </div>
             ) : studioTab === 'typography' ? (
               /* SAMBUTAN & PENGATURAN TEKS */
-              <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
+              <div className="p-3.5 space-y-4 text-xs">
                 {/* Teks Layar Sambutan di paling atas agar langsung terlihat */}
                 <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/60 dark:bg-amber-500/10 p-3 space-y-2">
                   <div className="flex items-center justify-between">
@@ -4627,7 +4627,7 @@ export const OperatorConsole: React.FC = () => {
               </div>
             ) : (
               /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
-              <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+              <div className="p-3 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
                     Warta Jemaat, Persembahan &amp; Info Bebas
