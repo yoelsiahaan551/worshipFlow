@@ -47,7 +47,6 @@ export type BackgroundPresetId =
   | '3d-worship-waves'
   | '3d-glory-tunnel'
   | '3d-sacred-prism'
-  | '3d-stage-rays'
   | 'golden-rays'
   | 'aurora-worship'
   | 'celestial-nebula'
@@ -338,13 +337,6 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
     subtitle: 'Kristal & bias cahaya 3D',
     mood: 'Semi 3D',
     previewGradient: 'linear-gradient(135deg, #0b061d 0%, #6d28d9 45%, #ec4899 78%, #fbbf24 100%)',
-  },
-  {
-    id: '3d-stage-rays',
-    name: '3D Sanctuary Lights',
-    subtitle: 'Sorot lampu ibadah 3D',
-    mood: 'Semi 3D',
-    previewGradient: 'linear-gradient(135deg, #070d1e 0%, #1e3a8a 42%, #b45309 80%, #fef08a 100%)',
   },
   {
     id: 'golden-rays',

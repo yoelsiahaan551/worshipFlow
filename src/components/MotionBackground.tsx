@@ -899,99 +899,6 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           ctx.fill();
         }
         ctx.restore();
-      } else if (presetId === '3d-stage-rays') {
-        // Bright modern worship sanctuary spotlights (smooth luminous motion)
-        const beat = 0.5 + 0.5 * Math.sin(t * 1.9);
-        const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#07112b');
-        bg.addColorStop(0.55, '#132863');
-        bg.addColorStop(1, '#1e140c');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-
-        // Floor atmospheric golden-blue reflection horizon
-        const floorGlow = ctx.createRadialGradient(
-          w * 0.5,
-          h * 0.92,
-          0,
-          w * 0.5,
-          h * 0.92,
-          Math.max(w, h) * (0.76 + beat * 0.06)
-        );
-        floorGlow.addColorStop(0, `rgba(253, 212, 72, ${0.44 + beat * 0.14})`);
-        floorGlow.addColorStop(0.42, `rgba(56, 189, 248, ${0.3 + beat * 0.1})`);
-        floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = floorGlow;
-        ctx.fillRect(0, 0, w, h);
-
-        // 5 Bright Volumetric 3D stage truss spotlights sweeping gracefully
-        const spots = [
-          { x: 0.14, baseAngle: 0.32, sway: 0.16, speed: 0.55, color: 'rgba(56, 205, 255,' },
-          { x: 0.32, baseAngle: 0.14, sway: 0.14, speed: 0.48, color: 'rgba(253, 204, 56,' },
-          { x: 0.5, baseAngle: 0.0, sway: 0.12, speed: 0.4, color: 'rgba(255, 246, 200,' },
-          { x: 0.68, baseAngle: -0.14, sway: 0.14, speed: 0.5, color: 'rgba(253, 204, 56,' },
-          { x: 0.86, baseAngle: -0.32, sway: 0.16, speed: 0.58, color: 'rgba(96, 185, 255,' },
-        ];
-
-        for (let i = 0; i < spots.length; i++) {
-          const sp = spots[i];
-          const originX = w * sp.x;
-          const originY = -h * 0.04;
-          const angle = sp.baseAngle + Math.sin(t * sp.speed + i * 1.4) * sp.sway;
-          const beamW = w * 0.14;
-
-          // Bright lamp source flare at top truss
-          const flare = ctx.createRadialGradient(originX, h * 0.02, 0, originX, h * 0.02, w * 0.14);
-          flare.addColorStop(0, 'rgba(255, 255, 245, 0.9)');
-          flare.addColorStop(0.35, `${sp.color} ${0.44 + beat * 0.12})`);
-          flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = flare;
-          ctx.fillRect(originX - w * 0.18, 0, w * 0.36, w * 0.2);
-
-          // Sweeping volumetric cone
-          ctx.save();
-          ctx.translate(originX, originY);
-          ctx.rotate(angle);
-          const coneGrad = ctx.createLinearGradient(0, 0, 0, h * 1.35);
-          const intensity = 0.22 + beat * 0.08 + 0.06 * Math.sin(t * 1.1 + i * 2.1);
-          coneGrad.addColorStop(0, `${sp.color} ${Math.min(0.84, intensity * 1.6)})`);
-          coneGrad.addColorStop(0.55, `${sp.color} ${intensity * 0.7})`);
-          coneGrad.addColorStop(1, `${sp.color} 0)`);
-          ctx.fillStyle = coneGrad;
-          ctx.beginPath();
-          ctx.moveTo(-beamW * 0.13, 0);
-          ctx.lineTo(beamW * 0.13, 0);
-          ctx.lineTo(beamW * 1.48, h * 1.35);
-          ctx.lineTo(-beamW * 1.48, h * 1.35);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // 3D depth-drifting glowing haze particles
-        for (const s of stars3D) {
-          s.z -= 0.009;
-          if (s.z < 0.25) {
-            s.z = 3.0;
-            s.x = (Math.random() - 0.5) * 2.4;
-            s.y = (Math.random() - 0.5) * 1.5;
-          }
-          const sx = w * 0.5 + (s.x / s.z) * w * 0.44;
-          const sy = h * 0.52 + (s.y / s.z) * h * 0.42;
-          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
-          const prox = Math.max(0, 1 - s.z / 3.0);
-          ctx.fillStyle =
-            s.hue === 40
-              ? `rgba(255, 236, 165, ${prox * 0.9})`
-              : `rgba(147, 226, 255, ${prox * 0.82})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(1.0, s.size * prox * (w / 580)), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
       } else if (presetId === 'golden-rays') {
         const bg = ctx.createLinearGradient(0, 0, w, h);
         bg.addColorStop(0, '#130b04');
@@ -1360,7 +1267,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           const cy = h * (0.14 + (i % 3) * 0.11);
           const rx = w * (0.18 + (i % 2) * 0.08);
           const ry = h * 0.055;
-          const cGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+          const cGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
           cGrad.addColorStop(0, 'rgba(253, 186, 116, 0.13)');
           cGrad.addColorStop(0.55, 'rgba(148, 163, 184, 0.07)');
           cGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -1426,7 +1333,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           const cy = h * (0.28 + (i % 4) * 0.14);
           const rx = w * (0.22 + (i % 3) * 0.07);
           const ry = h * 0.08;
-          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
           grad.addColorStop(0, i % 2 === 0 ? 'rgba(251, 113, 133, 0.14)' : 'rgba(196, 181, 253, 0.12)');
           grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.save();
