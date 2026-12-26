@@ -135,8 +135,10 @@ import type { User } from '@supabase/supabase-js';
 import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
 import { CloudSyncModal } from '@/components/CloudSyncModal';
+import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
+import { parseEasyWorshipFiles } from '@/lib/easyWorshipParser';
 import {
   checkIsCloudAdmin,
   fetchCentralSongs,
@@ -292,6 +294,7 @@ export const OperatorConsole: React.FC = () => {
 
   // Modals & Single-Screen Fullscreen
   const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined);
+  const [easyWorshipModalOpen, setEasyWorshipModalOpen] = useState(false);
   const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -2460,6 +2463,11 @@ export const OperatorConsole: React.FC = () => {
   // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && easyWorshipModalOpen) {
+        e.preventDefault();
+        setEasyWorshipModalOpen(false);
+        return;
+      }
       if (e.key === 'Escape' && cloudModalOpen) {
         e.preventDefault();
         setCloudModalOpen(false);
@@ -2515,7 +2523,7 @@ export const OperatorConsole: React.FC = () => {
 
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (isTyping || editingSong !== undefined || cloudModalOpen) return;
+      if (isTyping || editingSong !== undefined || cloudModalOpen || easyWorshipModalOpen) return;
 
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault();
@@ -2564,6 +2572,7 @@ export const OperatorConsole: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     editingSong,
+    easyWorshipModalOpen,
     cloudModalOpen,
     openTopMenu,
     studioPopupOpen,
@@ -2777,6 +2786,21 @@ export const OperatorConsole: React.FC = () => {
     const added: Song[] = [];
     let importedScheduleIds: string[] | null = null;
 
+    const hasEasyWorshipFile = files.some((f) =>
+      /\.(db|mb|ewsx|ews|rtf|xml|sqlite|sqlite3)$/i.test(f.name)
+    );
+    if (hasEasyWorshipFile) {
+      const parsed = await parseEasyWorshipFiles(files);
+      for (const s of parsed.songs) {
+        if (!existingTitles.has(s.title.toLowerCase())) {
+          existingTitles.add(s.title.toLowerCase());
+          added.push(s);
+        }
+      }
+      if (parsed.warnings.length > 0 && added.length === 0) {
+        showToast(parsed.warnings[0]);
+      }
+    } else {
     for (const file of files) {
       const text = await file.text();
       if (file.name.toLowerCase().endsWith('.json')) {
@@ -2816,6 +2840,7 @@ export const OperatorConsole: React.FC = () => {
           });
         }
       }
+    }
     }
 
     if (added.length > 0) {
@@ -3568,7 +3593,7 @@ export const OperatorConsole: React.FC = () => {
         ref={importInputRef}
         type="file"
         multiple
-        accept="application/json,.json,.txt,.lrc"
+        accept="application/json,.json,.txt,.lrc,.db,.mb,.ewsx,.ews,.rtf,.xml"
         onChange={handleImportBackup}
         className="hidden"
       />
@@ -3694,6 +3719,19 @@ export const OperatorConsole: React.FC = () => {
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+O
                             </kbd>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setEasyWorshipModalOpen(true);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                          >
+                            <span className="font-medium">Import dari EasyWorship...</span>
+                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-600 dark:text-sky-400">
+                              EW
+                            </span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
@@ -3835,6 +3873,19 @@ export const OperatorConsole: React.FC = () => {
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+F
                             </kbd>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setEasyWorshipModalOpen(true);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                          >
+                            <span className="font-medium">Import dari EasyWorship...</span>
+                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-600 dark:text-sky-400">
+                              EW
+                            </span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
@@ -4291,9 +4342,9 @@ export const OperatorConsole: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => importInputRef.current?.click()}
-            title="Import file .json atau banyak file lirik .txt sekaligus"
-            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+            onClick={() => setEasyWorshipModalOpen(true)}
+            title="Import lagu dari EasyWorship (Songs.db, SongWords.db, .ewsx, Songs.DB+MB) atau .json / .txt"
+            className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
           </button>
@@ -6879,6 +6930,29 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* EASYWORSHIP & MULTI-FORMAT IMPORTER MODAL */}
+      {easyWorshipModalOpen && (
+        <EasyWorshipImportModal
+          existingSongTitles={new Set(songs.map((s) => s.title.toLowerCase().trim()))}
+          isCloudSignedIn={Boolean(cloudUser)}
+          onImportSongs={(importedSongs) => {
+            if (importedSongs.length === 0) return;
+            const merged = [...importedSongs, ...songs];
+            setSongs(merged);
+            saveSongs(merged);
+            setSelectedSong(importedSongs[0]);
+            setLeftTab('songs');
+            setCenterView('song');
+            showToast(
+              cloudUser
+                ? `Berhasil mengimpor ${importedSongs.length} lagu EasyWorship (otomatis sinkron ke Cloud)!`
+                : `Berhasil mengimpor ${importedSongs.length} lagu dari EasyWorship!`
+            );
+          }}
+          onClose={() => setEasyWorshipModalOpen(false)}
+        />
       )}
 
       {/* CLOUD SYNC & AUTH MODAL */}
