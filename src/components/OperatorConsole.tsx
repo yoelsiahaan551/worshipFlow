@@ -4751,10 +4751,10 @@ export const OperatorConsole: React.FC = () => {
                             ) : cachedLocal ? (
                               <span
                                 title="Sudah tersimpan offline"
-                                className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400"
+                                aria-label="Sudah tersimpan offline"
+                                className="inline-flex items-center text-emerald-600 dark:text-emerald-400"
                               >
-                                <Check className="h-3 w-3" />
-                                Siap
+                                <Check className="h-3.5 w-3.5" />
                               </span>
                             ) : (
                               <span
