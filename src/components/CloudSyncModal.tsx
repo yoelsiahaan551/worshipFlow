@@ -1494,9 +1494,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 >
                   <Monitor className="h-3.5 w-3.5" />
                   <span>
-                    {justLoggedOut
-                      ? 'Tetap Gunakan Tanpa Akun'
-                      : 'Lanjutkan Tanpa Akun (Mode Lokal)'}
+                    {justLoggedOut ? 'Tetap Gunakan Tanpa Akun' : 'Lanjutkan Tanpa Akun'}
                   </span>
                 </button>
               </div>
