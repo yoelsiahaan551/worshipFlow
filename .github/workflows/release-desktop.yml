@@ -1,0 +1,64 @@
+name: Release Worshell Desktop (.exe)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install web dependencies & build static export
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install desktop dependencies & build Windows installer (.exe)
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Publish installer to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } elseif ("${{ inputs.tag }}") { "${{ inputs.tag }}" } else { "v1.0.0" }
+          $exe = "desktop/dist/Worshell-Setup-1.0.0.exe"
+          if (-not (Test-Path $exe)) {
+            $exe = (Get-ChildItem "desktop/dist/*.exe" | Select-Object -First 1).FullName
+          }
+          Write-Host "Publishing $exe to release $tag..."
+          $exists = $true
+          try {
+            gh release view $tag | Out-Null
+          } catch {
+            $exists = $false
+          }
+          if ($exists) {
+            gh release upload $tag $exe --clobber
+          } else {
+            gh release create $tag $exe `
+              --title "Worshell Multimedia $tag" `
+              --notes "Installer resmi Worshell Multimedia untuk Windows. Mendukung layar proyektor Monitor 2 otomatis fullscreen (seperti EasyWorship), 4.283+ lirik lagu & kidung, Alkitab 66 kitab, PPT & media." `
+              --latest
+          }

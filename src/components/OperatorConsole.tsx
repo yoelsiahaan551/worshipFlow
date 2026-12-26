@@ -3388,7 +3388,39 @@ export const OperatorConsole: React.FC = () => {
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                              Aplikasi Desktop
+                            </p>
+                          </div>
+                          <a
+                            href="https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              showToast(
+                                isDesktopApp
+                                  ? 'Mengunduh installer versi terbaru Worshell (.exe)...'
+                                  : 'Mengunduh Worshell-Setup-1.0.0.exe — buka file setelah selesai untuk install!'
+                              );
+                            }}
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                              <span className="font-medium truncate">
+                                {isDesktopApp
+                                  ? 'Unduh Ulang / Update (.exe)'
+                                  : 'Install Aplikasi Windows (.exe)'}
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+                              Win
+                            </span>
+                          </a>
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
+                          <div className="px-3 pt-1 pb-0.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                               Bantuan
                             </p>
                           </div>
