@@ -4073,8 +4073,8 @@ export const OperatorConsole: React.FC = () => {
         {/* ================= KOLOM 2 (TENGAH — UTAMA): MONITOR PROYEKTOR, BACKGROUND & TEKS ================= */}
         <section className="flex flex-col min-h-[460px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* LIVE MONITOR PREVIEW */}
-          <div className="shrink-0 p-3.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
-            <div className="max-w-[540px] mx-auto w-full space-y-2.5">
+          <div className="shrink-0 p-3 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
+            <div className="w-full space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
                 2. Monitor Proyektor
