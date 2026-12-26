@@ -43,10 +43,6 @@ export type BackgroundPresetId =
   | 'yt-blue-bokeh'
   | 'yt-heaven-clouds'
   | 'yt-calvary-cross'
-  | 'jpcc-kinetic-prism'
-  | 'jpcc-arena-pulse'
-  | 'jpcc-electric-bars'
-  | 'jpcc-victory-flare'
   | 'praise-pulse-3d'
   | 'praise-stage-strobe'
   | 'praise-eq-waves'
@@ -351,34 +347,6 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
     previewGradient: 'linear-gradient(135deg, #1e1b4b 0%, #ea580c 52%, #fde047 100%)',
     videoUrl: 'https://assets.mixkit.co/videos/2168/2168-720.mp4',
     thumbnailUrl: 'https://assets.mixkit.co/videos/2168/2168-thumb-360-0.jpg',
-  },
-  {
-    id: 'jpcc-kinetic-prism',
-    name: 'Kinetic Praise',
-    subtitle: 'LED garis kinetik & denyut panggung',
-    mood: 'Pujian',
-    previewGradient: 'linear-gradient(135deg, #040b24 0%, #0284c7 36%, #2563eb 68%, #f59e0b 100%)',
-  },
-  {
-    id: 'jpcc-arena-pulse',
-    name: 'Arena Celebration',
-    subtitle: 'Cincin cahaya konser & kilau pujian',
-    mood: 'Pujian',
-    previewGradient: 'linear-gradient(135deg, #0d0626 0%, #7c3aed 38%, #ec4899 72%, #fbbf24 100%)',
-  },
-  {
-    id: 'jpcc-electric-bars',
-    name: 'Praise Equalizer',
-    subtitle: 'Pilar lampu LED ritmis bergelombang',
-    mood: 'Pujian',
-    previewGradient: 'linear-gradient(135deg, #030e26 0%, #06b6d4 38%, #3b82f6 70%, #a855f7 100%)',
-  },
-  {
-    id: 'jpcc-victory-flare',
-    name: 'Victory Anthem',
-    subtitle: 'Sinar konser emas & cahaya kemenangan',
-    mood: 'Pujian',
-    previewGradient: 'linear-gradient(135deg, #1f0814 0%, #be123c 36%, #f97316 70%, #fde047 100%)',
   },
   {
     id: 'praise-pulse-3d',
