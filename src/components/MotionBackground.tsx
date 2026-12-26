@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { BACKGROUND_PRESETS, BackgroundPresetId } from '@/types/worship';
+import { BACKGROUND_PRESETS, BackgroundPresetId, extractYouTubeId } from '@/types/worship';
 
 interface MotionBackgroundProps {
   presetId: BackgroundPresetId;
@@ -52,9 +52,16 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     [presetId]
   );
   const builtinVideoUrl = presetMeta?.videoUrl;
+  const activeYoutubeId = useMemo(() => {
+    if (presetMeta?.youtubeId) return presetMeta.youtubeId;
+    if ((presetId === 'custom-video' || presetId === 'custom-image') && customUrl) {
+      return extractYouTubeId(customUrl);
+    }
+    return null;
+  }, [presetMeta?.youtubeId, presetId, customUrl]);
 
   useEffect(() => {
-    if (presetId === 'custom-image' || presetId === 'custom-video' || builtinVideoUrl) return;
+    if (presetId === 'custom-image' || presetId === 'custom-video' || builtinVideoUrl || activeYoutubeId) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -1850,7 +1857,30 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [presetId, isPreview, builtinVideoUrl]);
+  }, [presetId, isPreview, builtinVideoUrl, activeYoutubeId]);
+
+  if (activeYoutubeId) {
+    const ytEmbedSrc = `https://www.youtube-nocookie.com/embed/${activeYoutubeId}?autoplay=1&mute=1&loop=1&playlist=${activeYoutubeId}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&playsinline=1`;
+    return (
+      <div
+        className={`absolute inset-0 overflow-hidden bg-black ${className}`}
+        style={{
+          backgroundImage: `url(https://i.ytimg.com/vi/${activeYoutubeId}/hqdefault.jpg)`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
+        <iframe
+          key={activeYoutubeId}
+          src={ytEmbedSrc}
+          title="YouTube Worship Background"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="absolute top-1/2 left-1/2 w-[120%] h-[120%] -translate-x-1/2 -translate-y-1/2 pointer-events-none border-0"
+        />
+      </div>
+    );
+  }
 
   if (builtinVideoUrl) {
     return (

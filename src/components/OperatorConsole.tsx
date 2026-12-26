@@ -87,6 +87,7 @@ import {
   TextShadowOption,
   TransitionOption,
   TypographySettings,
+  extractYouTubeId,
 } from '@/types/worship';
 import {
   getSectionAccentBorder,
@@ -2220,10 +2221,17 @@ export const OperatorConsole: React.FC = () => {
     e.preventDefault();
     const url = customBgUrlInput.trim();
     if (!url) return;
+    const ytId = extractYouTubeId(url);
+    if (ytId) {
+      setBackground('custom-video', `https://www.youtube.com/watch?v=${ytId}`, 'video');
+      showToast('Video YouTube aktif sebagai background proyektor!');
+      return;
+    }
+    const isDirectVideo = customBgTypeInput === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(url);
     setBackground(
-      customBgTypeInput === 'video' ? 'custom-video' : 'custom-image',
+      isDirectVideo ? 'custom-video' : 'custom-image',
       url,
-      customBgTypeInput
+      isDirectVideo ? 'video' : 'image'
     );
     showToast('Background custom aktif di proyektor!');
   };
@@ -2309,6 +2317,50 @@ export const OperatorConsole: React.FC = () => {
     <>
       {studioTab === 'backgrounds' ? (
               <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
+                {/* Quick Paste YouTube / Video URL / Upload File right at top */}
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-neutral-200">
+                      Pakai Video YouTube / File Sendiri
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href="https://www.youtube.com/results?search_query=free+upbeat+worship+motion+background+loop+4k"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2 py-1 text-[10px] font-semibold text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-neutral-700 transition"
+                      >
+                        Cari di YouTube
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => bgUploadInputRef.current?.click()}
+                        className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2 py-1 text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:bg-slate-100 dark:hover:bg-neutral-700 transition cursor-pointer"
+                      >
+                        <Upload className="h-3 w-3" />
+                        Upload File
+                      </button>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleApplyCustomUrl} className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={customBgUrlInput}
+                      onChange={(e) => setCustomBgUrlInput(e.target.value)}
+                      placeholder="Tempel link YouTube (youtu.be/...), URL MP4, atau gambar..."
+                      className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-sky-500 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-white transition cursor-pointer"
+                    >
+                      Pakai
+                    </button>
+                  </form>
+                </div>
+
                 <div className={inPopup ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2"}>
                   {BACKGROUND_PRESETS.map((preset) => {
                     const active = liveState.backgroundId === preset.id;
@@ -2319,16 +2371,30 @@ export const OperatorConsole: React.FC = () => {
                         onClick={() => setBackground(preset.id)}
                         className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                           active
-                            ? 'border-amber-500 ring-2 ring-amber-400/40'
+                            ? 'border-sky-500 ring-2 ring-sky-400/40'
                             : 'border-slate-200 dark:border-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600'
                         }`}
                       >
                         <div
-                          className={inPopup ? "h-20 w-full relative" : "h-12 w-full relative"}
+                          className={inPopup ? "h-20 w-full relative overflow-hidden" : "h-12 w-full relative overflow-hidden"}
                           style={{ background: preset.previewGradient }}
                         >
+                          {preset.youtubeId && (
+                            <>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={`https://i.ytimg.com/vi/${preset.youtubeId}/mqdefault.jpg`}
+                                alt={preset.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wide">
+                                YT
+                              </span>
+                            </>
+                          )}
                           {active && (
-                            <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-400 text-slate-950">
+                            <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-sky-500 text-white">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </span>
                           )}
@@ -2346,73 +2412,31 @@ export const OperatorConsole: React.FC = () => {
                   })}
                 </div>
 
-                {/* Custom Background */}
-                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-700 dark:text-neutral-200">
-                      Pakai Gambar / Video Sendiri
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => bgUploadInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-700 transition cursor-pointer"
-                    >
-                      <Upload className="h-3 w-3" />
-                      Upload File
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleApplyCustomUrl} className="space-y-2">
-                    <div className="flex gap-1.5">
-                      <select
-                        value={customBgTypeInput}
-                        onChange={(e) => setCustomBgTypeInput(e.target.value as 'image' | 'video')}
-                        className="rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-neutral-200 focus:border-amber-500 focus:outline-none"
+                {/* Quick Links to Free Church Motion Background Libraries */}
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-2.5 space-y-1.5">
+                  <span className="block text-[10px] font-semibold text-slate-500 dark:text-neutral-400">
+                    Sumber Video Background Gereja Gratis (salin link YouTube atau download lalu Upload File):
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'Motion Bolt', url: 'https://www.youtube.com/@motionbolt' },
+                      { label: 'SundayLoops', url: 'https://www.youtube.com/@SundayLoops' },
+                      { label: 'Ministry Designs', url: 'https://www.ministrydesigns.media' },
+                      { label: 'Visual Revival', url: 'https://www.visualrevival.com/free-media' },
+                      { label: 'StoryLoop', url: 'https://storyloop.com/free-motion-backgrounds/' },
+                      { label: 'Isaac Rees', url: 'https://www.isaacrees.com/free-library' },
+                    ].map((site) => (
+                      <a
+                        key={site.label}
+                        href={site.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-sky-500 hover:text-sky-700 dark:hover:text-sky-300 transition"
                       >
-                        <option value="image">Gambar</option>
-                        <option value="video">Video MP4</option>
-                      </select>
-                      <input
-                        type="url"
-                        value={customBgUrlInput}
-                        onChange={(e) => setCustomBgUrlInput(e.target.value)}
-                        placeholder="https://... (URL gambar/video)"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full rounded-lg bg-slate-200 dark:bg-neutral-800 hover:bg-slate-300 dark:hover:bg-neutral-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
-                    >
-                      Terapkan URL Background
-                    </button>
-                  </form>
-
-                  {/* Quick Links to Free Church Motion Background Libraries */}
-                  <div className="pt-2 border-t border-slate-200 dark:border-neutral-800/80 space-y-1.5">
-                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-neutral-400">
-                      Download Video Background Gratis (lalu Upload File di atas):
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { label: 'Motion Bolt', url: 'https://www.youtube.com/@motionbolt' },
-                        { label: 'Ministry Designs', url: 'https://www.ministrydesigns.media' },
-                        { label: 'Visual Revival', url: 'https://www.visualrevival.com/free-media' },
-                        { label: 'StoryLoop', url: 'https://storyloop.com/free-motion-backgrounds/' },
-                        { label: 'Isaac Rees', url: 'https://www.isaacrees.com/free-library' },
-                      ].map((site) => (
-                        <a
-                          key={site.label}
-                          href={site.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
-                        >
-                          {site.label}
-                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
-                        </a>
-                      ))}
-                    </div>
+                        {site.label}
+                        <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>

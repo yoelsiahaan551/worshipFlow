@@ -37,6 +37,12 @@ export interface OnlineSongResult {
 }
 
 export type BackgroundPresetId =
+  | 'yt-hyper-praise'
+  | 'yt-purple-wave'
+  | 'yt-cosmic-stars'
+  | 'yt-blue-bokeh'
+  | 'yt-heaven-clouds'
+  | 'yt-calvary-cross'
   | 'jpcc-kinetic-prism'
   | 'jpcc-arena-pulse'
   | 'jpcc-electric-bars'
@@ -69,6 +75,25 @@ export interface BackgroundPreset {
   mood: string;
   previewGradient: string;
   videoUrl?: string;
+  youtubeId?: string;
+}
+
+export function extractYouTubeId(input?: string | null): string | null {
+  if (!input) return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const patterns = [
+    /(?:youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/i,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/i,
+    /(?:youtube\.com\/(?:embed|shorts|live)\/)([a-zA-Z0-9_-]{11})/i,
+    /(?:youtube-nocookie\.com\/embed\/)([a-zA-Z0-9_-]{11})/i,
+  ];
+  for (const re of patterns) {
+    const m = trimmed.match(re);
+    if (m?.[1]) return m[1];
+  }
+  return null;
 }
 
 export type ProjectionMode = 'live' | 'clear' | 'black' | 'logo';
@@ -272,6 +297,54 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
 };
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  {
+    id: 'yt-hyper-praise',
+    name: 'Hyper Light Praise',
+    subtitle: 'YouTube HD • Cahaya cepat pujian',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #020b18 0%, #0284c7 45%, #f59e0b 100%)',
+    youtubeId: 'JPifdHZiBzU',
+  },
+  {
+    id: 'yt-purple-wave',
+    name: 'Purple Wave Glow',
+    subtitle: 'YouTube HD • Gelombang partikel ungu',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #0b031a 0%, #7c3aed 48%, #e879f9 100%)',
+    youtubeId: 'WPL13_6MDH0',
+  },
+  {
+    id: 'yt-cosmic-stars',
+    name: 'Cosmic Spark 4K',
+    subtitle: 'YouTube 4K • Kilau biru & emas',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #041322 0%, #06b6d4 46%, #f97316 100%)',
+    youtubeId: 'L6ueIPxZYNg',
+  },
+  {
+    id: 'yt-blue-bokeh',
+    name: 'Royal Blue 4K',
+    subtitle: 'YouTube 4K • Partikel biru bersih',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #03071e 0%, #1d4ed8 50%, #60a5fa 100%)',
+    youtubeId: 'S3La-3bUjXk',
+  },
+  {
+    id: 'yt-heaven-clouds',
+    name: 'Heavenly Sunrise',
+    subtitle: 'YouTube 4K • Awan & sinar surga',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #1e1b4b 0%, #be185d 45%, #fde047 100%)',
+    youtubeId: 'zu8RKrz7XKc',
+  },
+  {
+    id: 'yt-calvary-cross',
+    name: 'Calvary Sunrise',
+    subtitle: 'YouTube 4K • Bukit salib senja',
+    mood: 'YouTube',
+    previewGradient: 'linear-gradient(135deg, #1f1135 0%, #c2410c 52%, #fef08a 100%)',
+    youtubeId: 'Y3v76GxBO0Y',
+  },
   {
     id: 'jpcc-kinetic-prism',
     name: 'Kinetic Praise',
