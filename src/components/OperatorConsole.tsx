@@ -2273,7 +2273,7 @@ export const OperatorConsole: React.FC = () => {
   const getCategoryBadgeStyle = (group: WorshipCategory) => {
     switch (group) {
       case 'pujian':
-        return 'text-amber-600 dark:text-amber-400';
+        return 'text-sky-600 dark:text-sky-400';
       case 'kj':
       case 'pkj':
       case 'nkb':
