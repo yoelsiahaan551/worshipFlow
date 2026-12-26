@@ -116,7 +116,7 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
                 Import Lagu &amp; File
               </h2>
               <p className="text-[10.5px] text-slate-500 dark:text-neutral-400 truncate">
-                Mendukung .db, .mb, .ewsx, .ews, .rtf, .xml, .txt, .lrc, &amp; .json
+                Mendukung .worshell, .db, .mb, .ewsx, .ews, .rtf, .xml, .txt, .lrc, &amp; .json
               </p>
             </div>
           </div>
@@ -138,7 +138,7 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
             ref={fileInputRef}
             type="file"
             multiple
-            accept=".db,.mb,.ewsx,.ews,.rtf,.xml,.txt,.lrc,.json,.sqlite,.sqlite3"
+            accept=".worshell,.db,.mb,.ewsx,.ews,.rtf,.xml,.txt,.lrc,.json,.sqlite,.sqlite3"
             className="hidden"
             onChange={(e) => {
               if (e.target.files) void handleFiles(e.target.files);

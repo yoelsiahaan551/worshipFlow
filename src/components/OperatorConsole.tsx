@@ -145,6 +145,8 @@ import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
 import { CloudSyncModal } from '@/components/CloudSyncModal';
 import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
+import { ExportModal } from '@/components/ExportModal';
+import { ExportScope } from '@/lib/exportUtils';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
 import { parseEasyWorshipFiles } from '@/lib/easyWorshipParser';
@@ -317,6 +319,7 @@ export const OperatorConsole: React.FC = () => {
   // Modals & Single-Screen Fullscreen
   const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined);
   const [easyWorshipModalOpen, setEasyWorshipModalOpen] = useState(false);
+  const [exportModalScope, setExportModalScope] = useState<ExportScope | null>(null);
   const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -3041,27 +3044,21 @@ export const OperatorConsole: React.FC = () => {
         if (k === 's') {
           e.preventDefault();
           setOpenTopMenu(null);
-          const payload = {
-            exportedAt: new Date().toISOString(),
-            app: 'Worshell',
-            songs,
-            scheduleIds,
-          };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `worshell-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('Backup lagu & jadwal berhasil disimpan (.json)');
+          setExportModalScope('all');
           return;
         }
       }
 
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (isTyping || editingSong !== undefined || cloudModalOpen || easyWorshipModalOpen) return;
+      if (
+        isTyping ||
+        editingSong !== undefined ||
+        cloudModalOpen ||
+        easyWorshipModalOpen ||
+        exportModalScope !== null
+      )
+        return;
 
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault();
@@ -3130,6 +3127,7 @@ export const OperatorConsole: React.FC = () => {
     selectedPptDeck,
     projectPptSlide,
     goLiveFromPreview,
+    exportModalScope,
   ]);
 
   const handleSaveSong = (saved: Song) => {
@@ -3266,20 +3264,7 @@ export const OperatorConsole: React.FC = () => {
   };
 
   const handleExportBackup = () => {
-    const payload = {
-      app: 'Worshell',
-      exportedAt: new Date().toISOString(),
-      songs,
-      scheduleIds,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `worshell-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Backup daftar lagu berhasil diunduh (.json)');
+    setExportModalScope('all');
   };
 
   const handleNewSchedule = () => {
@@ -3290,24 +3275,7 @@ export const OperatorConsole: React.FC = () => {
   };
 
   const handleExportScheduleOnly = () => {
-    const scheduledSongs = scheduleIds
-      .map((id) => songs.find((s) => s.id === id))
-      .filter((s): s is Song => Boolean(s));
-    const payload = {
-      type: 'worshell-schedule',
-      exportedAt: new Date().toISOString(),
-      app: 'Worshell',
-      scheduleIds,
-      songs: scheduledSongs,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `worshell-jadwal-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`Jadwal ibadah (${scheduledSongs.length} lagu) berhasil disimpan (.json)`);
+    setExportModalScope('schedule');
   };
 
   const handleStartFirstScheduleSong = () => {
@@ -3349,7 +3317,10 @@ export const OperatorConsole: React.FC = () => {
     } else {
     for (const file of files) {
       const text = await file.text();
-      if (file.name.toLowerCase().endsWith('.json')) {
+      if (
+        file.name.toLowerCase().endsWith('.json') ||
+        file.name.toLowerCase().endsWith('.worshell')
+      ) {
         try {
           const parsed = JSON.parse(text);
           const importedSongs: Song[] = Array.isArray(parsed)
@@ -4327,7 +4298,7 @@ export const OperatorConsole: React.FC = () => {
         ref={importInputRef}
         type="file"
         multiple
-        accept="application/json,.json,.txt,.lrc,.db,.mb,.ewsx,.ews,.rtf,.xml"
+        accept="application/json,.worshell,.json,.txt,.lrc,.db,.mb,.ewsx,.ews,.rtf,.xml"
         onChange={handleImportBackup}
         className="hidden"
       />
@@ -4463,7 +4434,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Simpan Jadwal Ibadah (.json)</span>
+                            <span>Export Jadwal Ibadah...</span>
                           </button>
                           <button
                             type="button"
@@ -4473,7 +4444,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Simpan Backup Lengkap</span>
+                            <span>Export &amp; Backup Data...</span>
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+S
                             </kbd>
@@ -5025,7 +4996,7 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={handleExportBackup}
-            title="Backup daftar lagu (.json)"
+            title="Export & Simpan Data (PowerPoint, PDF, Teks, atau Backup Worshell)"
             className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
@@ -7620,6 +7591,21 @@ export const OperatorConsole: React.FC = () => {
           onSignedIn={handleCloudSignedIn}
           onSignedOut={handleCloudSignedOut}
           onClose={() => setCloudModalOpen(false)}
+        />
+      )}
+
+      {/* MULTI-FORMAT EXPORT MODAL (PPTX, PDF, TXT, .WORSHELL) */}
+      {exportModalScope !== null && (
+        <ExportModal
+          initialScope={exportModalScope}
+          songs={songs}
+          scheduleSongs={scheduleSongs}
+          selectedSong={selectedSong}
+          scheduleIds={scheduleIds}
+          announcements={announcements}
+          churchLabel={churchLabel}
+          onSuccess={(msg) => showToast(msg)}
+          onClose={() => setExportModalScope(null)}
         />
       )}
 

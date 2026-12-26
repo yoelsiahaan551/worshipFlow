@@ -988,8 +988,10 @@ export async function parseEasyWorshipFiles(files: File[]): Promise<EasyWorshipP
       continue;
     }
 
-    if (lower.endsWith('.json')) {
-      detectedFormats.add('Worshell Backup (.json)');
+    if (lower.endsWith('.json') || lower.endsWith('.worshell')) {
+      detectedFormats.add(
+        lower.endsWith('.worshell') ? 'Paket Backup Worshell (.worshell)' : 'Worshell Backup (.json)'
+      );
       try {
         const text = new TextDecoder('utf-8').decode(bytes);
         const parsed = JSON.parse(text);
