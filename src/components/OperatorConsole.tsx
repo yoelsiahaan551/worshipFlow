@@ -208,6 +208,7 @@ export const OperatorConsole: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Uploaded PPT (.pptx), Media (Image / Video) & YouTube Player State
+  const [mediaSubTab, setMediaSubTab] = useState<'youtube' | 'files'>('youtube');
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [pptDecks, setPptDecks] = useState<PptDeck[]>([]);
   const [selectedPptId, setSelectedPptId] = useState<string | null>(null);
@@ -215,6 +216,10 @@ export const OperatorConsole: React.FC = () => {
   const [selectedYoutubeId, setSelectedYoutubeId] = useState<string | null>(null);
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('');
   const [loadingYoutube, setLoadingYoutube] = useState(false);
+  const [youtubeSearchResults, setYoutubeSearchResults] = useState<
+    { videoId: string; title: string; channel: string; duration: string }[]
+  >([]);
+  const [youtubeSearchError, setYoutubeSearchError] = useState('');
   const [youtubeStartInput, setYoutubeStartInput] = useState('');
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [parsingMedia, setParsingMedia] = useState(false);
@@ -1328,66 +1333,134 @@ export const OperatorConsole: React.FC = () => {
     return 0;
   };
 
+  const formatYtDuration = (sec?: number): string => {
+    if (!sec || sec <= 0) return '';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
+  const openOrAddYouTubeById = useCallback(
+    (videoId: string, title: string, channel: string) => {
+      const existing = youtubeItems.find((y) => y.videoId === videoId);
+      if (existing) {
+        setSelectedYoutubeId(existing.id);
+        setCenterView('youtube');
+        return existing;
+      }
+      const created: YouTubeMediaItem = {
+        id: `yt-${videoId}-${Date.now()}`,
+        videoId,
+        title,
+        channel,
+        addedAt: Date.now(),
+      };
+      const next = [created, ...youtubeItems];
+      setYoutubeItems(next);
+      saveYouTubeList(next);
+      setSelectedYoutubeId(created.id);
+      setCenterView('youtube');
+      return created;
+    },
+    [youtubeItems]
+  );
+
   const handleAddYouTubeVideo = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const raw = youtubeUrlInput.trim();
     if (!raw) return;
 
+    setYoutubeSearchError('');
     const videoId = extractYouTubeId(raw);
-    if (!videoId) {
-      // If user typed search keywords instead of a URL, open YouTube search directly!
-      window.open(
-        `https://www.youtube.com/results?search_query=${encodeURIComponent(raw)}`,
-        '_blank',
-        'noopener,noreferrer'
-      );
-      showToast(`Membuka pencarian "${raw}" di YouTube — salin link videonya lalu tempel di sini!`);
-      return;
-    }
 
-    const existing = youtubeItems.find((y) => y.videoId === videoId);
-    if (existing) {
-      setSelectedYoutubeId(existing.id);
-      setCenterView('youtube');
+    // 1) If user pasted a direct YouTube URL or 11-char ID -> load & open Preview Player immediately!
+    if (videoId) {
+      const existing = youtubeItems.find((y) => y.videoId === videoId);
+      if (existing) {
+        setSelectedYoutubeId(existing.id);
+        setCenterView('youtube');
+        setYoutubeUrlInput('');
+        showToast(`Membuka preview "${existing.title}" — cek dulu lalu klik Tayangkan ke Proyektor!`);
+        return;
+      }
+
+      setLoadingYoutube(true);
+      let title = `Video YouTube (${videoId})`;
+      let channel = 'YouTube';
+      try {
+        const res = await fetch(
+          `https://noembed.com/embed?url=${encodeURIComponent(
+            `https://www.youtube.com/watch?v=${videoId}`
+          )}`
+        );
+        if (res.ok) {
+          const meta = (await res.json()) as { title?: string; author_name?: string };
+          if (meta.title) title = meta.title;
+          if (meta.author_name) channel = meta.author_name;
+        }
+      } catch {
+        // Fallback title
+      } finally {
+        setLoadingYoutube(false);
+      }
+
+      openOrAddYouTubeById(videoId, title, channel);
       setYoutubeUrlInput('');
-      showToast(`Membuka preview "${existing.title}" — cek dulu lalu klik Tayangkan ke Proyektor!`);
+      showToast(`"${title}" siap dicek! Klik Tayangkan ke Proyektor jika sudah siap.`);
       return;
     }
 
+    // 2) Otherwise: LIVE IN-APP YOUTUBE SEARCH (shows real YouTube videos with thumbnails right inside Worshell!)
     setLoadingYoutube(true);
-    let title = `Video YouTube (${videoId})`;
-    let channel = 'YouTube';
     try {
       const res = await fetch(
-        `https://noembed.com/embed?url=${encodeURIComponent(
-          `https://www.youtube.com/watch?v=${videoId}`
-        )}`
+        `https://api.piped.private.coffee/search?q=${encodeURIComponent(raw)}&filter=videos`
       );
-      if (res.ok) {
-        const meta = (await res.json()) as { title?: string; author_name?: string };
-        if (meta.title) title = meta.title;
-        if (meta.author_name) channel = meta.author_name;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        items?: Array<{
+          url?: string;
+          type?: string;
+          title?: string;
+          uploaderName?: string;
+          duration?: number;
+        }>;
+      };
+      const results = (data.items || [])
+        .map((it) => {
+          const m = (it.url || '').match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+          if (!m?.[1] || !it.title) return null;
+          return {
+            videoId: m[1],
+            title: it.title,
+            channel: it.uploaderName || 'YouTube',
+            duration: formatYtDuration(it.duration),
+          };
+        })
+        .filter((x): x is { videoId: string; title: string; channel: string; duration: string } =>
+          Boolean(x)
+        )
+        .slice(0, 12);
+
+      if (results.length > 0) {
+        setYoutubeSearchResults(results);
+        // Automatically preview the top result right away so the video appears immediately!
+        const first = results[0];
+        openOrAddYouTubeById(first.videoId, first.title, first.channel);
+        showToast(`Ditemukan ${results.length} video YouTube untuk "${raw}"!`);
+      } else {
+        setYoutubeSearchResults([]);
+        setYoutubeSearchError('Video tidak ditemukan. Coba kata kunci lain atau tempel link YouTube langsung.');
       }
     } catch {
-      // Fallback to videoId title
+      setYoutubeSearchError(
+        'Pencarian otomatis sedang sibuk — klik "Buka YouTube", salin link videonya, lalu tempel di kolom atas.'
+      );
     } finally {
       setLoadingYoutube(false);
     }
-
-    const created: YouTubeMediaItem = {
-      id: `yt-${videoId}-${Date.now()}`,
-      videoId,
-      title,
-      channel,
-      addedAt: Date.now(),
-    };
-    const next = [created, ...youtubeItems];
-    setYoutubeItems(next);
-    saveYouTubeList(next);
-    setSelectedYoutubeId(created.id);
-    setCenterView('youtube');
-    setYoutubeUrlInput('');
-    showToast(`"${title}" siap dicek! Klik Tayangkan ke Proyektor jika sudah siap.`);
   };
 
   const handleDeleteYouTubeItem = (id: string) => {
@@ -4529,154 +4602,268 @@ export const OperatorConsole: React.FC = () => {
               </div>
             </div>
           ) : leftTab === 'media' ? (
-            /* MEDIA & POWERPOINT (.PPTX, GAMBAR, VIDEO) + DRAG & DROP */
+            /* MEDIA: YOUTUBE LIVE SEARCH/PREVIEW + POWERPOINT (.PPTX, GAMBAR, VIDEO) */
             <div className="flex-1 min-h-0 flex flex-col">
-              <div className="p-3 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
-                <button
-                  type="button"
-                  disabled={parsingMedia}
-                  onClick={() => mediaUploadInputRef.current?.click()}
-                  className="w-full rounded-xl border-2 border-dashed border-amber-400/80 dark:border-amber-500/45 bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:border-amber-500 px-3 py-4 text-center transition cursor-pointer disabled:opacity-60 space-y-1.5"
-                >
-                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                    {parsingMedia ? (
-                      <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                    ) : (
-                      <Upload className="h-4.5 w-4.5" />
+              {/* Sub-tab Switcher: YouTube | PPT & File */}
+              <div className="px-2.5 pt-2.5 pb-2 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
+                  <button
+                    type="button"
+                    onClick={() => setMediaSubTab('youtube')}
+                    className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                      mediaSubTab === 'youtube'
+                        ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                    }`}
+                  >
+                    <Youtube className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                    YouTube
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaSubTab('files')}
+                    className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                      mediaSubTab === 'files'
+                        ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                    }`}
+                  >
+                    <Presentation className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                    PPT &amp; File
+                    {pptDecks.length + mediaItems.length > 0 && (
+                      <span className="text-[10px] opacity-80">
+                        ({pptDecks.length + mediaItems.length})
+                      </span>
                     )}
-                  </div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {parsingMedia ? 'Memproses file...' : 'Ambil atau Seret PPT & Media'}
-                  </p>
-                  <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                    PowerPoint (.pptx), Gambar (PNG/JPG), Video (MP4/WebM)
-                  </p>
-                </button>
+                  </button>
+                </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
-                {/* YOUTUBE VIDEO PLAYER & PROJECTOR */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
-                      <Youtube className="h-3.5 w-3.5" />
-                      Video YouTube ({youtubeItems.length})
-                    </span>
-                    <a
-                      href="https://www.youtube.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition"
-                    >
-                      Buka YouTube
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
+              {mediaSubTab === 'youtube' ? (
+                <div className="flex-1 min-h-0 flex flex-col">
+                  {/* Search / Paste YouTube Bar */}
+                  <div className="p-2.5 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#080808] space-y-2">
+                    <form onSubmit={handleAddYouTubeVideo} className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={youtubeUrlInput}
+                        onChange={(e) => setYoutubeUrlInput(e.target.value)}
+                        placeholder="Cari video YouTube atau tempel link..."
+                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-red-500 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={loadingYoutube}
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-red-600 hover:bg-red-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                      >
+                        {loadingYoutube ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Search className="h-3 w-3" />
+                        )}
+                        Cari
+                      </button>
+                    </form>
+                    <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-neutral-400">
+                      <span>Ketik judul lagu/video atau tempel link</span>
+                      <a
+                        href="https://www.youtube.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-semibold text-red-600 dark:text-red-400 hover:underline shrink-0"
+                      >
+                        Buka YouTube
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </div>
+                    {youtubeSearchError && (
+                      <p className="text-[10.5px] text-amber-600 dark:text-amber-400 leading-snug">
+                        {youtubeSearchError}
+                      </p>
+                    )}
                   </div>
 
-                  <form onSubmit={handleAddYouTubeVideo} className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={youtubeUrlInput}
-                      onChange={(e) => setYoutubeUrlInput(e.target.value)}
-                      placeholder="Tempel link YouTube atau ketik judul..."
-                      className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-red-500 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={loadingYoutube}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-red-600 hover:bg-red-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition cursor-pointer disabled:opacity-60"
-                    >
-                      {loadingYoutube ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
-                      )}
-                      Cek
-                    </button>
-                  </form>
-
-                  {youtubeItems.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-3 text-center text-[11px] text-slate-500 dark:text-neutral-400">
-                      Tempel link YouTube untuk <strong>cek &amp; tonton dulu di dalam web</strong>, lalu tayangkan ke proyektor.
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {youtubeItems.map((item) => {
-                        const isSelected =
-                          centerView === 'youtube' && selectedYoutubeItem?.id === item.id;
-                        const isLiveYt =
-                          liveState.contentType === 'youtube' &&
-                          liveState.youtubeVideoId === item.videoId &&
-                          liveState.mode === 'live';
-
-                        return (
-                          <div
-                            key={item.id}
-                            onClick={() => {
-                              setSelectedYoutubeId(item.id);
-                              setCenterView('youtube');
-                            }}
-                            className={`group rounded-xl border p-2 transition cursor-pointer flex items-center gap-2 ${
-                              isLiveYt
-                                ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
-                                : isSelected
-                                ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10'
-                                : 'border-slate-200/80 dark:border-neutral-800/70 bg-slate-50/60 dark:bg-neutral-900/40 hover:border-slate-400 dark:hover:border-neutral-700'
-                            }`}
+                  {/* YouTube Search Results + Saved List */}
+                  <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                    {youtubeSearchResults.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
+                            Hasil Pencarian YouTube ({youtubeSearchResults.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setYoutubeSearchResults([])}
+                            className="text-[10px] text-slate-400 hover:text-slate-700 dark:hover:text-neutral-200 cursor-pointer"
                           >
-                            <div className="relative h-10 w-16 shrink-0 rounded-md overflow-hidden bg-black">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
-                                alt={item.title}
-                                className="h-full w-full object-cover"
-                              />
-                              {isLiveYt && (
-                                <span className="absolute top-0.5 left-0.5 rounded bg-emerald-600 px-1 py-0.2 text-[8px] font-bold text-white">
-                                  LIVE
-                                </span>
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
-                                {item.title}
-                              </p>
-                              <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
-                                {item.channel || 'YouTube'}
-                              </p>
-                            </div>
+                            Tutup
+                          </button>
+                        </div>
+                        {youtubeSearchResults.map((res) => {
+                          const isSelected =
+                            centerView === 'youtube' &&
+                            selectedYoutubeItem?.videoId === res.videoId;
+                          return (
                             <div
-                              className="flex items-center gap-1 shrink-0"
-                              onClick={(e) => e.stopPropagation()}
+                              key={res.videoId}
+                              onClick={() =>
+                                openOrAddYouTubeById(res.videoId, res.title, res.channel)
+                              }
+                              className={`group rounded-xl border p-2 transition cursor-pointer flex items-center gap-2 ${
+                                isSelected
+                                  ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10'
+                                  : 'border-slate-200/80 dark:border-neutral-800/70 bg-slate-50/60 dark:bg-neutral-900/40 hover:border-sky-400 dark:hover:border-neutral-700'
+                              }`}
                             >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedYoutubeId(item.id);
-                                  setCenterView('youtube');
-                                  projectYouTubeVideo(item, 0, true);
-                                }}
-                                title="Tayangkan langsung ke proyektor"
-                                className="rounded-md bg-emerald-600 hover:bg-emerald-500 p-1.5 text-white transition cursor-pointer"
-                              >
-                                <Play className="h-3 w-3 fill-current" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteYouTubeItem(item.id)}
-                                title="Hapus dari daftar"
-                                className="rounded-md p-1.5 text-slate-400 hover:bg-rose-100 dark:hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              <div className="relative h-11 w-18 shrink-0 rounded-md overflow-hidden bg-black">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={`https://i.ytimg.com/vi/${res.videoId}/mqdefault.jpg`}
+                                  alt={res.title}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                                {res.duration && (
+                                  <span className="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[9px] font-mono text-white">
+                                    {res.duration}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-semibold text-slate-900 dark:text-white line-clamp-2 leading-tight">
+                                  {res.title}
+                                </p>
+                                <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+                                  {res.channel}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
+                    {/* Saved / Recent YouTube Videos */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                          Riwayat &amp; Tersimpan ({youtubeItems.length})
+                        </span>
+                      </div>
+
+                      {youtubeItems.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-4 text-center text-[11px] text-slate-500 dark:text-neutral-400 space-y-1">
+                          <Youtube className="h-6 w-6 mx-auto text-red-500/80" />
+                          <p className="font-semibold text-slate-700 dark:text-neutral-300">
+                            Cari atau Tempel Video YouTube
+                          </p>
+                          <p className="text-[10.5px]">
+                            Ketik judul (misal: <strong>JPCC Worship</strong> atau <strong>Countdown Ibadah 5 Menit</strong>) lalu klik <strong>Cari</strong> — langsung muncul &amp; bisa dicek sebelum tayang ke proyektor!
+                          </p>
+                        </div>
+                      ) : (
+                        youtubeItems.map((item) => {
+                          const isSelected =
+                            centerView === 'youtube' && selectedYoutubeItem?.id === item.id;
+                          const isLiveYt =
+                            liveState.contentType === 'youtube' &&
+                            liveState.youtubeVideoId === item.videoId &&
+                            liveState.mode === 'live';
+
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => {
+                                setSelectedYoutubeId(item.id);
+                                setCenterView('youtube');
+                              }}
+                              className={`group rounded-xl border p-2 transition cursor-pointer flex items-center gap-2 ${
+                                isLiveYt
+                                  ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
+                                  : isSelected
+                                  ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10'
+                                  : 'border-slate-200/80 dark:border-neutral-800/70 bg-slate-50/60 dark:bg-neutral-900/40 hover:border-slate-400 dark:hover:border-neutral-700'
+                              }`}
+                            >
+                              <div className="relative h-10 w-16 shrink-0 rounded-md overflow-hidden bg-black">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                                  alt={item.title}
+                                  className="h-full w-full object-cover"
+                                />
+                                {isLiveYt && (
+                                  <span className="absolute top-0.5 left-0.5 rounded bg-emerald-600 px-1 py-0.2 text-[8px] font-bold text-white">
+                                    LIVE
+                                  </span>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
+                                  {item.title}
+                                </p>
+                                <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
+                                  {item.channel || 'YouTube'}
+                                </p>
+                              </div>
+                              <div
+                                className="flex items-center gap-1 shrink-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedYoutubeId(item.id);
+                                    setCenterView('youtube');
+                                    projectYouTubeVideo(item, 0, true);
+                                  }}
+                                  title="Tayangkan langsung ke proyektor"
+                                  className="rounded-md bg-emerald-600 hover:bg-emerald-500 p-1.5 text-white transition cursor-pointer"
+                                >
+                                  <Play className="h-3 w-3 fill-current" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteYouTubeItem(item.id)}
+                                  title="Hapus dari daftar"
+                                  className="rounded-md p-1.5 text-slate-400 hover:bg-rose-100 dark:hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <div className="p-3 border-b border-slate-200 dark:border-neutral-800/70 bg-white dark:bg-[#090909]">
+                    <button
+                      type="button"
+                      disabled={parsingMedia}
+                      onClick={() => mediaUploadInputRef.current?.click()}
+                      className="w-full rounded-xl border-2 border-dashed border-amber-400/80 dark:border-amber-500/45 bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:border-amber-500 px-3 py-4 text-center transition cursor-pointer disabled:opacity-60 space-y-1.5"
+                    >
+                      <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                        {parsingMedia ? (
+                          <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-4.5 w-4.5" />
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        {parsingMedia ? 'Memproses file...' : 'Ambil atau Seret PPT & Media'}
+                      </p>
+                      <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
+                        PowerPoint (.pptx), Gambar (PNG/JPG), Video (MP4/WebM)
+                      </p>
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
                 {/* POWERPOINT DECKS */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between px-1">
@@ -4853,6 +5040,8 @@ export const OperatorConsole: React.FC = () => {
                   )}
                 </div>
               </div>
+                </div>
+              )}
             </div>
           ) : (
             /* JADWAL IBADAH */

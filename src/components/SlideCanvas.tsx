@@ -17,40 +17,58 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 }) => {
   const { typography, mode, slideLines, songTitle, songArtist, slideIndex } = state;
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
-  const lastYtSeqRef = useRef<number>(0);
+  const ytLoadedRef = useRef<boolean>(false);
 
-  // Sync Play / Pause / Restart / Mute commands to live YouTube iframe via official postMessage API
+  // Build stable embed URL that ONLY changes when videoId or explicit restart/launch seq changes (never on Play/Pause/Mute!)
+  const liveYtEmbedSrc = useMemo(() => {
+    if (mode !== 'live' || state.contentType !== 'youtube' || !state.youtubeVideoId) return '';
+    const startSec = Math.max(0, Math.floor(state.youtubeSeekTime ?? 0));
+    const originParam =
+      typeof window !== 'undefined' && window.location.origin.startsWith('http')
+        ? `&origin=${encodeURIComponent(window.location.origin)}`
+        : '';
+    return `https://www.youtube.com/embed/${state.youtubeVideoId}?enablejsapi=1&autoplay=1&mute=${
+      isPreview || state.youtubeMuted ? 1 : 0
+    }&start=${startSec}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=${
+      isPreview ? 0 : 1
+    }${originParam}`;
+    // Intentionally keyed on videoId + commandSeq + isPreview so Play/Pause/Mute use postMessage instead of reloading iframe!
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, state.contentType, state.youtubeVideoId, state.youtubeCommandSeq, isPreview]);
+
+  // Reset loaded flag when iframe URL changes
+  useEffect(() => {
+    ytLoadedRef.current = false;
+  }, [liveYtEmbedSrc]);
+
+  const sendYtCommand = (func: string, args: unknown[] = []) => {
+    if (!ytLoadedRef.current) return;
+    try {
+      ytIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func, args }),
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin postMessage errors
+    }
+  };
+
+  // Sync Play / Pause / Mute commands cleanly via YouTube postMessage API after iframe has loaded
   useEffect(() => {
     if (mode !== 'live' || state.contentType !== 'youtube' || !state.youtubeVideoId) return;
-    const sendCmd = (func: string, args: unknown[] = []) => {
-      try {
-        ytIframeRef.current?.contentWindow?.postMessage(
-          JSON.stringify({ event: 'command', func, args }),
-          '*'
-        );
-      } catch {
-        // Ignore cross-origin postMessage errors
-      }
-    };
-
     const timer = window.setTimeout(() => {
-      if (state.youtubeCommandSeq && state.youtubeCommandSeq !== lastYtSeqRef.current) {
-        lastYtSeqRef.current = state.youtubeCommandSeq;
-        if (typeof state.youtubeSeekTime === 'number' && state.youtubeSeekTime >= 0) {
-          sendCmd('seekTo', [state.youtubeSeekTime, true]);
-        }
-      }
+      if (!ytLoadedRef.current) return;
       if (state.youtubePlaying === false) {
-        sendCmd('pauseVideo');
+        sendYtCommand('pauseVideo');
       } else {
-        sendCmd('playVideo');
+        sendYtCommand('playVideo');
       }
       if (isPreview || state.youtubeMuted) {
-        sendCmd('mute');
+        sendYtCommand('mute');
       } else {
-        sendCmd('unMute');
+        sendYtCommand('unMute');
       }
-    }, 120);
+    }, 150);
 
     return () => window.clearTimeout(timer);
   }, [
@@ -59,8 +77,6 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     state.youtubeVideoId,
     state.youtubePlaying,
     state.youtubeMuted,
-    state.youtubeCommandSeq,
-    state.youtubeSeekTime,
     isPreview,
   ]);
 
@@ -202,21 +218,17 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       />
 
       {/* Mode: LIVE YouTube Video — Full-Screen Synchronized Projection */}
-      {mode === 'live' && state.contentType === 'youtube' && state.youtubeVideoId && (
+      {mode === 'live' && state.contentType === 'youtube' && state.youtubeVideoId && liveYtEmbedSrc && (
         <div
-          key={`yt-live-${state.youtubeVideoId}`}
+          key={`yt-live-${state.youtubeVideoId}-${state.youtubeCommandSeq ?? 0}`}
           className={`absolute inset-0 z-10 bg-black flex items-center justify-center ${transitionAnimClass}`}
         >
           <iframe
             ref={ytIframeRef}
-            src={`https://www.youtube.com/embed/${state.youtubeVideoId}?enablejsapi=1&autoplay=${
-              state.youtubePlaying === false ? 0 : 1
-            }&mute=${isPreview || state.youtubeMuted ? 1 : 0}&start=${Math.max(
-              0,
-              Math.floor(state.youtubeSeekTime ?? 0)
-            )}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=${
-              isPreview ? 0 : 1
-            }`}
+            src={liveYtEmbedSrc}
+            onLoad={() => {
+              ytLoadedRef.current = true;
+            }}
             title={state.songTitle || 'Video YouTube'}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
