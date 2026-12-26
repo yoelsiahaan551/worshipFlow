@@ -67,7 +67,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   churchLabel,
   onChurchLabelChange,
   syncStatus,
-  lastSyncedAt,
   centralSongCount,
   localStats,
   customSongs,
@@ -362,21 +361,28 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-neutral-100 overflow-hidden">
         {/* Top Navigation Bar */}
         <header className="shrink-0 h-14 border-b border-slate-200 dark:border-neutral-900 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-                Worshell
-              </span>
-              <span className="text-[10px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
-                CLOUD
-              </span>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Kembali ke Studio"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Kembali</span>
+            </button>
+            <span className="h-4 w-px bg-slate-200 dark:bg-neutral-800 shrink-0" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                  Worshell
+                </span>
+                <span className="text-[10px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
+                  CLOUD
+                </span>
+              </div>
             </div>
-            <span className="hidden sm:inline-block h-4 w-px bg-slate-200 dark:bg-neutral-800" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-neutral-300 truncate max-w-[180px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="truncate">{churchLabel.trim() || 'Gereja Saya'}</span>
-            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -384,7 +390,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               type="button"
               disabled={syncStatus === 'syncing'}
               onClick={() => void onPushToCloud()}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
             >
               {syncStatus === 'syncing' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -392,15 +398,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <Upload className="h-3.5 w-3.5" />
               )}
               <span>Simpan ke Cloud</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Kembali ke Studio"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Kembali ke Studio</span>
             </button>
           </div>
         </header>
@@ -428,7 +425,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         <path d="M3 24c.7-5.6 4.2-9.4 9-9.4s8.3 3.8 9 9.4H3Z" />
                       </svg>
                     </span>
-                    <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0b0b0b]" />
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -447,20 +443,15 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-neutral-400">
                       <span className="truncate">{user.email}</span>
-                      <span className="text-slate-300 dark:text-neutral-700">•</span>
-                      <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        {syncStatus === 'syncing'
-                          ? 'Sedang menyinkronkan...'
-                          : syncStatus === 'error'
-                          ? 'Mode offline (akan coba otomatis)'
-                          : lastSyncedAt
-                          ? `Tersinkronisasi pukul ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}`
-                          : 'Cloud Aktif'}
-                      </span>
+                      {syncStatus === 'syncing' && (
+                        <>
+                          <span className="text-slate-300 dark:text-neutral-700">•</span>
+                          <span className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-medium">
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            Menyinkronkan...
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -920,16 +911,28 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           className="pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/12 dark:bg-sky-500/10 blur-3xl"
         />
 
-        {/* Top Brand Mark */}
-        <div className="relative flex items-center gap-3">
-          <WorshellLogo className="h-10 w-10 rounded-xl shadow-md shadow-sky-500/20" />
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-              Worshell
-            </span>
-            <span className="text-[11px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
-              MULTIMEDIA
-            </span>
+        {/* Top-Left Back Link (Borderless) & Brand Mark */}
+        <div className="relative space-y-6">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kembali ke Studio"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Kembali</span>
+          </button>
+
+          <div className="flex items-center gap-3">
+            <WorshellLogo className="h-10 w-10 rounded-xl shadow-md shadow-sky-500/20" />
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                Worshell
+              </span>
+              <span className="text-[11px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
+                MULTIMEDIA
+              </span>
+            </div>
           </div>
         </div>
 
@@ -1004,12 +1007,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
       </aside>
 
-      {/* RIGHT CONTENT PANEL (Full-Page Form / Account Dashboard) */}
+      {/* RIGHT CONTENT PANEL (Full-Page Form) */}
       <main className="flex-1 min-h-0 flex flex-col overflow-y-auto bg-slate-50 dark:bg-black">
-        {/* Top Navigation Bar */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 py-4 border-b border-slate-200/80 dark:border-neutral-900 lg:border-b-0">
-          <div className="flex items-center gap-2.5 lg:invisible">
-            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20" />
+        {/* Mobile Top Navigation Bar (Borderless Back on Left, Brand on Right) */}
+        <div className="shrink-0 flex lg:hidden items-center justify-between gap-3 px-5 sm:px-8 py-4 border-b border-slate-200/80 dark:border-neutral-900">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kembali ke Studio"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Kembali</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/20" />
             <span className="text-sm font-bold text-slate-900 dark:text-white">
               Worshell{' '}
               <span className="text-[10px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
@@ -1017,16 +1030,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </span>
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kembali ke Studio"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Studio</span>
-          </button>
         </div>
 
         {/* Centered Main Form Container (Clean Open Full-Page Layout, No Box Card) */}
