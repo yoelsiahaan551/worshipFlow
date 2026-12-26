@@ -3034,7 +3034,7 @@ export const OperatorConsole: React.FC = () => {
       </header>
 
       {/* MAIN 3-COLUMN MULTIMEDIA WORKSPACE */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[315px_1fr_385px] xl:grid-cols-[385px_1fr_545px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[315px_minmax(420px,500px)_1fr] xl:grid-cols-[345px_minmax(480px,560px)_1fr] 2xl:grid-cols-[370px_minmax(560px,660px)_1fr] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
         {/* ================= KOLOM 1 (KIRI): PILIH & CARI LAGU ================= */}
         <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* Section Label */}
