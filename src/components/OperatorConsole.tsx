@@ -3034,7 +3034,7 @@ export const OperatorConsole: React.FC = () => {
       </header>
 
       {/* MAIN 3-COLUMN MULTIMEDIA WORKSPACE */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[310px_minmax(460px,560px)_1fr] xl:grid-cols-[330px_minmax(560px,645px)_1fr] 2xl:grid-cols-[360px_minmax(680px,780px)_1fr] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr_340px] xl:grid-cols-[335px_1fr_405px] 2xl:grid-cols-[380px_1fr_460px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
         {/* ================= KOLOM 1 (KIRI): PILIH & CARI LAGU ================= */}
         <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* Section Label */}
@@ -4073,227 +4073,238 @@ export const OperatorConsole: React.FC = () => {
         {/* ================= KOLOM 2 (TENGAH — UTAMA): MONITOR PROYEKTOR, BACKGROUND & TEKS ================= */}
         <section className="flex flex-col min-h-[460px] lg:min-h-0 lg:overflow-hidden bg-white dark:bg-[#060606]">
           {/* LIVE MONITOR PREVIEW — PINNED / FIXED AT TOP (NEVER SCROLLS AWAY) */}
-          <div className="shrink-0 p-2.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
-            <div className="w-full space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
-                Monitor Proyektor
-              </span>
-              {projectorConnected && (
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0 ${
-                    liveState.mode === 'live'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : liveState.mode === 'clear'
-                      ? 'text-sky-600 dark:text-sky-400'
-                      : liveState.mode === 'logo'
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-slate-500 dark:text-neutral-400'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      liveState.mode === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-current'
-                    }`}
-                  />
-                  {liveState.mode === 'live'
-                    ? 'Sedang Tayang'
-                    : `Tayang • ${projectorModeLabel}`}
-                </span>
-              )}
-            </div>
-
-            {/* True 16:9 Full-Width Live Preview Canvas (pinned cleanly, zero distortion) */}
-            <div
-              className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
-                projectorConnected && liveState.mode === 'live'
-                  ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
-                  : 'border-slate-300 dark:border-neutral-700/80'
-              }`}
-            >
-              <SlideCanvas state={liveState} isPreview className="h-full w-full" />
-            </div>
-
-            {/* Clean 1-line Live Broadcast Info Strip */}
-            <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
-              <div className="min-w-0 truncate font-semibold text-slate-600 dark:text-neutral-300">
-                {liveNowSummary}
+          <div className="shrink-0 px-3 py-2 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
+            <div className="w-full space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
+                    Monitor Proyektor
+                  </span>
+                  <span className="text-slate-300 dark:text-neutral-700 shrink-0">•</span>
+                  <span className="min-w-0 truncate font-semibold text-slate-700 dark:text-neutral-300">
+                    {liveNowSummary}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
+                    <button
+                      type="button"
+                      onClick={toggleLiveMediaMute}
+                      title={
+                        liveState.mediaMuted
+                          ? 'Nyalakan suara video di proyektor'
+                          : 'Bisukan suara video di proyektor'
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
+                    >
+                      {liveState.mediaMuted ? (
+                        <>
+                          <VolumeX className="h-3 w-3 text-rose-500" />
+                          Mute
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3 w-3 text-emerald-500" />
+                          Suara
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {projectorConnected && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-bold shrink-0 ${
+                        liveState.mode === 'live'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : liveState.mode === 'clear'
+                          ? 'text-sky-600 dark:text-sky-400'
+                          : liveState.mode === 'logo'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-slate-500 dark:text-neutral-400'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                          liveState.mode === 'live'
+                            ? 'bg-emerald-500 animate-pulse'
+                            : 'bg-current'
+                        }`}
+                      />
+                      {liveState.mode === 'live'
+                        ? 'Sedang Tayang'
+                        : `Tayang • ${projectorModeLabel}`}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
+
+              {/* True 16:9 Full-Width Dominant Live Preview Canvas */}
+              <div
+                className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
+                  projectorConnected && liveState.mode === 'live'
+                    ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
+                    : 'border-slate-300 dark:border-neutral-700/80'
+                }`}
+              >
+                <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+              </div>
+
+              {/* Single-Row Pro Control Toolbar: Prev/Next | 4 Output Modes | Style Teks + Color */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Prev / Next Slide */}
+                <div className="inline-flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    onClick={toggleLiveMediaMute}
-                    title={liveState.mediaMuted ? 'Nyalakan suara video di proyektor' : 'Bisukan suara video di proyektor'}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
-                  >
-                    {liveState.mediaMuted ? (
-                      <>
-                        <VolumeX className="h-3 w-3 text-rose-500" />
-                        Mute
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-3 w-3 text-emerald-500" />
-                        Suara
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Prev / Next Slide */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => stepLiveSlide(-1)}
-                disabled={
-                  liveState.contentType === 'ppt'
-                    ? pptDecks.length === 0
-                    : liveState.contentType === 'media'
-                    ? mediaItems.length <= 1
-                    : centerView === 'ppt'
-                    ? !selectedPptDeck || selectedPptDeck.slides.length === 0
-                    : centerView === 'bible'
-                    ? bibleSlides.length === 0
-                    : liveSlides.length === 0 && selectedSlides.length === 0
-                }
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 py-1.5 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Sebelumnya
-              </button>
-              <button
-                type="button"
-                onClick={() => stepLiveSlide(1)}
-                disabled={
-                  liveState.contentType === 'ppt'
-                    ? pptDecks.length === 0
-                    : liveState.contentType === 'media'
-                    ? mediaItems.length <= 1
-                    : centerView === 'ppt'
-                    ? !selectedPptDeck || selectedPptDeck.slides.length === 0
-                    : centerView === 'bible'
-                    ? bibleSlides.length === 0
-                    : liveSlides.length === 0 && selectedSlides.length === 0
-                }
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 py-1.5 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
-              >
-                Berikutnya
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* 4 Easy-to-Understand Output Buttons */}
-            <div className="grid grid-cols-4 gap-1.5">
-              <button
-                type="button"
-                onClick={() => setProjectionMode('live')}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'live'
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Radio className="h-3.5 w-3.5" />
-                Lirik
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('clear')}
-                title="Clear teks (background tetap jalan, klik slide lain tetap Clear sampai ubah ke Lirik) — Shortcut: C"
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'clear'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <EyeOff className="h-3.5 w-3.5" />
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('logo')}
-                title="Tampilkan layar sambutan (tetap terkunci walau klik bagian lain sampai ubah ke Lirik) — Shortcut: L"
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'logo'
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Tv className="h-3.5 w-3.5" />
-                Sambutan
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('black')}
-                title="Layar gelap penuh (B)"
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'black'
-                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Square className="h-3.5 w-3.5 fill-current" />
-                Gelap
-              </button>
-            </div>
-
-            {/* Quick Always-Visible Persistent Text Style (Font Shape) Picker */}
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 px-2.5 py-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-neutral-300 shrink-0">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-                <span>Style Teks</span>
-              </div>
-              <select
-                aria-label="Pilih Style Teks"
-                value={
-                  FONT_PRESETS.some((f) => f.id === liveState.typography.fontFamily)
-                    ? liveState.typography.fontFamily
-                    : 'sans'
-                }
-                onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
-                className="flex-1 min-w-0 rounded-md border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-950 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none cursor-pointer"
-              >
-                {FONT_PRESETS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label} ({f.familyName})
-                  </option>
-                ))}
-              </select>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <label
-                  title="Ubah warna teks"
-                  className="relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-300 dark:border-white/60 shadow-sm cursor-pointer transition hover:scale-110"
-                  style={{ backgroundColor: liveState.typography.textColor || '#ffffff' }}
-                >
-                  <input
-                    type="color"
-                    aria-label="Pilih warna teks"
-                    value={liveState.typography.textColor || '#ffffff'}
-                    onChange={(e) => updateTypography({ textColor: e.target.value })}
-                    className="sr-only"
-                  />
-                </label>
-                {(liveState.typography.textColor || '#ffffff').toLowerCase() !== '#ffffff' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateTypography(
-                        { textColor: '#ffffff' },
-                        'Warna teks dikembalikan ke default (Putih)'
-                      )
+                    onClick={() => stepLiveSlide(-1)}
+                    title="Slide Sebelumnya (←)"
+                    aria-label="Sebelumnya"
+                    disabled={
+                      liveState.contentType === 'ppt'
+                        ? pptDecks.length === 0
+                        : liveState.contentType === 'media'
+                        ? mediaItems.length <= 1
+                        : centerView === 'ppt'
+                        ? !selectedPptDeck || selectedPptDeck.slides.length === 0
+                        : centerView === 'bible'
+                        ? bibleSlides.length === 0
+                        : liveSlides.length === 0 && selectedSlides.length === 0
                     }
-                    title="Kembalikan ke warna default (Putih)"
-                    aria-label="Reset warna teks ke default"
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:text-slate-950 dark:hover:text-white hover:border-amber-500 transition cursor-pointer"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 px-2.5 h-8 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => stepLiveSlide(1)}
+                    title="Slide Berikutnya (→)"
+                    aria-label="Berikutnya"
+                    disabled={
+                      liveState.contentType === 'ppt'
+                        ? pptDecks.length === 0
+                        : liveState.contentType === 'media'
+                        ? mediaItems.length <= 1
+                        : centerView === 'ppt'
+                        ? !selectedPptDeck || selectedPptDeck.slides.length === 0
+                        : centerView === 'bible'
+                        ? bibleSlides.length === 0
+                        : liveSlides.length === 0 && selectedSlides.length === 0
+                    }
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-white dark:bg-neutral-900 px-2.5 h-8 text-xs font-semibold text-slate-800 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-40 transition cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* 4 Output Mode Buttons */}
+                <div className="inline-flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('live')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                      liveState.mode === 'live'
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Radio className="h-3.5 w-3.5" />
+                    Lirik
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('clear')}
+                    title="Clear teks (background tetap jalan, klik slide lain tetap Clear sampai ubah ke Lirik) — Shortcut: C"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                      liveState.mode === 'clear'
+                        ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                        : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('logo')}
+                    title="Tampilkan layar sambutan (tetap terkunci walau klik bagian lain sampai ubah ke Lirik) — Shortcut: L"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                      liveState.mode === 'logo'
+                        ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                        : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Tv className="h-3.5 w-3.5" />
+                    Sambutan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProjectionMode('black')}
+                    title="Layar gelap penuh (B)"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                      liveState.mode === 'black'
+                        ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                        : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    Gelap
+                  </button>
+                </div>
+
+                {/* Persistent Text Style (Font Shape) + Color Picker */}
+                <div className="flex flex-1 min-w-[200px] items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 px-2 h-8">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                  <select
+                    aria-label="Pilih Style Teks"
+                    value={
+                      FONT_PRESETS.some((f) => f.id === liveState.typography.fontFamily)
+                        ? liveState.typography.fontFamily
+                        : 'sans'
+                    }
+                    onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
+                    className="flex-1 min-w-0 bg-transparent text-[11.5px] font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    {FONT_PRESETS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
+                      >
+                        {f.label} ({f.familyName})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <label
+                      title="Ubah warna teks"
+                      className="relative flex h-5 w-5 items-center justify-center rounded-full border-2 border-slate-300 dark:border-white/60 shadow-sm cursor-pointer transition hover:scale-110"
+                      style={{ backgroundColor: liveState.typography.textColor || '#ffffff' }}
+                    >
+                      <input
+                        type="color"
+                        aria-label="Pilih warna teks"
+                        value={liveState.typography.textColor || '#ffffff'}
+                        onChange={(e) => updateTypography({ textColor: e.target.value })}
+                        className="sr-only"
+                      />
+                    </label>
+                    {(liveState.typography.textColor || '#ffffff').toLowerCase() !== '#ffffff' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTypography(
+                            { textColor: '#ffffff' },
+                            'Warna teks dikembalikan ke default (Putih)'
+                          )
+                        }
+                        title="Kembalikan ke warna default (Putih)"
+                        aria-label="Reset warna teks ke default"
+                        className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:text-slate-950 dark:hover:text-white hover:border-amber-500 transition cursor-pointer"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
             </div>
           </div>
 
@@ -4339,8 +4350,8 @@ export const OperatorConsole: React.FC = () => {
             </div>
 
             {studioTab === 'backgrounds' ? (
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3.5">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
                   {BACKGROUND_PRESETS.map((preset) => {
                     const active = liveState.backgroundId === preset.id;
                     return (
@@ -5148,7 +5159,7 @@ export const OperatorConsole: React.FC = () => {
               )}
 
               <div className="flex-1 overflow-y-auto p-4">
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-2.5">
                   {selectedPptDeck.slides.map((slide, idx) => {
                     const isSelected =
                       liveState.contentType === 'ppt' &&
@@ -5380,7 +5391,7 @@ export const OperatorConsole: React.FC = () => {
 
               {/* Slide Cards Grid */}
               <div className="flex-1 overflow-y-auto p-4">
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-2.5">
                   {selectedSlides.map((slide, idx) => {
                     const isThisSlideSelected =
                       liveState.songId === selectedSong.id && liveState.slideIndex === idx;
