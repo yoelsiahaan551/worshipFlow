@@ -145,6 +145,7 @@ import { CloudSyncModal } from '@/components/CloudSyncModal';
 import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { ExportModal } from '@/components/ExportModal';
 import { ExportScope } from '@/lib/exportUtils';
+import { AppLanguage, LANG_STORAGE_KEY, UI_TEXT } from '@/lib/i18n';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
 import { parseEasyWorshipFiles } from '@/lib/easyWorshipParser';
@@ -222,8 +223,10 @@ type ExtendedScreen = Screen & {
 };
 
 export const OperatorConsole: React.FC = () => {
-  // Theme (Dark / Light mode for Multimedia comfort)
+  // Theme (Dark / Light mode for Multimedia comfort) & Language (ID / EN)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [lang, setLang] = useState<AppLanguage>('id');
+  const t = UI_TEXT[lang];
 
   // Core Data
   const [songs, setSongs] = useState<Song[]>([]);
@@ -375,6 +378,32 @@ export const OperatorConsole: React.FC = () => {
   const toggleTheme = useCallback(() => {
     applyTheme(theme === 'dark' ? 'light' : 'dark');
   }, [theme, applyTheme]);
+
+  const applyLanguage = useCallback((nextLang: AppLanguage, announce = false) => {
+    setLang(nextLang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = nextLang;
+    }
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    } catch {
+      // Ignore
+    }
+    if (announce) {
+      setToast(
+        nextLang === 'en'
+          ? 'Language switched to English'
+          : 'Bahasa diubah ke Bahasa Indonesia'
+      );
+      setTimeout(() => {
+        setToast((prev) =>
+          prev === 'Language switched to English' || prev === 'Bahasa diubah ke Bahasa Indonesia'
+            ? null
+            : prev
+        );
+      }, 2400);
+    }
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -621,6 +650,10 @@ export const OperatorConsole: React.FC = () => {
       if (savedTheme === 'light' || savedTheme === 'dark') {
         applyTheme(savedTheme);
       }
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === 'en' || savedLang === 'id') {
+        applyLanguage(savedLang, false);
+      }
       const savedPreviewMode = localStorage.getItem('worshell_preview_first_v1');
       if (savedPreviewMode === '1') {
         setShowPreviewPane(true);
@@ -802,7 +835,7 @@ export const OperatorConsole: React.FC = () => {
       unsubProjStatus?.();
       channel?.close();
     };
-  }, [applyTheme]);
+  }, [applyTheme, applyLanguage]);
 
   // Keep latest local data accessible to cloud sync callbacks without stale closures
   useEffect(() => {
@@ -4319,11 +4352,11 @@ export const OperatorConsole: React.FC = () => {
           >
             {(
               [
-                { id: 'file', label: 'File' },
-                { id: 'schedule', label: 'Jadwal' },
-                { id: 'songs', label: 'Lagu' },
-                { id: 'live', label: 'Live' },
-                { id: 'settings', label: 'Pengaturan' },
+                { id: 'file', label: t.menuFile },
+                { id: 'schedule', label: t.menuSchedule },
+                { id: 'songs', label: t.menuSongs },
+                { id: 'live', label: t.menuLive },
+                { id: 'settings', label: t.menuSettings },
               ] as const
             ).map((menu) => {
               const isOpen = openTopMenu === menu.id;
@@ -4372,7 +4405,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Jadwal Baru</span>
+                            <span>{t.newSchedule}</span>
                           </button>
                           <button
                             type="button"
@@ -4382,7 +4415,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Import Lagu &amp; File...</span>
+                            <span>{t.importSongsFiles}</span>
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+O
                             </kbd>
@@ -4396,7 +4429,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Export Jadwal Ibadah...</span>
+                            <span>{t.exportSchedule}</span>
                           </button>
                           <button
                             type="button"
@@ -4406,7 +4439,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Export &amp; Backup Data...</span>
+                            <span>{t.exportBackup}</span>
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+S
                             </kbd>
@@ -4420,7 +4453,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Upload PPT (.pptx) &amp; Media...</span>
+                            <span>{t.uploadPptMedia}</span>
                           </button>
                           <button
                             type="button"
@@ -4430,7 +4463,7 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Upload Background Video / Gambar...</span>
+                            <span>{t.uploadBg}</span>
                           </button>
                         </>
                       )}
@@ -4686,6 +4719,42 @@ export const OperatorConsole: React.FC = () => {
 
                       {menu.id === 'settings' && (
                         <>
+                          {/* Language Selector: Bahasa Indonesia / English */}
+                          <div className="px-2.5 py-2 space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                              <Globe className="h-3 w-3 text-sky-500" />
+                              <span>{t.languageLabel}</span>
+                            </div>
+                            <div
+                              role="group"
+                              aria-label="Pilih Bahasa"
+                              className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 p-0.5"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => applyLanguage('id', true)}
+                                className={`rounded-md py-1 text-[11px] font-bold transition cursor-pointer ${
+                                  lang === 'id'
+                                    ? 'bg-sky-600 text-white shadow-xs'
+                                    : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                              >
+                                Indonesia
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applyLanguage('en', true)}
+                                className={`rounded-md py-1 text-[11px] font-bold transition cursor-pointer ${
+                                  lang === 'en'
+                                    ? 'bg-sky-600 text-white shadow-xs'
+                                    : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                              >
+                                English
+                              </button>
+                            </div>
+                          </div>
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
@@ -4694,9 +4763,9 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Tema Tampilan</span>
+                            <span>{t.appearanceTheme}</span>
                             <span className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
-                              {theme === 'dark' ? 'Hitam' : 'Terang'}
+                              {theme === 'dark' ? t.themeBlackValue : t.themeLightValue}
                             </span>
                           </button>
                           <button
@@ -4708,7 +4777,7 @@ export const OperatorConsole: React.FC = () => {
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Judul Lagu di Pojok Layar</span>
+                            <span>{t.songTitleCorner}</span>
                             <span
                               className={`text-[10.5px] font-semibold ${
                                 liveState.typography.showSongMeta
@@ -4716,7 +4785,7 @@ export const OperatorConsole: React.FC = () => {
                                   : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             >
-                              {liveState.typography.showSongMeta ? 'Aktif' : 'Mati'}
+                              {liveState.typography.showSongMeta ? t.statusOn : t.statusOff}
                             </span>
                           </button>
                           <button
@@ -4728,7 +4797,7 @@ export const OperatorConsole: React.FC = () => {
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Huruf Besar (ALL CAPS)</span>
+                            <span>{t.allCaps}</span>
                             <span
                               className={`text-[10.5px] font-semibold ${
                                 liveState.typography.uppercase
@@ -4736,7 +4805,7 @@ export const OperatorConsole: React.FC = () => {
                                   : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             >
-                              {liveState.typography.uppercase ? 'Aktif' : 'Mati'}
+                              {liveState.typography.uppercase ? t.statusOn : t.statusOff}
                             </span>
                           </button>
                           <button
@@ -4749,9 +4818,9 @@ export const OperatorConsole: React.FC = () => {
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Posisi Teks Proyektor</span>
+                            <span>{t.textPosition}</span>
                             <span className="text-[10.5px] font-semibold text-slate-600 dark:text-neutral-300">
-                              {liveState.typography.textAlign === 'center' ? 'Tengah' : 'Rata Kiri'}
+                              {liveState.typography.textAlign === 'center' ? t.alignCenter : t.alignLeft}
                             </span>
                           </button>
                           <button
@@ -4768,12 +4837,14 @@ export const OperatorConsole: React.FC = () => {
                                   textShadow: 'strong',
                                   overlayOpacity: DEFAULT_TYPOGRAPHY.overlayOpacity,
                                 },
-                                'Pengaturan teks dikembalikan ke default'
+                                lang === 'en'
+                                  ? 'Text settings reset to default'
+                                  : 'Pengaturan teks dikembalikan ke default'
                               );
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Reset Pengaturan Default</span>
+                            <span>{t.resetDefaults}</span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
@@ -4792,7 +4863,7 @@ export const OperatorConsole: React.FC = () => {
                             <span className="inline-flex items-center gap-2 min-w-0">
                               <Cloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                               <span className="font-medium truncate">
-                                {cloudUser ? 'Akun Cloud & Sinkronisasi' : 'Masuk / Sinkron Cloud'}
+                                {cloudUser ? t.cloudSyncAccount : t.signInSyncCloud}
                               </span>
                             </span>
                             <span
@@ -4802,13 +4873,13 @@ export const OperatorConsole: React.FC = () => {
                                   : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             >
-                              {cloudUser ? 'Aktif' : 'Offline'}
+                              {cloudUser ? t.statusOn : 'Offline'}
                             </span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-                              Aplikasi Desktop
+                              {t.desktopAppHeading}
                             </p>
                           </div>
                           <a
@@ -4828,9 +4899,7 @@ export const OperatorConsole: React.FC = () => {
                             <span className="inline-flex items-center gap-2 min-w-0">
                               <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                               <span className="font-medium truncate">
-                                {isDesktopApp
-                                  ? 'Unduh Ulang / Update (.exe)'
-                                  : 'Install Aplikasi Windows (.exe)'}
+                                {isDesktopApp ? t.updateWindowsApp : t.installWindowsApp}
                               </span>
                             </span>
                             <span className="text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
@@ -4840,7 +4909,7 @@ export const OperatorConsole: React.FC = () => {
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-                              Bantuan
+                              {t.helpHeading}
                             </p>
                           </div>
                           <a
@@ -4866,7 +4935,7 @@ export const OperatorConsole: React.FC = () => {
                               </span>
                             </div>
                             <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                              Dibuat oleh{' '}
+                              {t.createdBy}{' '}
                               <span className="font-semibold text-slate-700 dark:text-neutral-200">
                                 Yoel Siahaan
                               </span>
@@ -4903,8 +4972,8 @@ export const OperatorConsole: React.FC = () => {
                 />
                 <span>
                   {liveState.mode === 'live'
-                    ? 'Sedang Tayang'
-                    : `Sedang Tayang • ${projectorModeLabel}`}
+                    ? t.onAir
+                    : `${t.onAir} • ${projectorModeLabel}`}
                 </span>
               </div>
             </>
@@ -4923,12 +4992,12 @@ export const OperatorConsole: React.FC = () => {
             {theme === 'dark' ? (
               <>
                 <Sun className="h-3.5 w-3.5 text-amber-400" />
-                <span className="hidden lg:inline">Terang</span>
+                <span className="hidden lg:inline">{t.themeLight}</span>
               </>
             ) : (
               <>
                 <Moon className="h-3.5 w-3.5 text-indigo-600" />
-                <span className="hidden lg:inline">Gelap</span>
+                <span className="hidden lg:inline">{t.themeDark}</span>
               </>
             )}
           </button>
@@ -4942,7 +5011,7 @@ export const OperatorConsole: React.FC = () => {
             className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Tambah Lagu</span>
+            <span className="hidden md:inline">{t.addSong}</span>
           </button>
 
           <button
@@ -4975,12 +5044,12 @@ export const OperatorConsole: React.FC = () => {
             {projectorConnected ? (
               <>
                 <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                <span>Proyektor Sedang Tayang</span>
+                <span>{t.projectorLive}</span>
               </>
             ) : (
               <>
                 <MonitorPlay className="h-4 w-4" />
-                <span>Tayangkan ke Proyektor</span>
+                <span>{t.projectToScreen}</span>
               </>
             )}
           </button>
@@ -5046,7 +5115,7 @@ export const OperatorConsole: React.FC = () => {
               }`}
             >
               <Library className="h-3.5 w-3.5 text-sky-500 shrink-0" />
-              Lagu
+              {t.tabSongs}
             </button>
             <button
               type="button"
@@ -5061,7 +5130,7 @@ export const OperatorConsole: React.FC = () => {
               }`}
             >
               <BookMarked className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-              Alkitab
+              {t.tabBible}
             </button>
             <button
               type="button"
@@ -5080,7 +5149,7 @@ export const OperatorConsole: React.FC = () => {
               }`}
             >
               <Presentation className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-              Media
+              {t.tabMedia}
             </button>
             <button
               type="button"
@@ -5092,7 +5161,7 @@ export const OperatorConsole: React.FC = () => {
               }`}
             >
               <ListMusic className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-              Jadwal
+              {t.tabSchedule}
               {scheduleSongs.length > 0 && (
                 <span className="text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">
                   {scheduleSongs.length}
@@ -5230,7 +5299,7 @@ export const OperatorConsole: React.FC = () => {
                         setSongSearchOpen(true);
                         setCatalogLimit(60);
                       }}
-                      placeholder="Cari lagu / lirik..."
+                      placeholder={t.searchPlaceholder}
                       className="w-full rounded-lg border border-slate-300 dark:border-neutral-700/80 bg-slate-50 dark:bg-neutral-950 pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-sky-500 focus:bg-white dark:focus:bg-neutral-950 focus:outline-none transition"
                     />
                     {searchQuery && (
@@ -5258,7 +5327,7 @@ export const OperatorConsole: React.FC = () => {
                     className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 px-2 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span className="hidden xl:inline">Baru</span>
+                    <span className="hidden xl:inline">{t.newBtn}</span>
                   </button>
                 </div>
 
@@ -5271,10 +5340,10 @@ export const OperatorConsole: React.FC = () => {
                           <ShieldAlert className="h-4 w-4" />
                         </div>
                         <p className="text-xs font-bold text-slate-900 dark:text-white">
-                          Pencarian Dibatasi (Filter Gereja)
+                          {t.blockedTitle}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">
-                          Kata kunci tidak sesuai untuk layanan ibadah gereja. Silakan cari judul atau penggalan lirik lagu rohani.
+                          {t.blockedDesc}
                         </p>
                       </div>
                     ) : (
@@ -5664,7 +5733,7 @@ export const OperatorConsole: React.FC = () => {
                         : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Semua
+                    {t.filterAll}
                   </button>
                   <button
                     type="button"
@@ -5678,7 +5747,7 @@ export const OperatorConsole: React.FC = () => {
                         : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Tersimpan ({songs.length})
+                    {t.filterSaved} ({songs.length})
                   </button>
                   {CATEGORY_LABELS.filter((c) => c.id !== 'all')
                     .slice(0, 2)
@@ -6338,7 +6407,7 @@ export const OperatorConsole: React.FC = () => {
             <div className="shrink-0 px-3 py-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#09090c] flex items-center gap-1.5 overflow-x-auto">
               <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-neutral-500 shrink-0 mr-0.5">
                 <ListMusic className="h-3 w-3 text-emerald-500" />
-                Jadwal
+                {t.tabSchedule}
               </span>
               {scheduleSongs.map((song, idx) => {
                 const isSelected = centerView === 'song' && selectedSong?.id === song.id;
@@ -6390,7 +6459,7 @@ export const OperatorConsole: React.FC = () => {
                         : 'text-slate-400 dark:text-neutral-500'
                     }`}
                   />
-                  Live Output
+                  {t.liveOutput}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.2 text-[10px] font-bold shrink-0 ${
@@ -6403,7 +6472,7 @@ export const OperatorConsole: React.FC = () => {
                       : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                   }`}
                 >
-                  {liveState.mode === 'live' ? 'Tayang' : projectorModeLabel}
+                  {liveState.mode === 'live' ? t.statusLive : projectorModeLabel}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-neutral-400 truncate hidden sm:inline">
                   {liveNowSummary}
@@ -6428,7 +6497,7 @@ export const OperatorConsole: React.FC = () => {
                     }`}
                   >
                     <Zap className="h-3 w-3 shrink-0" />
-                    <span>Langsung Live</span>
+                    <span>{t.instantLiveMode}</span>
                   </button>
                   <button
                     type="button"
@@ -6441,7 +6510,7 @@ export const OperatorConsole: React.FC = () => {
                     }`}
                   >
                     <Eye className="h-3 w-3 shrink-0" />
-                    <span>Pratinjau Dulu</span>
+                    <span>{t.previewFirstMode}</span>
                   </button>
                 </div>
 
@@ -6457,7 +6526,7 @@ export const OperatorConsole: React.FC = () => {
                       projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-neutral-600'
                     }`}
                   />
-                  {projectorConnected ? 'Proyektor' : 'Lokal'}
+                  {projectorConnected ? t.projectorConnectedShort : t.localMonitorShort}
                 </span>
               </div>
             </div>
@@ -6482,7 +6551,7 @@ export const OperatorConsole: React.FC = () => {
                     <div className="flex items-center justify-between gap-1.5 text-[10px]">
                       <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
                         <Eye className="h-3 w-3" />
-                        Pratinjau
+                        {t.previewTitle}
                       </span>
                       <span className="truncate text-slate-500 dark:text-neutral-400">
                         {previewNowSummary}
@@ -6514,7 +6583,7 @@ export const OperatorConsole: React.FC = () => {
                       }`}
                     >
                       <Play className="h-3 w-3 fill-current" />
-                      <span>{hasPendingPreview ? 'Go Live (G)' : 'Sinkron Live'}</span>
+                      <span>{hasPendingPreview ? t.goLiveBtn : t.syncedLiveBtn}</span>
                     </button>
                   </>
                 ) : (
@@ -6522,7 +6591,7 @@ export const OperatorConsole: React.FC = () => {
                     <div className="flex items-center justify-between gap-1.5 text-[10px]">
                       <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
                         <ChevronRight className="h-3 w-3 text-sky-500" />
-                        Slide Berikutnya
+                        {t.nextSlideTitle}
                       </span>
                       {nextUpLiveState && (
                         <span className="font-bold text-sky-600 dark:text-sky-400 shrink-0">
@@ -6576,7 +6645,7 @@ export const OperatorConsole: React.FC = () => {
                       disabled={!nextUpLiveState}
                       className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-slate-900 dark:bg-white py-1.5 px-3 text-[11px] font-bold text-white dark:text-neutral-950 hover:opacity-90 disabled:opacity-35 transition cursor-pointer"
                     >
-                      <span>Maju Berikutnya</span>
+                      <span>{t.advanceNextBtn}</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </>
@@ -6638,7 +6707,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Radio className="h-3.5 w-3.5" />
-                  Lirik
+                  {t.modeLyrics}
                 </button>
                 <button
                   type="button"
@@ -6651,7 +6720,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <EyeOff className="h-3.5 w-3.5" />
-                  Clear
+                  {t.modeClear}
                 </button>
                 <button
                   type="button"
@@ -6664,7 +6733,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Tv className="h-3.5 w-3.5" />
-                  Sambutan
+                  {t.modeWelcome}
                 </button>
                 <button
                   type="button"
@@ -6677,7 +6746,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Square className="h-3 w-3 fill-current" />
-                  Gelap
+                  {t.modeBlack}
                 </button>
               </div>
 
@@ -6800,7 +6869,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <ImageIcon className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                  Background
+                  {t.tabBackground}
                 </button>
                 <button
                   type="button"
@@ -6812,7 +6881,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Timer className="h-3.5 w-3.5 text-sky-500 shrink-0" />
-                  Countdown
+                  {t.tabCountdown}
                 </button>
                 <button
                   type="button"
@@ -6824,7 +6893,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Tv className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                  Sambutan
+                  {t.tabWelcome}
                 </button>
                 <button
                   type="button"
@@ -6836,7 +6905,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Megaphone className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  Warta
+                  {t.tabAnnouncements}
                 </button>
               </div>
             </div>
@@ -6925,7 +6994,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   {isSelectedInSchedule ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-                  {isSelectedInSchedule ? 'Di Jadwal' : '+ Jadwal'}
+                  {isSelectedInSchedule ? t.inSchedule : t.addToSchedule}
                 </button>
                 <button
                   type="button"
@@ -6936,7 +7005,7 @@ export const OperatorConsole: React.FC = () => {
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
                 >
                   <Edit3 className="h-3 w-3" />
-                  Edit Lirik
+                  {t.editLyrics}
                 </button>
                 {isCloudAdmin && (
                   <button
@@ -7433,9 +7502,9 @@ export const OperatorConsole: React.FC = () => {
           {/* SLIM SHORTCUT HINT AT BOTTOM OF RIGHT DECK */}
           <div className="shrink-0 px-3 py-1.5 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#08080a] flex items-center justify-between text-[10px] text-slate-400 dark:text-neutral-500">
             <span>
-              {showPreviewPane ? 'Klik = Pratinjau • Klik 2× = Live' : 'Klik slide = Langsung Live'}
+              {showPreviewPane ? t.hintPreviewMode : t.hintInstantMode}
             </span>
-            <span className="font-mono">← → Slide • C Clear • B Gelap</span>
+            <span className="font-mono">{t.hintShortcuts}</span>
           </div>
         </section>
       </div>
@@ -7523,6 +7592,7 @@ export const OperatorConsole: React.FC = () => {
       {/* MULTI-FORMAT EXPORT MODAL (PPTX, PDF, TXT, .WORSHELL) */}
       {exportModalScope !== null && (
         <ExportModal
+          lang={lang}
           initialScope={exportModalScope}
           songs={songs}
           scheduleSongs={scheduleSongs}

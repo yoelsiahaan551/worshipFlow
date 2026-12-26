@@ -22,8 +22,10 @@ import {
   exportSongsToTxt,
   exportWorshellPackage,
 } from '@/lib/exportUtils';
+import { AppLanguage, UI_TEXT } from '@/lib/i18n';
 
 interface ExportModalProps {
+  lang?: AppLanguage;
   initialScope: ExportScope;
   songs: Song[];
   scheduleSongs: Song[];
@@ -36,6 +38,7 @@ interface ExportModalProps {
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
+  lang = 'id',
   initialScope,
   songs,
   scheduleSongs,
@@ -46,6 +49,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   onSuccess,
   onClose,
 }) => {
+  const t = UI_TEXT[lang];
   const [scope, setScope] = useState<ExportScope>(
     initialScope === 'schedule' && scheduleSongs.length === 0 ? 'all' : initialScope
   );
@@ -104,33 +108,33 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   }[] = [
     {
       id: 'pptx',
-      title: 'PowerPoint',
+      title: t.fmtPptxTitle,
       ext: '.pptx',
-      desc: 'Langsung jadi slide presentasi 16:9 siap buka di PowerPoint / Google Slides.',
+      desc: t.fmtPptxDesc,
       icon: <Presentation className="h-5 w-5 text-amber-500" />,
       accent: 'border-amber-500/70 bg-amber-500/10',
     },
     {
       id: 'pdf',
-      title: 'PDF / Siap Cetak',
+      title: t.fmtPdfTitle,
       ext: '.pdf',
-      desc: 'Lembar lirik & nada dasar rapi untuk WL, singer, pemusik, atau share WA.',
+      desc: t.fmtPdfDesc,
       icon: <Printer className="h-5 w-5 text-rose-500" />,
       accent: 'border-rose-500/70 bg-rose-500/10',
     },
     {
       id: 'txt',
-      title: 'Teks Lirik',
+      title: t.fmtTxtTitle,
       ext: '.txt',
-      desc: 'Teks polos ringan, mudah dibaca di Notepad / HP dan gampang di-copy.',
+      desc: t.fmtTxtDesc,
       icon: <FileText className="h-5 w-5 text-emerald-500" />,
       accent: 'border-emerald-500/70 bg-emerald-500/10',
     },
     {
       id: 'worshell',
-      title: 'Paket Backup Worshell',
+      title: t.fmtWorshellTitle,
       ext: '.worshell',
-      desc: 'Cadangan utuh (lagu, jadwal, warta) untuk dipindahkan & diimpor ke laptop lain.',
+      desc: t.fmtWorshellDesc,
       icon: <Package className="h-5 w-5 text-sky-500" />,
       accent: 'border-sky-500/70 bg-sky-500/10',
     },
@@ -149,10 +153,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Export &amp; Simpan Data
+              {t.exportTitle}
             </h2>
             <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
-              Pilih data dan format file yang ingin Anda unduh — tidak harus JSON.
+              {t.exportSubtitle}
             </p>
           </div>
           <button
@@ -169,7 +173,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {/* Step 1: Choose Scope */}
           <div className="space-y-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
-              1. Data yang Diekspor
+              {t.exportStep1}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
@@ -184,9 +188,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               >
                 <ListMusic className="h-4 w-4 text-emerald-500 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">Jadwal Ibadah</div>
+                  <div className="text-xs font-bold truncate">{t.scopeSchedule}</div>
                   <div className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                    {scheduleSongs.length} lagu
+                    {scheduleSongs.length} {t.songsCountSuffix}
                   </div>
                 </div>
               </button>
@@ -203,9 +207,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               >
                 <Music className="h-4 w-4 text-sky-500 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">Lagu Aktif</div>
+                  <div className="text-xs font-bold truncate">{t.scopeCurrent}</div>
                   <div className="text-[10.5px] text-slate-500 dark:text-neutral-400 truncate">
-                    {selectedSong ? selectedSong.title : 'Belum dipilih'}
+                    {selectedSong ? selectedSong.title : t.notSelected}
                   </div>
                 </div>
               </button>
@@ -221,9 +225,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               >
                 <Library className="h-4 w-4 text-amber-500 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">Semua Lagu</div>
+                  <div className="text-xs font-bold truncate">{t.scopeAll}</div>
                   <div className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                    {songs.length} lagu offline
+                    {songs.length} {t.offlineSongsSuffix}
                   </div>
                 </div>
               </button>
@@ -233,7 +237,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {/* Step 2: Choose File Format */}
           <div className="space-y-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
-              2. Pilih Format File
+              {t.exportStep2}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {formatOptions.map((opt) => {
@@ -273,7 +277,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-[#09090c] flex items-center justify-between gap-3">
           <span className="text-[11px] text-slate-500 dark:text-neutral-400">
-            Siap ekspor <strong className="text-slate-900 dark:text-white">{targetSongs.length} lagu</strong>
+            {t.readyToExport}{' '}
+            <strong className="text-slate-900 dark:text-white">
+              {targetSongs.length} {t.songsCountSuffix}
+            </strong>
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -281,7 +288,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               onClick={onClose}
               className="rounded-lg border border-slate-200 dark:border-neutral-800 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
             >
-              Batal
+              {t.cancelBtn}
             </button>
             <button
               type="button"
@@ -296,8 +303,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               )}
               <span>
                 {format === 'pdf'
-                  ? 'Buka Cetak / Simpan PDF'
-                  : `Unduh ${formatOptions.find((f) => f.id === format)?.ext}`}
+                  ? t.openPrintPdfBtn
+                  : `${t.downloadPrefix} ${formatOptions.find((f) => f.id === format)?.ext}`}
               </span>
             </button>
           </div>
