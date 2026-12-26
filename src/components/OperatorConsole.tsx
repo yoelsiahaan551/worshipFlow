@@ -370,10 +370,11 @@ export const OperatorConsole: React.FC = () => {
   }, []);
 
   const broadcastLiveState = useCallback((nextState: LiveProjectionState) => {
-    // Always enforce the user's saved/locked font & typography across all song switches
     const enforcedState: LiveProjectionState = {
       ...nextState,
-      typography: { ...lockedTypographyRef.current },
+      typography: nextState.typography
+        ? { ...nextState.typography }
+        : { ...lockedTypographyRef.current },
     };
     setLiveState(enforcedState);
     liveStateRef.current = enforcedState;
@@ -399,21 +400,28 @@ export const OperatorConsole: React.FC = () => {
 
   const stageOrBroadcast = useCallback(
     (candidateState: LiveProjectionState, forceLive = false) => {
+      const basePreview = previewStateRef.current ?? liveStateRef.current;
       const normalized: LiveProjectionState = {
         ...candidateState,
-        typography: { ...lockedTypographyRef.current },
+        backgroundId: candidateState.backgroundId ?? basePreview.backgroundId,
+        customBackgroundUrl:
+          candidateState.customBackgroundUrl !== undefined
+            ? candidateState.customBackgroundUrl
+            : basePreview.customBackgroundUrl,
+        customBackgroundType:
+          candidateState.customBackgroundType !== undefined
+            ? candidateState.customBackgroundType
+            : basePreview.customBackgroundType,
+        typography: { ...basePreview.typography },
+        mode: forceLive ? candidateState.mode : 'live',
         updatedAt: Date.now(),
       };
       setPreviewState(normalized);
       previewStateRef.current = normalized;
 
-      const curLive = liveStateRef.current;
-      const sameActiveSource =
-        Boolean(normalized.songId) &&
-        curLive.songId === normalized.songId &&
-        curLive.contentType === normalized.contentType;
-
-      if (forceLive || sameActiveSource) {
+      // True EasyWorship/FreeShow separation: single-clicking songs/slides/media/scripture ONLY updates PREVIEW.
+      // LIVE OUTPUT (Projector) ONLY changes when operator clicks Go Live, double-clicks a slide, or uses explicit live actions!
+      if (forceLive) {
         broadcastLiveState(normalized);
       }
     },
@@ -426,7 +434,7 @@ export const OperatorConsole: React.FC = () => {
     let nextToGoLive: LiveProjectionState = {
       ...staged,
       mode: 'live',
-      typography: { ...lockedTypographyRef.current },
+      typography: { ...staged.typography },
       updatedAt: Date.now(),
     };
     if (staged.contentType === 'countdown') {
@@ -438,23 +446,28 @@ export const OperatorConsole: React.FC = () => {
         countdownTargetAt: Date.now() + dur * 1000,
       };
     }
+    if (staged.contentType === 'song' && staged.songId) {
+      const matched = songs.find((s) => s.id === staged.songId);
+      if (matched) setLiveSongRef(matched);
+    }
     setPreviewState(nextToGoLive);
     previewStateRef.current = nextToGoLive;
     broadcastLiveState(nextToGoLive);
     showToast(
       nextToGoLive.songTitle
-        ? `Go Live: "${nextToGoLive.songTitle}" sedang tayang`
+        ? `Go Live: "${nextToGoLive.songTitle}" sedang tayang di proyektor`
         : 'Go Live ke Proyektor!'
     );
-  }, [broadcastLiveState, countdownMinutes, showToast]);
+  }, [broadcastLiveState, countdownMinutes, showToast, songs]);
 
   const buildCountdownState = useCallback(
     (durationSec: number, startImmediately: boolean): LiveProjectionState => {
       const safeDur = Math.max(10, Math.round(durationSec));
       const cleanTitle = countdownTitle.trim() || 'IBADAH SEGERA DIMULAI';
       const cleanSub = countdownSubtitle.trim();
+      const base = previewStateRef.current ?? liveStateRef.current;
       return {
-        ...liveStateRef.current,
+        ...base,
         contentType: 'countdown',
         countdownDurationSec: safeDur,
         countdownPaused: !startImmediately,
@@ -1637,17 +1650,16 @@ export const OperatorConsole: React.FC = () => {
       if (slides.length === 0) return;
       const safeIndex = Math.max(0, Math.min(slideIndex, slides.length - 1));
       const slide = slides[safeIndex];
-      setLiveSongRef(song);
+      if (forceLive) {
+        setLiveSongRef(song);
+      }
 
-      // EasyWorship Mode Lock: if Clear, Sambutan (logo), or Gelap (black) is active,
-      // keep it locked even when clicking other slides so operator can prepare safely until clicking "Lirik"
-      const currentMode = liveStateRef.current.mode;
-      const nextMode: ProjectionMode =
-        !forceLive && currentMode !== 'live' ? currentMode : 'live';
+      const base = previewStateRef.current ?? liveStateRef.current;
+      const nextMode: ProjectionMode = forceLive ? 'live' : 'live';
 
       stageOrBroadcast(
         {
-          ...liveStateRef.current,
+          ...base,
           contentType: 'song',
           scriptureReference: undefined,
           announcementTitle: undefined,
@@ -1682,8 +1694,9 @@ export const OperatorConsole: React.FC = () => {
     if (previewStateRef.current?.songId === selectedSong.id) return;
     const slides = parseLyricsToSlides(selectedSong.rawLyrics);
     if (slides.length === 0) return;
+    const base = previewStateRef.current ?? liveStateRef.current;
     const staged: LiveProjectionState = {
-      ...liveStateRef.current,
+      ...base,
       contentType: 'song',
       scriptureReference: undefined,
       announcementTitle: undefined,
@@ -1704,7 +1717,7 @@ export const OperatorConsole: React.FC = () => {
       slideLines: slides[0].lines,
       totalSlides: slides.length,
       mode: 'live',
-      typography: { ...lockedTypographyRef.current },
+      typography: { ...base.typography },
       updatedAt: Date.now(),
     };
     setPreviewState(staged);
@@ -2328,14 +2341,20 @@ export const OperatorConsole: React.FC = () => {
             0,
             Math.min(activeDeck.slides.length - 1, liveStateRef.current.slideIndex + delta)
           );
-          projectPptSlide(activeDeck, nextIdx);
+          const slide = activeDeck.slides[nextIdx];
+          broadcastLiveState({
+            ...liveStateRef.current,
+            contentType: 'ppt',
+            pptTitle: slide.title,
+            pptImageUrl: slide.imageUrl,
+            slideIndex: nextIdx,
+            slideLabel: `Slide ${nextIdx + 1}`,
+            slideLines: slide.lines,
+            totalSlides: activeDeck.slides.length,
+            updatedAt: Date.now(),
+          });
           return;
         }
-      }
-
-      if (centerView === 'ppt' && selectedPptDeck && selectedPptDeck.slides.length > 0) {
-        projectPptSlide(selectedPptDeck, delta > 0 ? 0 : selectedPptDeck.slides.length - 1);
-        return;
       }
 
       if (liveStateRef.current.contentType === 'media' && mediaItems.length > 0) {
@@ -2344,7 +2363,19 @@ export const OperatorConsole: React.FC = () => {
         );
         const baseIdx = currentIdx >= 0 ? currentIdx : 0;
         const nextIdx = Math.max(0, Math.min(mediaItems.length - 1, baseIdx + delta));
-        projectMediaItem(mediaItems[nextIdx], false);
+        const nextMedia = mediaItems[nextIdx];
+        broadcastLiveState({
+          ...liveStateRef.current,
+          contentType: 'media',
+          mediaId: nextMedia.id,
+          mediaUrl: nextMedia.url,
+          mediaType: nextMedia.type,
+          songId: `media:${nextMedia.id}`,
+          songTitle: nextMedia.name,
+          slideIndex: nextIdx,
+          totalSlides: mediaItems.length,
+          updatedAt: Date.now(),
+        });
         return;
       }
 
@@ -2354,12 +2385,30 @@ export const OperatorConsole: React.FC = () => {
         );
         const baseIdx = currentIdx >= 0 ? currentIdx : 0;
         const nextIdx = Math.max(0, Math.min(announcements.length - 1, baseIdx + delta));
-        projectAnnouncement(announcements[nextIdx], nextIdx, announcements.length, false);
+        const item = announcements[nextIdx];
+        const lines = item.body
+          .replace(/\r\n/g, '\n')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => l.length > 0);
+        broadcastLiveState({
+          ...liveStateRef.current,
+          contentType: 'announcement',
+          announcementTitle: item.title.trim(),
+          announcementFooter: item.footer?.trim() || undefined,
+          announcementImageUrl: item.imageUrl || undefined,
+          songId: `ann:${item.id}`,
+          songTitle: item.title.trim() || 'Pengumuman',
+          slideIndex: nextIdx,
+          slideLines: lines,
+          totalSlides: announcements.length,
+          updatedAt: Date.now(),
+        });
         return;
       }
 
       if (
-        (liveStateRef.current.contentType === 'scripture' || centerView === 'bible') &&
+        liveStateRef.current.contentType === 'scripture' &&
         bibleSlides.length > 0 &&
         liveStateRef.current.songId === `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`
       ) {
@@ -2367,16 +2416,21 @@ export const OperatorConsole: React.FC = () => {
           0,
           Math.min(bibleSlides.length - 1, liveStateRef.current.slideIndex + delta)
         );
-        projectBibleSlide(nextIdx);
+        const slide = bibleSlides[nextIdx];
+        broadcastLiveState({
+          ...liveStateRef.current,
+          scriptureReference: slide.reference,
+          slideIndex: nextIdx,
+          slideLabel: slide.label,
+          slideLines: slide.lines,
+          totalSlides: bibleSlides.length,
+          updatedAt: Date.now(),
+        });
         return;
       }
 
-      if (centerView === 'bible' && bibleSlides.length > 0) {
-        projectBibleSlide(delta > 0 ? 0 : bibleSlides.length - 1);
-        return;
-      }
-
-      const targetSong = liveSongRef || selectedSong;
+      const targetSong =
+        liveSongRef || songs.find((s) => s.id === liveStateRef.current.songId) || selectedSong;
       if (!targetSong) return;
       const slides = parseLyricsToSlides(targetSong.rawLyrics);
       if (slides.length === 0) return;
@@ -2384,25 +2438,45 @@ export const OperatorConsole: React.FC = () => {
       const currentIdx =
         liveStateRef.current.songId === targetSong.id ? liveStateRef.current.slideIndex : -1;
       const nextIdx = Math.max(0, Math.min(slides.length - 1, currentIdx + delta));
-      projectSlide(targetSong, nextIdx);
+      const slide = slides[nextIdx];
+      setLiveSongRef(targetSong);
+      broadcastLiveState({
+        ...liveStateRef.current,
+        contentType: 'song',
+        scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
+        youtubeVideoId: undefined,
+        countdownTargetAt: undefined,
+        songId: targetSong.id,
+        songTitle: targetSong.title,
+        songArtist: targetSong.artist,
+        slideIndex: nextIdx,
+        slideLabel: slide.label,
+        slideLines: slide.lines,
+        totalSlides: slides.length,
+        updatedAt: Date.now(),
+      });
     },
     [
       pptDecks,
       selectedPptDeck,
-      projectPptSlide,
       mediaItems,
-      projectMediaItem,
       announcements,
-      projectAnnouncement,
-      centerView,
       bibleSlides,
       bibleTranslation,
       bibleBook.id,
       bibleChapter,
-      projectBibleSlide,
       liveSongRef,
+      songs,
       selectedSong,
-      projectSlide,
+      broadcastLiveState,
     ]
   );
 
@@ -2431,57 +2505,43 @@ export const OperatorConsole: React.FC = () => {
 
   const setBackground = useCallback(
     (presetId: BackgroundPresetId, customUrl?: string, customType?: 'image' | 'video') => {
-      const nextCustomUrl = customUrl ?? liveStateRef.current.customBackgroundUrl;
-      const nextCustomType = customType ?? liveStateRef.current.customBackgroundType;
-      if (previewStateRef.current) {
-        const nextPreview: LiveProjectionState = {
-          ...previewStateRef.current,
-          backgroundId: presetId,
-          customBackgroundUrl: nextCustomUrl,
-          customBackgroundType: nextCustomType,
-          updatedAt: Date.now(),
-        };
-        setPreviewState(nextPreview);
-        previewStateRef.current = nextPreview;
-      }
-      broadcastLiveState({
-        ...liveStateRef.current,
+      const base = previewStateRef.current ?? liveStateRef.current;
+      const nextCustomUrl = customUrl ?? base.customBackgroundUrl;
+      const nextCustomType = customType ?? base.customBackgroundType;
+      const nextPreview: LiveProjectionState = {
+        ...base,
         backgroundId: presetId,
         customBackgroundUrl: nextCustomUrl,
         customBackgroundType: nextCustomType,
         updatedAt: Date.now(),
-      });
+      };
+      setPreviewState(nextPreview);
+      previewStateRef.current = nextPreview;
     },
-    [broadcastLiveState]
+    []
   );
 
   const updateTypography = useCallback(
     (patch: Partial<TypographySettings>, toastMsg?: string) => {
+      const base = previewStateRef.current ?? liveStateRef.current;
       const nextTypography: TypographySettings = {
-        ...lockedTypographyRef.current,
+        ...base.typography,
         ...patch,
       };
       lockedTypographyRef.current = nextTypography;
       saveTypographySettings(nextTypography);
-      if (previewStateRef.current) {
-        const nextPreview: LiveProjectionState = {
-          ...previewStateRef.current,
-          typography: nextTypography,
-          updatedAt: Date.now(),
-        };
-        setPreviewState(nextPreview);
-        previewStateRef.current = nextPreview;
-      }
-      broadcastLiveState({
-        ...liveStateRef.current,
+      const nextPreview: LiveProjectionState = {
+        ...base,
         typography: nextTypography,
         updatedAt: Date.now(),
-      });
+      };
+      setPreviewState(nextPreview);
+      previewStateRef.current = nextPreview;
       if (toastMsg) {
         showToast(toastMsg);
       }
     },
-    [broadcastLiveState, showToast]
+    [showToast]
   );
 
   const handleSelectFont = useCallback(
@@ -2490,7 +2550,7 @@ export const OperatorConsole: React.FC = () => {
       if (!preset) return;
       updateTypography(
         { fontFamily: fontId },
-        `Style tulisan "${preset.label}" disimpan — tetap dipakai untuk semua lagu`
+        `Font "${preset.label}" diterapkan di Preview — klik Go Live untuk menayangkan`
       );
     },
     [updateTypography]
@@ -2838,13 +2898,12 @@ export const OperatorConsole: React.FC = () => {
     setEditingSong(undefined);
     setEditingReferenceUrl(undefined);
 
-    if (liveStateRef.current.songId === saved.id) {
+    if (previewStateRef.current?.songId === saved.id) {
       const updatedSlides = parseLyricsToSlides(saved.rawLyrics);
       if (updatedSlides.length > 0) {
-        const idx = Math.min(liveStateRef.current.slideIndex, updatedSlides.length - 1);
-        setLiveSongRef(saved);
-        broadcastLiveState({
-          ...liveStateRef.current,
+        const idx = Math.min(previewStateRef.current.slideIndex, updatedSlides.length - 1);
+        const nextPreview: LiveProjectionState = {
+          ...previewStateRef.current,
           songTitle: saved.title,
           songArtist: saved.artist,
           slideIndex: idx,
@@ -2852,11 +2911,17 @@ export const OperatorConsole: React.FC = () => {
           slideLines: updatedSlides[idx].lines,
           totalSlides: updatedSlides.length,
           updatedAt: Date.now(),
-        });
+        };
+        setPreviewState(nextPreview);
+        previewStateRef.current = nextPreview;
       }
     }
 
-    showToast(exists ? 'Perubahan lirik disimpan!' : `"${saved.title}" ditambahkan ke daftar lagu!`);
+    showToast(
+      exists
+        ? 'Perubahan lirik diperbarui di Preview — klik Go Live untuk menayangkan!'
+        : `"${saved.title}" ditambahkan ke daftar lagu!`
+    );
   };
 
   const handleDeleteSong = (songId: string) => {
@@ -3222,6 +3287,10 @@ export const OperatorConsole: React.FC = () => {
       (previewState.songId !== liveState.songId ||
         previewState.slideIndex !== liveState.slideIndex ||
         previewState.contentType !== liveState.contentType ||
+        previewState.backgroundId !== liveState.backgroundId ||
+        previewState.customBackgroundUrl !== liveState.customBackgroundUrl ||
+        previewState.slideLines.join('\n') !== liveState.slideLines.join('\n') ||
+        JSON.stringify(previewState.typography) !== JSON.stringify(liveState.typography) ||
         liveState.mode !== 'live' ||
         (previewState.contentType === 'countdown' && previewState.countdownPaused))
   );
@@ -3311,7 +3380,7 @@ export const OperatorConsole: React.FC = () => {
 
                 <div className={inPopup ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2"}>
                   {BACKGROUND_PRESETS.map((preset) => {
-                    const active = liveState.backgroundId === preset.id;
+                    const active = effectivePreviewState.backgroundId === preset.id;
                     return (
                       <button
                         key={preset.id}
@@ -3429,7 +3498,7 @@ export const OperatorConsole: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        value={liveState.typography.churchName}
+                        value={effectivePreviewState.typography.churchName}
                         onChange={(e) => updateTypography({ churchName: e.target.value })}
                         placeholder="Selamat Beribadah"
                         className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-slate-400 dark:focus:border-neutral-600 focus:bg-white dark:focus:bg-neutral-950 focus:outline-none transition"
@@ -3441,7 +3510,7 @@ export const OperatorConsole: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        value={liveState.typography.welcomeMessage}
+                        value={effectivePreviewState.typography.welcomeMessage}
                         onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
                         placeholder="Tuhan Yesus Memberkati"
                         className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-slate-400 dark:focus:border-neutral-600 focus:bg-white dark:focus:bg-neutral-950 focus:outline-none transition"
@@ -3459,7 +3528,7 @@ export const OperatorConsole: React.FC = () => {
                           Ukuran Huruf Lirik
                         </span>
                         <span className="font-mono tabular-nums text-[11px] font-medium text-slate-700 dark:text-neutral-300 bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded px-1.5 py-0.5">
-                          {Math.round(liveState.typography.fontSize * 12)}px
+                          {Math.round(effectivePreviewState.typography.fontSize * 12)}px
                         </span>
                       </div>
                       <input
@@ -3467,7 +3536,7 @@ export const OperatorConsole: React.FC = () => {
                         min={3.0}
                         max={7.2}
                         step={0.2}
-                        value={liveState.typography.fontSize}
+                        value={effectivePreviewState.typography.fontSize}
                         onChange={(e) => updateTypography({ fontSize: parseFloat(e.target.value) })}
                         className="w-full h-1.5 accent-slate-900 dark:accent-neutral-200 cursor-pointer"
                       />
@@ -3479,7 +3548,7 @@ export const OperatorConsole: React.FC = () => {
                           Gelapkan Background
                         </span>
                         <span className="font-mono tabular-nums text-[11px] font-medium text-slate-700 dark:text-neutral-300 bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded px-1.5 py-0.5">
-                          {Math.round(liveState.typography.overlayOpacity * 100)}%
+                          {Math.round(effectivePreviewState.typography.overlayOpacity * 100)}%
                         </span>
                       </div>
                       <input
@@ -3487,7 +3556,7 @@ export const OperatorConsole: React.FC = () => {
                         min={0}
                         max={0.82}
                         step={0.04}
-                        value={liveState.typography.overlayOpacity}
+                        value={effectivePreviewState.typography.overlayOpacity}
                         onChange={(e) =>
                           updateTypography({ overlayOpacity: parseFloat(e.target.value) })
                         }
@@ -3506,7 +3575,7 @@ export const OperatorConsole: React.FC = () => {
                           type="button"
                           onClick={() => updateTypography({ textAlign: 'center' })}
                           className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
-                            liveState.typography.textAlign === 'center'
+                            effectivePreviewState.typography.textAlign === 'center'
                               ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
                           }`}
@@ -3518,7 +3587,7 @@ export const OperatorConsole: React.FC = () => {
                           type="button"
                           onClick={() => updateTypography({ textAlign: 'left' })}
                           className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
-                            liveState.typography.textAlign === 'left'
+                            effectivePreviewState.typography.textAlign === 'left'
                               ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
                           }`}
@@ -3534,7 +3603,7 @@ export const OperatorConsole: React.FC = () => {
                         Animasi Pindah Slide
                       </label>
                       <select
-                        value={liveState.typography.transition}
+                        value={effectivePreviewState.typography.transition}
                         onChange={(e) =>
                           updateTypography({ transition: e.target.value as TransitionOption })
                         }
@@ -3565,7 +3634,7 @@ export const OperatorConsole: React.FC = () => {
                           type="button"
                           onClick={() => updateTypography({ textShadow: s.id })}
                           className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
-                            liveState.typography.textShadow === s.id
+                            effectivePreviewState.typography.textShadow === s.id
                               ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
                           }`}
@@ -3579,7 +3648,9 @@ export const OperatorConsole: React.FC = () => {
                   <div className="rounded-lg border border-slate-200 dark:border-neutral-800/90 divide-y divide-slate-200 dark:divide-neutral-800/90 overflow-hidden bg-slate-50/50 dark:bg-neutral-950/50">
                     <button
                       type="button"
-                      onClick={() => updateTypography({ uppercase: !liveState.typography.uppercase })}
+                      onClick={() =>
+                        updateTypography({ uppercase: !effectivePreviewState.typography.uppercase })
+                      }
                       className="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-slate-100/70 dark:hover:bg-neutral-900/60 transition cursor-pointer"
                     >
                       <span className="text-xs font-medium text-slate-700 dark:text-neutral-300">
@@ -3587,14 +3658,14 @@ export const OperatorConsole: React.FC = () => {
                       </span>
                       <span
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          liveState.typography.uppercase
+                          effectivePreviewState.typography.uppercase
                             ? 'bg-slate-900 dark:bg-white'
                             : 'bg-slate-300 dark:bg-neutral-800'
                         }`}
                       >
                         <span
                           className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                            liveState.typography.uppercase
+                            effectivePreviewState.typography.uppercase
                               ? 'translate-x-4.5 bg-white dark:bg-neutral-950'
                               : 'translate-x-0.5 bg-white dark:bg-neutral-400'
                           }`}
@@ -3604,7 +3675,9 @@ export const OperatorConsole: React.FC = () => {
                     <button
                       type="button"
                       onClick={() =>
-                        updateTypography({ showSongMeta: !liveState.typography.showSongMeta })
+                        updateTypography({
+                          showSongMeta: !effectivePreviewState.typography.showSongMeta,
+                        })
                       }
                       className="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-slate-100/70 dark:hover:bg-neutral-900/60 transition cursor-pointer"
                     >
@@ -3613,14 +3686,14 @@ export const OperatorConsole: React.FC = () => {
                       </span>
                       <span
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          liveState.typography.showSongMeta
+                          effectivePreviewState.typography.showSongMeta
                             ? 'bg-slate-900 dark:bg-white'
                             : 'bg-slate-300 dark:bg-neutral-800'
                         }`}
                       >
                         <span
                           className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                            liveState.typography.showSongMeta
+                            effectivePreviewState.typography.showSongMeta
                               ? 'translate-x-4.5 bg-white dark:bg-neutral-950'
                               : 'translate-x-0.5 bg-white dark:bg-neutral-400'
                           }`}
@@ -3928,7 +4001,7 @@ export const OperatorConsole: React.FC = () => {
                         type="button"
                         onClick={() => setBackground(bgOpt.id)}
                         className={`rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
-                          liveState.backgroundId === bgOpt.id
+                          effectivePreviewState.backgroundId === bgOpt.id
                             ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
                             : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-600 dark:text-neutral-300 hover:border-sky-400'
                         }`}
@@ -6308,14 +6381,14 @@ export const OperatorConsole: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Persistent Text Style (Font Shape) + Color Picker */}
+                {/* Persistent Text Style (Font Shape) + Color Picker — edits Preview first until Go Live */}
                 <div className="flex flex-1 min-w-[200px] items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 px-2 h-8">
                   <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                   <select
-                    aria-label="Pilih Style Teks"
+                    aria-label="Pilih Style Teks Preview"
                     value={
-                      FONT_PRESETS.some((f) => f.id === liveState.typography.fontFamily)
-                        ? liveState.typography.fontFamily
+                      FONT_PRESETS.some((f) => f.id === effectivePreviewState.typography.fontFamily)
+                        ? effectivePreviewState.typography.fontFamily
                         : 'sans'
                     }
                     onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
@@ -6333,25 +6406,28 @@ export const OperatorConsole: React.FC = () => {
                   </select>
                   <div className="flex items-center gap-1 shrink-0">
                     <label
-                      title="Ubah warna teks"
+                      title="Ubah warna teks di Preview"
                       className="relative flex h-5 w-5 items-center justify-center rounded-full border-2 border-slate-300 dark:border-white/60 shadow-sm cursor-pointer transition hover:scale-110"
-                      style={{ backgroundColor: liveState.typography.textColor || '#ffffff' }}
+                      style={{
+                        backgroundColor: effectivePreviewState.typography.textColor || '#ffffff',
+                      }}
                     >
                       <input
                         type="color"
                         aria-label="Pilih warna teks"
-                        value={liveState.typography.textColor || '#ffffff'}
+                        value={effectivePreviewState.typography.textColor || '#ffffff'}
                         onChange={(e) => updateTypography({ textColor: e.target.value })}
                         className="sr-only"
                       />
                     </label>
-                    {(liveState.typography.textColor || '#ffffff').toLowerCase() !== '#ffffff' && (
+                    {(effectivePreviewState.typography.textColor || '#ffffff').toLowerCase() !==
+                      '#ffffff' && (
                       <button
                         type="button"
                         onClick={() =>
                           updateTypography(
                             { textColor: '#ffffff' },
-                            'Warna teks dikembalikan ke default (Putih)'
+                            'Warna teks Preview dikembalikan ke Putih'
                           )
                         }
                         title="Kembalikan ke warna default (Putih)"
@@ -7274,7 +7350,7 @@ export const OperatorConsole: React.FC = () => {
 
               {/* Bottom Shortcut Helper */}
               <div className="shrink-0 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#060606] px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400 flex-wrap gap-2">
-                <span>Tips: Klik slide di atas atau gunakan tombol panah keyboard</span>
+                <span>Klik = Preview (kiri) • Klik ganda / tombol Go Live = Tayang (kanan)</span>
                 <div className="hidden sm:flex items-center gap-3">
                   <span>
                     <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 text-slate-700 dark:text-neutral-300">
