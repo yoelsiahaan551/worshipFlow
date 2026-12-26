@@ -468,6 +468,15 @@ export const OperatorConsole: React.FC = () => {
     return () => window.removeEventListener('mousedown', onPointerDown);
   }, [songSearchOpen]);
 
+  useEffect(() => {
+    if (liveState.contentType !== 'song') return;
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`live-slide-${liveState.slideIndex}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }, [liveState.contentType, liveState.songId, liveState.slideIndex]);
+
   const goLiveFromPreview = useCallback(() => {
     const staged = previewStateRef.current;
     if (!staged) return;
@@ -6448,11 +6457,11 @@ export const OperatorConsole: React.FC = () => {
             </div>
 
             {/* COMPACT COLLAPSIBLE TOOL STRIP (Background ▾ | Countdown | Sambutan | Warta + Font/Color) */}
-            <div className="shrink-0 px-2.5 py-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#080808] flex flex-wrap items-center gap-1">
+            <div className="shrink-0 px-2 py-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#080808] flex items-center gap-1 overflow-x-auto">
               <button
                 type="button"
                 onClick={() => togglePreviewDrawer('backgrounds')}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition cursor-pointer ${
                   previewDrawerTab === 'backgrounds'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                     : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-slate-300 dark:hover:border-neutral-700'
@@ -6461,7 +6470,7 @@ export const OperatorConsole: React.FC = () => {
                 <ImageIcon className="h-3 w-3 text-amber-500 shrink-0" />
                 <span>Background</span>
                 <ChevronDown
-                  className={`h-3 w-3 transition-transform ${
+                  className={`h-2.5 w-2.5 transition-transform ${
                     previewDrawerTab === 'backgrounds' ? 'rotate-180' : ''
                   }`}
                 />
@@ -6469,7 +6478,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => togglePreviewDrawer('countdown')}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition cursor-pointer ${
                   previewDrawerTab === 'countdown'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                     : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-slate-300 dark:hover:border-neutral-700'
@@ -6481,7 +6490,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => togglePreviewDrawer('typography')}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition cursor-pointer ${
                   previewDrawerTab === 'typography'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                     : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-slate-300 dark:hover:border-neutral-700'
@@ -6493,7 +6502,7 @@ export const OperatorConsole: React.FC = () => {
               <button
                 type="button"
                 onClick={() => togglePreviewDrawer('announcements')}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition cursor-pointer ${
                   previewDrawerTab === 'announcements'
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                     : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-slate-300 dark:hover:border-neutral-700'
@@ -6504,7 +6513,7 @@ export const OperatorConsole: React.FC = () => {
               </button>
 
               {/* Inline Compact Font & Text Color Picker */}
-              <div className="ml-auto flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 px-1.5 h-[26px] max-w-[175px]">
+              <div className="ml-auto shrink-0 flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 px-1.5 h-[25px] w-[112px] xl:w-[132px]">
                 <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
                 <select
                   aria-label="Pilih Font Teks Pratinjau"
@@ -6514,7 +6523,7 @@ export const OperatorConsole: React.FC = () => {
                       : 'sans'
                   }
                   onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
-                  className="w-full min-w-0 bg-transparent text-[10.5px] font-semibold text-slate-800 dark:text-neutral-200 focus:outline-none cursor-pointer"
+                  className="w-full min-w-0 bg-transparent text-[10px] font-semibold text-slate-800 dark:text-neutral-200 focus:outline-none cursor-pointer"
                 >
                   {FONT_PRESETS.map((f) => (
                     <option
