@@ -2766,67 +2766,6 @@ export const OperatorConsole: React.FC = () => {
 
                       {menu.id === 'settings' && (
                         <>
-                          <div className="px-3 py-2 space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-slate-900 dark:text-white">
-                                Worshell Multimedia
-                              </span>
-                              <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                                v1.0.0
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                              Pembuat:{' '}
-                              <span className="font-semibold text-slate-800 dark:text-neutral-200">
-                                Yoel Siahaan
-                              </span>
-                            </p>
-                            <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                              {isDesktopApp
-                                ? `Aplikasi Desktop • ${desktopDisplayCount} Layar`
-                                : 'Aplikasi Web • worshell.vercel.app'}
-                            </p>
-                          </div>
-                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
-                          <div className="px-3 py-1.5 space-y-1 text-[11px]">
-                            <div className="flex items-center justify-between text-slate-600 dark:text-neutral-400">
-                              <span>Lagu Offline</span>
-                              <span className="font-semibold text-slate-900 dark:text-neutral-200">
-                                {songs.length} lagu
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-slate-600 dark:text-neutral-400">
-                              <span>Katalog Lagu</span>
-                              <span className="font-semibold text-slate-900 dark:text-neutral-200">
-                                {allCatalogEntries.length.toLocaleString('id-ID')} judul
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-slate-600 dark:text-neutral-400">
-                              <span>Alkitab Lengkap</span>
-                              <span className="font-semibold text-slate-900 dark:text-neutral-200">
-                                66 Kitab (5 versi)
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-slate-600 dark:text-neutral-400">
-                              <span>Jadwal &amp; Warta</span>
-                              <span className="font-semibold text-slate-900 dark:text-neutral-200">
-                                {scheduleSongs.length} lagu • {announcements.length} warta
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-slate-600 dark:text-neutral-400">
-                              <span>Status Proyektor</span>
-                              <span
-                                className={`font-semibold ${
-                                  projectorConnected
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-slate-800 dark:text-neutral-200'
-                                }`}
-                              >
-                                {projectorConnected ? 'Sedang Tayang' : 'Siap'}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
                             onClick={() => {
@@ -2835,22 +2774,65 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>
-                              Ganti ke Mode {theme === 'dark' ? 'Terang (Light)' : 'Gelap (Hitam)'}
+                            <span>Tema Tampilan</span>
+                            <span className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
+                              {theme === 'dark' ? 'Hitam' : 'Terang'}
                             </span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              updateTypography(
-                                { textColor: '#ffffff' },
-                                'Warna teks dikembalikan ke default (Putih)'
-                              );
-                            }}
+                            onClick={() =>
+                              updateTypography({
+                                showSongMeta: !liveState.typography.showSongMeta,
+                              })
+                            }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Kembalikan Warna Teks Putih</span>
+                            <span>Judul Lagu di Pojok Layar</span>
+                            <span
+                              className={`text-[10.5px] font-semibold ${
+                                liveState.typography.showSongMeta
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-neutral-500'
+                              }`}
+                            >
+                              {liveState.typography.showSongMeta ? 'Aktif' : 'Mati'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateTypography({
+                                uppercase: !liveState.typography.uppercase,
+                              })
+                            }
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                          >
+                            <span>Huruf Besar (ALL CAPS)</span>
+                            <span
+                              className={`text-[10.5px] font-semibold ${
+                                liveState.typography.uppercase
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-neutral-500'
+                              }`}
+                            >
+                              {liveState.typography.uppercase ? 'Aktif' : 'Mati'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateTypography({
+                                textAlign:
+                                  liveState.typography.textAlign === 'center' ? 'left' : 'center',
+                              })
+                            }
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                          >
+                            <span>Posisi Teks Proyektor</span>
+                            <span className="text-[10.5px] font-semibold text-slate-600 dark:text-neutral-300">
+                              {liveState.typography.textAlign === 'center' ? 'Tengah' : 'Rata Kiri'}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -2871,12 +2853,12 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Reset Tampilan Teks Default</span>
+                            <span>Reset Pengaturan Default</span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              Bantuan &amp; Kontak
+                              Bantuan
                             </p>
                           </div>
                           <a
@@ -2904,6 +2886,23 @@ export const OperatorConsole: React.FC = () => {
                             </span>
                             <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" />
                           </a>
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
+                          <div className="px-3 py-1.5 space-y-0.5">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-semibold text-slate-800 dark:text-neutral-200">
+                                Worshell Multimedia
+                              </span>
+                              <span className="text-[10px] text-slate-500 dark:text-neutral-500">
+                                v1.0.0
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
+                              Dibuat oleh{' '}
+                              <span className="font-semibold text-slate-700 dark:text-neutral-200">
+                                Yoel Siahaan
+                              </span>
+                            </p>
+                          </div>
                         </>
                       )}
                     </div>
