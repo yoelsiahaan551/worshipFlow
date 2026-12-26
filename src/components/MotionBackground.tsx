@@ -131,7 +131,387 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       const w = width;
       const h = height;
 
-      if (presetId === 'praise-pulse-3d') {
+      if (presetId === 'jpcc-kinetic-prism') {
+        // JPCC Worship / Modern Stadium LED Wall: kinetic racing neon light bars, 124 BPM bass pulse & anamorphic lens streaks
+        const bpm = 124;
+        const beatPhase = (t * (bpm / 60)) % 1;
+        const kick = Math.pow(1 - beatPhase, 3.2); // crisp musical downbeat thump
+        const swell = 0.5 + 0.5 * Math.sin(t * 2.6);
+
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#03081c');
+        bg.addColorStop(0.45, '#0b1e4d');
+        bg.addColorStop(0.82, '#112a6b');
+        bg.addColorStop(1, '#040a1f');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+
+        // Center stadium LED core bloom synced to upbeat groove
+        const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * (0.62 + kick * 0.14));
+        core.addColorStop(0, `rgba(224, 247, 255, ${0.34 + kick * 0.24})`);
+        core.addColorStop(0.26, `rgba(14, 165, 233, ${0.32 + kick * 0.16})`);
+        core.addColorStop(0.58, `rgba(37, 99, 235, ${0.22 + swell * 0.08})`);
+        core.addColorStop(0.85, 'rgba(245, 158, 11, 0.1)');
+        core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = core;
+        ctx.fillRect(0, 0, w, h);
+
+        // Racing diagonal kinetic LED chevrons / prism light bars (classic JPCC praise motion)
+        const barCount = isPreview ? 10 : 18;
+        for (let i = 0; i < barCount; i++) {
+          const lane = ((i / barCount + t * 0.22) % 1) * 1.6 - 0.3;
+          const xPos = lane * w;
+          const bw = w * (0.025 + (i % 3) * 0.018);
+          const alpha = (0.14 + kick * 0.14) * (0.55 + 0.45 * Math.sin(t * 3.1 + i));
+          const isGold = i % 4 === 0;
+          const isCyan = i % 2 === 0;
+          const grad = ctx.createLinearGradient(xPos, 0, xPos + w * 0.24, h);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(
+            0.5,
+            isGold
+              ? `rgba(251, 191, 36, ${alpha * 1.15})`
+              : isCyan
+              ? `rgba(56, 189, 248, ${alpha * 1.2})`
+              : `rgba(99, 102, 241, ${alpha})`
+          );
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(xPos, 0);
+          ctx.lineTo(xPos + bw, 0);
+          ctx.lineTo(xPos + bw + w * 0.22, h);
+          ctx.lineTo(xPos + w * 0.22, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Expanding kinetic diamond pulse frames flying outward on beat
+        const ringCount = isPreview ? 4 : 6;
+        for (let i = 0; i < ringCount; i++) {
+          const p = (i / ringCount + t * 0.38) % 1;
+          const fade = Math.sin(p * Math.PI);
+          const rx = w * (0.08 + p * 0.68);
+          const ry = h * (0.1 + p * 0.72);
+          ctx.strokeStyle =
+            i % 2 === 0
+              ? `rgba(56, 210, 255, ${fade * (0.42 + kick * 0.3)})`
+              : `rgba(253, 224, 71, ${fade * (0.34 + kick * 0.24)})`;
+          ctx.lineWidth = Math.max(1.2, (1.5 + p * 2.8) * (w / 950));
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - ry);
+          ctx.lineTo(cx + rx, cy);
+          ctx.lineTo(cx, cy + ry);
+          ctx.lineTo(cx - rx, cy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        // Sharp horizontal anamorphic concert flare streak
+        const streakH = h * (0.045 + kick * 0.035);
+        const streak = ctx.createLinearGradient(0, cy - streakH, 0, cy + streakH);
+        streak.addColorStop(0, 'rgba(0,0,0,0)');
+        streak.addColorStop(0.5, `rgba(186, 230, 253, ${0.22 + kick * 0.26})`);
+        streak.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = streak;
+        ctx.fillRect(0, cy - streakH, w, streakH * 2);
+
+        // Fast kinetic forward-flying stardust sparks
+        for (const s of stars3D) {
+          s.z -= 0.024 + kick * 0.012;
+          if (s.z < 0.2) {
+            s.z = 3.0;
+            s.x = (Math.random() - 0.5) * 2.4;
+            s.y = (Math.random() - 0.5) * 1.6;
+          }
+          const sx = cx + (s.x / s.z) * w * 0.45;
+          const sy = cy + (s.y / s.z) * h * 0.42;
+          if (sx < 0 || sx > w || sy < 0 || sy > h) continue;
+          const prox = Math.max(0, 1 - s.z / 3.0);
+          ctx.fillStyle =
+            s.hue === 40
+              ? `rgba(254, 240, 138, ${prox * 0.92})`
+              : `rgba(125, 211, 252, ${prox * 0.92})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(1.1, s.size * prox * (w / 560)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'jpcc-arena-pulse') {
+        // Arena Celebration — JPCC / Hillsong Conference stadium LED wall with pulsing concentric halos & sweeping magenta-violet-gold concert beams
+        const bpm = 126;
+        const beatPhase = (t * (bpm / 60)) % 1;
+        const kick = Math.pow(1 - beatPhase, 3.0);
+
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+        bg.addColorStop(0, '#3b0d6e');
+        bg.addColorStop(0.45, '#1d0b4a');
+        bg.addColorStop(1, '#080317');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * (0.5 + Math.sin(t * 0.45) * 0.05);
+        const cy = h * (0.48 + Math.cos(t * 0.38) * 0.04);
+
+        // Vibrant magenta + royal indigo + gold concert haze
+        const haze = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * (0.64 + kick * 0.14));
+        haze.addColorStop(0, `rgba(255, 245, 225, ${0.42 + kick * 0.24})`);
+        haze.addColorStop(0.24, `rgba(236, 72, 153, ${0.34 + kick * 0.16})`);
+        haze.addColorStop(0.55, `rgba(139, 92, 246, ${0.26 + kick * 0.1})`);
+        haze.addColorStop(0.84, 'rgba(251, 191, 36, 0.12)');
+        haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, 0, w, h);
+
+        // 8 Dynamic stadium spotlight fans rotating smoothly in celebration
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + t * 0.28;
+          const spread = 0.08 + (i % 2) * 0.035;
+          const alpha = 0.11 + kick * 0.09 + 0.04 * Math.sin(t * 2.2 + i);
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.85);
+          rayGrad.addColorStop(0, `rgba(255, 250, 230, ${alpha * 1.7})`);
+          rayGrad.addColorStop(
+            0.48,
+            i % 3 === 0
+              ? `rgba(244, 114, 182, ${alpha})`
+              : i % 3 === 1
+              ? `rgba(167, 139, 250, ${alpha})`
+              : `rgba(251, 191, 36, ${alpha})`
+          );
+          rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.88, ang - spread, ang + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Pulsing LED concert halo rings expanding outward on the beat
+        const halos = isPreview ? 5 : 8;
+        for (let i = 0; i < halos; i++) {
+          const p = (i / halos + t * 0.34) % 1;
+          const fade = Math.sin(p * Math.PI);
+          const radius = Math.max(w, h) * (0.06 + p * 0.68);
+          ctx.strokeStyle =
+            i % 3 === 0
+              ? `rgba(244, 114, 182, ${fade * (0.48 + kick * 0.28)})`
+              : i % 3 === 1
+              ? `rgba(253, 224, 71, ${fade * (0.38 + kick * 0.24)})`
+              : `rgba(167, 139, 250, ${fade * (0.44 + kick * 0.22)})`;
+          ctx.lineWidth = Math.max(1.4, (1.8 + p * 4.0) * (w / 960));
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Joyful rising golden & pink celebration sparks
+        for (const p of particles) {
+          p.y += p.vy * 2.25;
+          p.x += Math.sin(t * 2.1 + p.phase) * 0.00085;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const tw = 0.5 + 0.5 * Math.sin(t * 4.0 + p.phase);
+          const r = Math.max(1.1, p.r * (w / 560));
+          ctx.fillStyle =
+            p.hue > 120
+              ? `rgba(251, 207, 232, ${tw * 0.9})`
+              : `rgba(254, 240, 138, ${tw * 0.92})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'jpcc-electric-bars') {
+        // Praise Equalizer — modern JPCC Youth / upbeat Sunday vertical LED light pillars dancing musically with stage floor reflection
+        const bpm = 128;
+        const beatPhase = (t * (bpm / 60)) % 1;
+        const kick = Math.pow(1 - beatPhase, 3.0);
+
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#02081a');
+        bg.addColorStop(0.55, '#081b44');
+        bg.addColorStop(0.75, '#0d265c');
+        bg.addColorStop(1, '#020612');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const floorY = h * 0.72;
+
+        // Luminous horizon wash behind LED columns
+        const wash = ctx.createRadialGradient(
+          w * 0.5,
+          floorY,
+          0,
+          w * 0.5,
+          floorY,
+          Math.max(w, h) * (0.65 + kick * 0.1)
+        );
+        wash.addColorStop(0, `rgba(56, 189, 248, ${0.42 + kick * 0.2})`);
+        wash.addColorStop(0.45, `rgba(124, 58, 237, ${0.26 + kick * 0.1})`);
+        wash.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, w, h);
+
+        // Vertical glowing LED equalizer light pillars moving in rhythmic praise waves
+        const cols = isPreview ? 18 : 30;
+        const gap = w / cols;
+        for (let i = 0; i < cols; i++) {
+          const norm = i / (cols - 1);
+          const centerWeight = 1 - Math.abs(norm - 0.5) * 0.85;
+          const wave =
+            0.35 +
+            0.32 * Math.sin(t * 4.4 + i * 0.55) +
+            0.22 * Math.cos(t * 2.9 - i * 0.85) +
+            kick * 0.28;
+          const barH = Math.max(h * 0.08, h * 0.58 * centerWeight * Math.min(1.15, Math.max(0.18, wave)));
+          const bx = i * gap + gap * 0.18;
+          const bw = gap * 0.64;
+
+          const topColor =
+            i % 4 === 0
+              ? 'rgba(253, 224, 71,'
+              : i % 3 === 0
+              ? 'rgba(192, 132, 252,'
+              : 'rgba(56, 220, 255,';
+
+          // Main upward LED pillar
+          const pGrad = ctx.createLinearGradient(bx, floorY - barH, bx, floorY);
+          pGrad.addColorStop(0, `${topColor} ${0.78 + kick * 0.2})`);
+          pGrad.addColorStop(0.45, `${topColor} 0.32)`);
+          pGrad.addColorStop(1, `${topColor} 0.08)`);
+          ctx.fillStyle = pGrad;
+          ctx.fillRect(bx, floorY - barH, bw, barH);
+
+          // Bright LED cap bar at top of pillar
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.75 + kick * 0.22})`;
+          ctx.fillRect(bx, floorY - barH - 2, bw, Math.max(2, h * 0.008));
+
+          // Soft mirror reflection on glossy concert stage floor
+          const refH = barH * 0.42;
+          const rGrad = ctx.createLinearGradient(bx, floorY, bx, floorY + refH);
+          rGrad.addColorStop(0, `${topColor} 0.24)`);
+          rGrad.addColorStop(1, `${topColor} 0)`);
+          ctx.fillStyle = rGrad;
+          ctx.fillRect(bx, floorY + 2, bw, refH);
+        }
+
+        // Crisp glowing stage floor horizon line
+        const lineGrad = ctx.createLinearGradient(0, floorY, w, floorY);
+        lineGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        lineGrad.addColorStop(0.5, `rgba(224, 242, 254, ${0.55 + kick * 0.35})`);
+        lineGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = lineGrad;
+        ctx.fillRect(0, floorY - 1, w, 2.5);
+
+        // Rising joyful sparkles
+        for (const p of particles) {
+          p.y += p.vy * 1.95;
+          p.x += Math.sin(t * 1.8 + p.phase) * 0.0006;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const tw = 0.45 + 0.55 * Math.sin(t * 3.6 + p.phase);
+          ctx.fillStyle = `rgba(186, 243, 255, ${tw * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, Math.max(1.0, p.r * (w / 620)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'jpcc-victory-flare') {
+        // Victory Anthem — triumphant crimson-orange-gold stadium praise sunburst with dynamic sweeping flares & joyful embers
+        const bpm = 122;
+        const beatPhase = (t * (bpm / 60)) % 1;
+        const kick = Math.pow(1 - beatPhase, 3.0);
+
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#1a0612');
+        bg.addColorStop(0.45, '#591029');
+        bg.addColorStop(0.78, '#9a3412');
+        bg.addColorStop(1, '#1c0907');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = w * (0.5 + Math.sin(t * 0.4) * 0.08);
+        const cy = h * 0.48;
+
+        // Bright golden victory sunburst core
+        const sun = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * (0.62 + kick * 0.14));
+        sun.addColorStop(0, `rgba(255, 252, 232, ${0.56 + kick * 0.24})`);
+        sun.addColorStop(0.24, `rgba(253, 224, 71, ${0.42 + kick * 0.16})`);
+        sun.addColorStop(0.55, `rgba(249, 115, 22, ${0.28 + kick * 0.1})`);
+        sun.addColorStop(0.84, 'rgba(225, 29, 72, 0.15)');
+        sun.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, w, h);
+
+        // 14 Crisp triumphant sunburst beams rotating energetically
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2 + t * 0.22;
+          const spread = 0.065 + (i % 2) * 0.028;
+          const alpha = 0.1 + kick * 0.08 + 0.04 * Math.sin(t * 2.1 + i);
+          const rayGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.88);
+          rayGrad.addColorStop(0, `rgba(255, 250, 215, ${alpha * 1.8})`);
+          rayGrad.addColorStop(
+            0.5,
+            i % 2 === 0 ? `rgba(251, 191, 36, ${alpha})` : `rgba(251, 113, 133, ${alpha})`
+          );
+          rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Math.max(w, h) * 0.9, ang - spread, ang + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Dynamic horizontal golden-white anamorphic concert streak
+        const streakH = h * (0.06 + kick * 0.04);
+        const streak = ctx.createLinearGradient(0, cy - streakH, 0, cy + streakH);
+        streak.addColorStop(0, 'rgba(0,0,0,0)');
+        streak.addColorStop(0.5, `rgba(254, 243, 199, ${0.24 + kick * 0.24})`);
+        streak.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = streak;
+        ctx.fillRect(0, cy - streakH, w, streakH * 2);
+
+        // Celebratory rising gold-coral sparks
+        for (const p of particles) {
+          p.y += p.vy * 2.35;
+          p.x += Math.sin(t * 2.2 + p.phase) * 0.00095;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const life = Math.sin(Math.max(0, Math.min(1, p.y)) * Math.PI);
+          const sz = Math.max(1.2, p.r * (w / 560));
+          ctx.fillStyle =
+            p.hue > 120
+              ? `rgba(254, 240, 138, ${Math.min(1, life * 0.95)})`
+              : `rgba(253, 164, 175, ${Math.min(1, life * 0.88)})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, sz, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'praise-pulse-3d') {
         // Authentic CMG-style upbeat church praise: vibrant electric blue + purple + radiant gold rays, 3D flowing ribbons & joyful rising bokeh
         const groove = 0.5 + 0.5 * Math.sin(t * 2.8); // smooth musical swell, zero harsh strobe!
         const shimmer = 0.5 + 0.5 * Math.sin(t * 5.6 + 0.8);
