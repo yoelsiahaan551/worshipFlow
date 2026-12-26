@@ -1876,7 +1876,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           title="YouTube Worship Background"
           allow="autoplay; encrypted-media; picture-in-picture"
           referrerPolicy="strict-origin-when-cross-origin"
-          className="absolute top-1/2 left-1/2 w-[120%] h-[120%] -translate-x-1/2 -translate-y-1/2 pointer-events-none border-0"
+          className="absolute inset-0 h-full w-full scale-[1.38] origin-center pointer-events-none border-0"
         />
       </div>
     );
