@@ -235,6 +235,14 @@ export interface MediaItem {
   createdAt: number;
 }
 
+export interface YouTubeMediaItem {
+  id: string;
+  videoId: string;
+  title: string;
+  channel?: string;
+  addedAt: number;
+}
+
 export interface PptSlide {
   id: string;
   index: number;
@@ -252,7 +260,7 @@ export interface PptDeck {
 }
 
 export interface LiveProjectionState {
-  contentType?: 'song' | 'scripture' | 'announcement' | 'media' | 'ppt';
+  contentType?: 'song' | 'scripture' | 'announcement' | 'media' | 'ppt' | 'youtube';
   scriptureReference?: string;
   announcementTitle?: string;
   announcementFooter?: string;
@@ -261,6 +269,11 @@ export interface LiveProjectionState {
   mediaUrl?: string;
   mediaType?: 'image' | 'video';
   mediaMuted?: boolean;
+  youtubeVideoId?: string;
+  youtubePlaying?: boolean;
+  youtubeMuted?: boolean;
+  youtubeCommandSeq?: number;
+  youtubeSeekTime?: number;
   pptTitle?: string;
   pptImageUrl?: string;
   songId: string | null;

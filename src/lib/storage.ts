@@ -4,6 +4,7 @@ import {
   DEFAULT_TYPOGRAPHY,
   Song,
   TypographySettings,
+  YouTubeMediaItem,
 } from '@/types/worship';
 
 const SONGS_STORAGE_KEY = 'worshipflow-songs-v1';
@@ -11,6 +12,7 @@ const ONLINE_CACHE_STORAGE_KEY = 'worshell-online-cache-v1';
 const SCHEDULE_STORAGE_KEY = 'worshipflow-schedule-v1';
 const TYPOGRAPHY_STORAGE_KEY = 'worshipflow-typography-v1';
 const ANNOUNCEMENTS_STORAGE_KEY = 'worshell-announcements-v1';
+const YOUTUBE_LIST_STORAGE_KEY = 'worshell-youtube-list-v1';
 
 export const DEFAULT_ANNOUNCEMENTS: AnnouncementSlide[] = [
   {
@@ -221,6 +223,27 @@ export function saveAnnouncements(items: AnnouncementSlide[]): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadYouTubeList(): YouTubeMediaItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(YOUTUBE_LIST_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as YouTubeMediaItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveYouTubeList(items: YouTubeMediaItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(YOUTUBE_LIST_STORAGE_KEY, JSON.stringify(items));
   } catch {
     // Ignore storage quota errors
   }

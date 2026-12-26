@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { LiveProjectionState } from '@/types/worship';
 import { MotionBackground } from '@/components/MotionBackground';
 
@@ -16,6 +16,53 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   className = '',
 }) => {
   const { typography, mode, slideLines, songTitle, songArtist, slideIndex } = state;
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const lastYtSeqRef = useRef<number>(0);
+
+  // Sync Play / Pause / Restart / Mute commands to live YouTube iframe via official postMessage API
+  useEffect(() => {
+    if (mode !== 'live' || state.contentType !== 'youtube' || !state.youtubeVideoId) return;
+    const sendCmd = (func: string, args: unknown[] = []) => {
+      try {
+        ytIframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func, args }),
+          '*'
+        );
+      } catch {
+        // Ignore cross-origin postMessage errors
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      if (state.youtubeCommandSeq && state.youtubeCommandSeq !== lastYtSeqRef.current) {
+        lastYtSeqRef.current = state.youtubeCommandSeq;
+        if (typeof state.youtubeSeekTime === 'number' && state.youtubeSeekTime >= 0) {
+          sendCmd('seekTo', [state.youtubeSeekTime, true]);
+        }
+      }
+      if (state.youtubePlaying === false) {
+        sendCmd('pauseVideo');
+      } else {
+        sendCmd('playVideo');
+      }
+      if (isPreview || state.youtubeMuted) {
+        sendCmd('mute');
+      } else {
+        sendCmd('unMute');
+      }
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    mode,
+    state.contentType,
+    state.youtubeVideoId,
+    state.youtubePlaying,
+    state.youtubeMuted,
+    state.youtubeCommandSeq,
+    state.youtubeSeekTime,
+    isPreview,
+  ]);
 
   const fontClass = useMemo(() => {
     switch (typography.fontFamily) {
@@ -154,6 +201,31 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }}
       />
 
+      {/* Mode: LIVE YouTube Video — Full-Screen Synchronized Projection */}
+      {mode === 'live' && state.contentType === 'youtube' && state.youtubeVideoId && (
+        <div
+          key={`yt-live-${state.youtubeVideoId}`}
+          className={`absolute inset-0 z-10 bg-black flex items-center justify-center ${transitionAnimClass}`}
+        >
+          <iframe
+            ref={ytIframeRef}
+            src={`https://www.youtube.com/embed/${state.youtubeVideoId}?enablejsapi=1&autoplay=${
+              state.youtubePlaying === false ? 0 : 1
+            }&mute=${isPreview || state.youtubeMuted ? 1 : 0}&start=${Math.max(
+              0,
+              Math.floor(state.youtubeSeekTime ?? 0)
+            )}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=${
+              isPreview ? 0 : 1
+            }`}
+            title={state.songTitle || 'Video YouTube'}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className={`h-full w-full border-0 ${isPreview ? 'pointer-events-none' : ''}`}
+          />
+        </div>
+      )}
+
       {/* Mode: LIVE Uploaded Media (Image / Video) — Full-Bleed Clean Projection */}
       {mode === 'live' && state.contentType === 'media' && state.mediaUrl && (
         <div
@@ -205,6 +277,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       {/* Mode: LIVE Lyrics, Bible Scripture, PPT Slide, or Announcement (Warta Jemaat / Persembahan) */}
       {mode === 'live' &&
         state.contentType !== 'media' &&
+        state.contentType !== 'youtube' &&
         !(
           state.contentType === 'ppt' &&
           state.pptImageUrl &&
