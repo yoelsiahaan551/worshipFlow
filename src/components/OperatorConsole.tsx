@@ -97,6 +97,7 @@ import {
   extractYouTubeId,
 } from '@/types/worship';
 import {
+  buildSongSectionChips,
   getSectionAccentBorder,
   getSectionBadgeClasses,
   parseLyricsToSlides,
@@ -1867,23 +1868,10 @@ export const OperatorConsole: React.FC = () => {
     [livePptDeck, broadcastLiveState]
   );
 
-  const getShortSectionCode = (label: string, type: string, idx: number): string => {
-    const clean = label.trim().toLowerCase();
-    const numMatch = clean.match(/\d+/);
-    const num = numMatch ? numMatch[0] : '';
-    if (type === 'chorus' || clean.includes('reff') || clean.includes('chorus')) {
-      return `C${num}`;
-    }
-    if (type === 'pre-chorus' || clean.includes('pre')) {
-      return `PC${num}`;
-    }
-    if (type === 'bridge' || clean.includes('bridge')) {
-      return `B${num}`;
-    }
-    if (type === 'intro') return 'IN';
-    if (type === 'outro') return 'OUT';
-    return `V${num || idx + 1}`;
-  };
+  const selectedSectionChips = useMemo(
+    () => buildSongSectionChips(selectedSlides),
+    [selectedSlides]
+  );
 
   const projectSlide = useCallback(
     (song: Song, slideIndex: number, forceLive = false) => {
@@ -7036,49 +7024,57 @@ export const OperatorConsole: React.FC = () => {
               </button>
             )}
 
-            {/* Quick Section Jump Chips (Song) or Chapter/Verse Nav (Bible) */}
-            {centerView === 'song' && selectedSong && selectedSlides.length > 0 && (
-              <div className="flex items-center gap-1 overflow-x-auto pt-0.5">
-                {selectedSlides.map((slide, idx) => {
-                  const code = getShortSectionCode(slide.label, slide.type, idx);
-                  const isSlideLive =
+            {/* Unique Song Section Jump Chips (V1, C, C2, B, OUT — grouped per section like VanoWorship, never duplicated!) */}
+            {centerView === 'song' && selectedSong && selectedSectionChips.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
+                {selectedSectionChips.map((chip) => {
+                  const isSectionLive =
                     liveState.contentType === 'song' &&
                     liveState.songId === selectedSong.id &&
-                    liveState.slideIndex === idx &&
-                    liveState.mode === 'live';
-                  const isSlidePreview =
+                    liveState.mode === 'live' &&
+                    liveState.slideIndex >= chip.startIndex &&
+                    liveState.slideIndex <= chip.endIndex;
+                  const isSectionPreview =
                     showPreviewPane &&
-                    !isSlideLive &&
+                    !isSectionLive &&
                     effectivePreviewState.contentType === 'song' &&
                     effectivePreviewState.songId === selectedSong.id &&
-                    effectivePreviewState.slideIndex === idx;
-                  const isChorus =
-                    slide.type === 'chorus' ||
-                    slide.label.toLowerCase().includes('reff') ||
-                    slide.label.toLowerCase().includes('chorus');
+                    effectivePreviewState.slideIndex >= chip.startIndex &&
+                    effectivePreviewState.slideIndex <= chip.endIndex;
+
+                  const idleColor =
+                    chip.type === 'chorus'
+                      ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300 hover:bg-violet-500/30'
+                      : chip.type === 'bridge'
+                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 hover:bg-amber-500/30'
+                      : chip.type === 'pre-chorus'
+                      ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/30'
+                      : chip.type === 'outro' || chip.type === 'intro'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
+                      : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25';
 
                   return (
                     <button
-                      key={`stage-chip-${slide.id}`}
+                      key={chip.id}
                       type="button"
                       onClick={() => {
-                        projectSlide(selectedSong, idx);
+                        projectSlide(selectedSong, chip.startIndex);
                         document
-                          .getElementById(`stage-slide-${idx}`)
+                          .getElementById(`stage-slide-${chip.startIndex}`)
                           ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                       }}
-                      title={`${slide.label} (Slide ${idx + 1})`}
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
-                        isSlideLive
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : isSlidePreview
-                          ? 'bg-sky-600 text-white shadow-xs'
-                          : isChorus
-                          ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 hover:bg-violet-500/25'
-                          : 'bg-slate-100 dark:bg-neutral-800/90 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
+                      title={`${chip.label} (Slide ${chip.startIndex + 1}${
+                        chip.endIndex > chip.startIndex ? `–${chip.endIndex + 1}` : ''
+                      })`}
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                        isSectionLive
+                          ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-400/50'
+                          : isSectionPreview
+                          ? 'bg-sky-600 text-white shadow-xs ring-1 ring-sky-400/50'
+                          : idleColor
                       }`}
                     >
-                      {code}
+                      {chip.code}
                     </button>
                   );
                 })}
