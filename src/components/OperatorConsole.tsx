@@ -97,7 +97,6 @@ import {
   extractYouTubeId,
 } from '@/types/worship';
 import {
-  buildSongSectionChips,
   getSectionAccentBorder,
   getSectionBadgeClasses,
   parseLyricsToSlides,
@@ -1866,11 +1865,6 @@ export const OperatorConsole: React.FC = () => {
       });
     },
     [livePptDeck, broadcastLiveState]
-  );
-
-  const selectedSectionChips = useMemo(
-    () => buildSongSectionChips(selectedSlides),
-    [selectedSlides]
   );
 
   const projectSlide = useCallback(
@@ -7022,63 +7016,6 @@ export const OperatorConsole: React.FC = () => {
                 <Upload className="h-3.5 w-3.5 text-amber-500" />
                 Upload PPT / Media
               </button>
-            )}
-
-            {/* Unique Song Section Jump Chips (V1, C, C2, B, OUT — grouped per section like VanoWorship, never duplicated!) */}
-            {centerView === 'song' && selectedSong && selectedSectionChips.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
-                {selectedSectionChips.map((chip) => {
-                  const isSectionLive =
-                    liveState.contentType === 'song' &&
-                    liveState.songId === selectedSong.id &&
-                    liveState.mode === 'live' &&
-                    liveState.slideIndex >= chip.startIndex &&
-                    liveState.slideIndex <= chip.endIndex;
-                  const isSectionPreview =
-                    showPreviewPane &&
-                    !isSectionLive &&
-                    effectivePreviewState.contentType === 'song' &&
-                    effectivePreviewState.songId === selectedSong.id &&
-                    effectivePreviewState.slideIndex >= chip.startIndex &&
-                    effectivePreviewState.slideIndex <= chip.endIndex;
-
-                  const idleColor =
-                    chip.type === 'chorus'
-                      ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300 hover:bg-violet-500/30'
-                      : chip.type === 'bridge'
-                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 hover:bg-amber-500/30'
-                      : chip.type === 'pre-chorus'
-                      ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/30'
-                      : chip.type === 'outro' || chip.type === 'intro'
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
-                      : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25';
-
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => {
-                        projectSlide(selectedSong, chip.startIndex);
-                        document
-                          .getElementById(`stage-slide-${chip.startIndex}`)
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                      }}
-                      title={`${chip.label} (Slide ${chip.startIndex + 1}${
-                        chip.endIndex > chip.startIndex ? `–${chip.endIndex + 1}` : ''
-                      })`}
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
-                        isSectionLive
-                          ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-400/50'
-                          : isSectionPreview
-                          ? 'bg-sky-600 text-white shadow-xs ring-1 ring-sky-400/50'
-                          : idleColor
-                      }`}
-                    >
-                      {chip.code}
-                    </button>
-                  );
-                })}
-              </div>
             )}
 
             {centerView === 'bible' && (
