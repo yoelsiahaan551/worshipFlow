@@ -1845,7 +1845,7 @@ export const OperatorConsole: React.FC = () => {
       if (slides.length === 0) return;
       const safeIndex = Math.max(0, Math.min(slideIndex, slides.length - 1));
       const slide = slides[safeIndex];
-      if (forceLive) {
+      if (forceLive || !showPreviewPaneRef.current) {
         setLiveSongRef(song);
       }
 
@@ -2625,7 +2625,11 @@ export const OperatorConsole: React.FC = () => {
       }
 
       const targetSong =
-        liveSongRef || songs.find((s) => s.id === liveStateRef.current.songId) || selectedSong;
+        (liveSongRef && liveSongRef.id === liveStateRef.current.songId ? liveSongRef : null) ||
+        songs.find((s) => s.id === liveStateRef.current.songId) ||
+        (selectedSong && selectedSong.id === liveStateRef.current.songId ? selectedSong : null) ||
+        liveSongRef ||
+        selectedSong;
       if (!targetSong) return;
       const slides = parseLyricsToSlides(targetSong.rawLyrics);
       if (slides.length === 0) return;
@@ -7648,7 +7652,7 @@ export const OperatorConsole: React.FC = () => {
 
       {/* TOAST NOTIFICATION */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-400 dark:border-amber-500/40 bg-white dark:bg-[#121212]/95 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-amber-100 shadow-2xl backdrop-blur-md animate-fade-in">
+        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 rounded-full border border-sky-400/50 dark:border-sky-500/40 bg-white/95 dark:bg-[#121216]/95 px-4 py-2 text-xs font-semibold text-slate-900 dark:text-sky-100 shadow-2xl backdrop-blur-md animate-fade-in">
           {toast}
         </div>
       )}
