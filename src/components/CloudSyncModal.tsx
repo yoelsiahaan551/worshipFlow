@@ -312,6 +312,199 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     }
   };
 
+  // Logged-in state: Clean Full-Page Account & Sync Settings (no login/marketing split sidebar)
+  if (user) {
+    const emailInitial = (user.email || 'W').charAt(0).toUpperCase();
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
+        {/* Top Bar */}
+        <header className="shrink-0 h-14 border-b border-slate-200 dark:border-neutral-900 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                Worshell
+              </span>
+              <span className="text-[10px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
+                CLOUD
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kembali ke Studio"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Kembali ke Studio</span>
+          </button>
+        </header>
+
+        {/* Scrollable Account Settings Body */}
+        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-8">
+          <div className="mx-auto w-full max-w-2xl space-y-6 text-xs">
+            {/* Account Profile Header */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sky-500/30 bg-sky-500/10 text-base font-bold text-sky-600 dark:text-sky-400">
+                  {emailInitial}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
+                      {churchLabel.trim() || 'Gereja Saya'}
+                    </h1>
+                    {isAdmin && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+                        <ShieldCheck className="h-3 w-3" />
+                        Admin Pusat
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                    <span className="truncate">{user.email}</span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {syncStatus === 'syncing'
+                        ? 'Menyinkronkan...'
+                        : syncStatus === 'error'
+                        ? 'Mode offline'
+                        : lastSyncedAt
+                        ? `Tersinkronisasi ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}`
+                        : 'Terhubung'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleLogout()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer shrink-0"
+              >
+                {submitting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <LogOut className="h-3.5 w-3.5" />
+                )}
+                Keluar
+              </button>
+            </div>
+
+            {/* Stats Overview */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Lagu Custom', value: localStats.customSongs },
+                { label: 'Jadwal Ibadah', value: localStats.schedule },
+                { label: 'Warta Jemaat', value: localStats.announcements },
+                { label: 'Video YouTube', value: localStats.youtube },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] px-4 py-3.5"
+                >
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-white font-mono">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Settings Card */}
+            <div className="rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] divide-y divide-slate-200 dark:divide-neutral-800/90 overflow-hidden">
+              {/* Row 1: Workspace Name */}
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5 max-w-xs">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Nama Gereja / Workspace
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    Ditampilkan di tombol Cloud pada komputer operator Anda.
+                  </p>
+                </div>
+                <input
+                  type="text"
+                  value={churchLabel}
+                  onChange={(e) => onChurchLabelChange(e.target.value)}
+                  placeholder="Gereja Saya"
+                  className="w-full sm:w-64 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Row 2: Manual Cloud Sync */}
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5 max-w-xs">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Sinkronisasi Data Cloud
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    Perubahan otomatis tersimpan dalam beberapa detik, atau sinkronkan manual di sini.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={syncStatus === 'syncing'}
+                    onClick={() => void onPushToCloud()}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2 px-3.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                  >
+                    {syncStatus === 'syncing' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    Simpan ke Cloud
+                  </button>
+                  <button
+                    type="button"
+                    disabled={syncStatus === 'syncing'}
+                    onClick={() => void onPullFromCloud()}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2 px-3.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Ambil dari Cloud
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 3: Central Song Catalog */}
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5 max-w-sm">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Katalog Lagu Pusat ({centralSongCount} lagu)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    {isAdmin
+                      ? 'Sebagai Admin, Anda bisa klik "Terbitkan ke Pusat" di halaman lagu untuk membagikan lagu ke semua pengguna.'
+                      : 'Lagu terbaru dari pusat otomatis masuk ke daftar lagu Anda.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onRefreshCentral()}
+                  className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Muat Ulang
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col lg:flex-row bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
       {/* LEFT BRAND PANEL (Desktop Split-Screen) */}
@@ -343,9 +536,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <span>Worshell Cloud</span>
             </div>
             <h1 className="text-3xl xl:text-[34px] font-bold tracking-tight leading-tight text-slate-950 dark:text-white">
-              {user
-                ? 'Workspace Cloud Gereja Anda Aktif.'
-                : 'Satu Akun untuk Seluruh Tim Multimedia Gereja.'}
+              Satu Akun untuk Seluruh Tim Multimedia Gereja.
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
               Siapkan lirik lagu, susun jadwal ibadah, dan atur warta dari rumah — semua langsung
@@ -436,7 +627,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         {/* Centered Main Form / Dashboard Container */}
         <div className="flex-1 flex items-center justify-center px-5 sm:px-8 py-6 sm:py-10">
           <div className="w-full max-w-md space-y-5 text-xs">
-          {!user && otpStep ? (
+          {otpStep ? (
             <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
               <div className="space-y-1.5">
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
@@ -518,7 +709,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </div>
             </div>
-          ) : !user ? (
+          ) : (
             <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
               <div className="space-y-1">
                 <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
@@ -780,145 +971,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   Muat Ulang
                 </button>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
-              <div className="space-y-1">
-                <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
-                  Akun &amp; Sinkronisasi Cloud
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-neutral-400">
-                  Kelola workspace gereja dan sinkronisasi data antar perangkat.
-                </p>
-              </div>
-
-              {/* Logged-in Account Info */}
-              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3.5 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                        {user.email}
-                      </p>
-                    </div>
-                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400 mt-0.5">
-                      {syncStatus === 'syncing'
-                        ? 'Sedang menyinkronkan...'
-                        : syncStatus === 'error'
-                        ? 'Sinkronisasi offline (akan coba lagi otomatis)'
-                        : lastSyncedAt
-                        ? `Tersinkronisasi • ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}`
-                        : 'Terhubung ke Worshell Cloud'}
-                    </p>
-                  </div>
-                  {isAdmin && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
-                      <ShieldCheck className="h-3 w-3" />
-                      Admin Pusat
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[10.5px] font-medium text-slate-500 dark:text-neutral-400">
-                    Nama Gereja / Workspace
-                  </label>
-                  <input
-                    type="text"
-                    value={churchLabel}
-                    onChange={(e) => onChurchLabelChange(e.target.value)}
-                    placeholder="Gereja Saya"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Sync Summary */}
-              <div className="grid grid-cols-4 gap-2 text-center">
-                {[
-                  { label: 'Lagu Custom', value: localStats.customSongs },
-                  { label: 'Jadwal', value: localStats.schedule },
-                  { label: 'Warta', value: localStats.announcements },
-                  { label: 'YouTube', value: localStats.youtube },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 py-2.5 px-1"
-                  >
-                    <p className="text-base font-bold text-slate-900 dark:text-white font-mono">
-                      {stat.value}
-                    </p>
-                    <p className="text-[10px] text-slate-500 dark:text-neutral-400 mt-0.5">
-                      {stat.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Manual Push / Pull Controls */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={syncStatus === 'syncing'}
-                  onClick={() => void onPushToCloud()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-3 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
-                >
-                  {syncStatus === 'syncing' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="h-3.5 w-3.5" />
-                  )}
-                  Simpan ke Cloud
-                </button>
-                <button
-                  type="button"
-                  disabled={syncStatus === 'syncing'}
-                  onClick={() => void onPullFromCloud()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2.5 px-3 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Ambil dari Cloud
-                </button>
-              </div>
-
-              {/* Central Library Info */}
-              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 px-3.5 py-3 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-semibold text-slate-800 dark:text-neutral-200">
-                    Katalog Lagu Pusat ({centralSongCount} lagu)
-                  </p>
-                  <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
-                    {isAdmin
-                      ? 'Sebagai Admin, Anda bisa klik "Terbitkan ke Pusat" di halaman lagu.'
-                      : 'Lagu baru dari pusat otomatis masuk ke daftar lagu Anda.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void onRefreshCentral()}
-                  className="shrink-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                >
-                  Refresh
-                </button>
-              </div>
-
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleLogout()}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 py-2.5 px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
-              >
-                {submitting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <LogOut className="h-3.5 w-3.5" />
-                )}
-                Keluar dari Akun Cloud
-              </button>
             </div>
           )}
           </div>
