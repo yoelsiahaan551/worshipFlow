@@ -1029,16 +1029,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           </button>
         </div>
 
-        {/* Centered Main Form / Dashboard Container */}
-        <div className="flex-1 flex items-center justify-center px-5 sm:px-8 py-6 sm:py-10">
-          <div className="w-full max-w-md space-y-5 text-xs">
+        {/* Centered Main Form Container (Clean Open Full-Page Layout, No Box Card) */}
+        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-6 sm:py-10">
+          <div className="w-full max-w-[400px] space-y-5 text-xs">
           {otpStep ? (
-            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
+            <div className="space-y-5">
               <div className="space-y-1.5">
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
                   <MailCheck className="h-5 w-5" />
                 </div>
-                <h2 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
                   Verifikasi Kode OTP Email
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
@@ -1064,7 +1064,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="000000"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-3 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-3 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -1090,7 +1090,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </form>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800 pt-3.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-neutral-800/80 pt-3.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => {
@@ -1115,56 +1115,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-5 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] p-6 sm:p-7 shadow-xl">
-              <div className="space-y-1">
-                <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
                   {authMode === 'signup' ? 'Buat Akun Gereja' : 'Masuk ke Worshell Cloud'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-neutral-400">
+                <p className="text-xs text-slate-500 dark:text-neutral-400 leading-relaxed">
                   {authMode === 'signup'
                     ? 'Aktifkan sinkronisasi cloud gratis untuk tim multimedia gereja Anda.'
                     : 'Sinkronkan lagu, jadwal ibadah, warta, & YouTube di semua perangkat.'}
                 </p>
-              </div>
-
-              {/* Google One-Click Sign-In (works for ANY Gmail — 0% Spam, no OTP needed) */}
-              <button
-                type="button"
-                disabled={googleLoading || submitting}
-                onClick={() => void handleGoogleLogin()}
-                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 py-2.5 px-4 text-xs font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60 shadow-xs"
-              >
-                {googleLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                ) : (
-                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                    />
-                  </svg>
-                )}
-                <span>Lanjutkan dengan Google</span>
-              </button>
-
-              <div className="relative flex items-center py-0.5">
-                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
-                <span className="mx-3 shrink-0 text-[10.5px] text-slate-400 dark:text-neutral-500">
-                  atau dengan email
-                </span>
-                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
               </div>
 
               {/* Auth Mode Switcher */}
@@ -1207,7 +1167,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleAuthSubmit} className="space-y-3">
+              <form onSubmit={handleAuthSubmit} className="space-y-3.5">
                 {authMode === 'signup' && (
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
@@ -1218,7 +1178,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={signupChurch}
                       onChange={(e) => setSignupChurch(e.target.value)}
                       placeholder="Contoh: GPdI / GBI / HKBP Multimedia"
-                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
                 )}
@@ -1233,7 +1193,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="multimedia@gereja.org"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -1249,7 +1209,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimal 6 karakter"
-                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -1280,7 +1240,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ketik ulang kata sandi yang sama"
-                        className={`w-full rounded-lg border bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
+                        className={`w-full rounded-lg border bg-white dark:bg-[#0d0d0d] pl-3 pr-9 py-2.5 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
                           confirmPassword.length > 0 && confirmPassword !== password
                             ? 'border-rose-500 focus:border-rose-500'
                             : confirmPassword.length > 0 && confirmPassword === password
@@ -1365,7 +1325,47 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </button>
               </form>
 
-              <div className="border-t border-slate-200 dark:border-neutral-800 pt-3.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
+                <span className="mx-3 shrink-0 text-[10.5px] text-slate-400 dark:text-neutral-500">
+                  atau lanjutkan dengan
+                </span>
+                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
+              </div>
+
+              {/* Google One-Click Sign-In (below email/password form — standard web auth layout) */}
+              <button
+                type="button"
+                disabled={googleLoading || submitting}
+                onClick={() => void handleGoogleLogin()}
+                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] hover:bg-slate-50 dark:hover:bg-neutral-900 py-2.5 px-4 text-xs font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60"
+              >
+                {googleLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                ) : (
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                    />
+                  </svg>
+                )}
+                <span>Lanjutkan dengan Google</span>
+              </button>
+
+              <div className="pt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-500">
                 <span>Katalog Lagu Pusat: {centralSongCount} lagu cloud</span>
                 <button
                   type="button"
