@@ -2306,6 +2306,468 @@ export const OperatorConsole: React.FC = () => {
     }
   };
 
+  const renderStudioBody = (inPopup: boolean) => (
+    <>
+      {studioTab === 'backgrounds' ? (
+              <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
+                <div className={inPopup ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2"}>
+                  {BACKGROUND_PRESETS.map((preset) => {
+                    const active = liveState.backgroundId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setBackground(preset.id)}
+                        className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
+                          active
+                            ? 'border-amber-500 ring-2 ring-amber-400/40'
+                            : 'border-slate-200 dark:border-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600'
+                        }`}
+                      >
+                        <div
+                          className={inPopup ? "h-20 w-full relative" : "h-12 w-full relative"}
+                          style={{ background: preset.previewGradient }}
+                        >
+                          {active && (
+                            <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-400 text-slate-950">
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="bg-white dark:bg-neutral-900/95 px-2.5 py-1.5">
+                          <p className="text-[11px] font-semibold text-slate-900 dark:text-neutral-100 truncate">
+                            {preset.name}
+                          </p>
+                          <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
+                            {preset.subtitle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Custom Background */}
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-neutral-200">
+                      Pakai Gambar / Video Sendiri
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => bgUploadInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-700 transition cursor-pointer"
+                    >
+                      <Upload className="h-3 w-3" />
+                      Upload File
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleApplyCustomUrl} className="space-y-2">
+                    <div className="flex gap-1.5">
+                      <select
+                        value={customBgTypeInput}
+                        onChange={(e) => setCustomBgTypeInput(e.target.value as 'image' | 'video')}
+                        className="rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-neutral-200 focus:border-amber-500 focus:outline-none"
+                      >
+                        <option value="image">Gambar</option>
+                        <option value="video">Video MP4</option>
+                      </select>
+                      <input
+                        type="url"
+                        value={customBgUrlInput}
+                        onChange={(e) => setCustomBgUrlInput(e.target.value)}
+                        placeholder="https://... (URL gambar/video)"
+                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full rounded-lg bg-slate-200 dark:bg-neutral-800 hover:bg-slate-300 dark:hover:bg-neutral-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
+                    >
+                      Terapkan URL Background
+                    </button>
+                  </form>
+
+                  {/* Quick Links to Free Church Motion Background Libraries */}
+                  <div className="pt-2 border-t border-slate-200 dark:border-neutral-800/80 space-y-1.5">
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-neutral-400">
+                      Download Video Background Gratis (lalu Upload File di atas):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: 'Motion Bolt', url: 'https://www.youtube.com/@motionbolt' },
+                        { label: 'Ministry Designs', url: 'https://www.ministrydesigns.media' },
+                        { label: 'Visual Revival', url: 'https://www.visualrevival.com/free-media' },
+                        { label: 'StoryLoop', url: 'https://storyloop.com/free-motion-backgrounds/' },
+                        { label: 'Isaac Rees', url: 'https://www.isaacrees.com/free-library' },
+                      ].map((site) => (
+                        <a
+                          key={site.label}
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
+                        >
+                          {site.label}
+                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : studioTab === 'typography' ? (
+              /* SAMBUTAN & PENGATURAN TEKS */
+              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 text-xs">
+                {/* Teks Layar Sambutan di paling atas agar langsung terlihat */}
+                <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/60 dark:bg-amber-500/10 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                      Teks Layar Sambutan
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setProjectionMode('logo')}
+                      className="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+                    >
+                      Tampilkan
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={liveState.typography.churchName}
+                    onChange={(e) => updateTypography({ churchName: e.target.value })}
+                    placeholder="Selamat Beribadah"
+                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={liveState.typography.welcomeMessage}
+                    onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
+                    placeholder="Tuhan Yesus Memberkati"
+                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="border-t border-slate-200 dark:border-neutral-800 pt-3">
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
+                      Ukuran Huruf Lirik
+                    </span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
+                      {Math.round(liveState.typography.fontSize * 12)}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={3.0}
+                    max={7.2}
+                    step={0.2}
+                    value={liveState.typography.fontSize}
+                    onChange={(e) => updateTypography({ fontSize: parseFloat(e.target.value) })}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
+                      Gelapkan Background (Biar Lirik Jelas)
+                    </span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
+                      {Math.round(liveState.typography.overlayOpacity * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.82}
+                    step={0.04}
+                    value={liveState.typography.overlayOpacity}
+                    onChange={(e) =>
+                      updateTypography({ overlayOpacity: parseFloat(e.target.value) })
+                    }
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
+                      Posisi Teks
+                    </label>
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => updateTypography({ textAlign: 'center' })}
+                        className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
+                          liveState.typography.textAlign === 'center'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        <AlignCenter className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateTypography({ textAlign: 'left' })}
+                        className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
+                          liveState.typography.textAlign === 'left'
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        <AlignLeft className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
+                      Animasi Pindah Slide
+                    </label>
+                    <select
+                      value={liveState.typography.transition}
+                      onChange={(e) =>
+                        updateTypography({ transition: e.target.value as TransitionOption })
+                      }
+                      className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="fade">Fade Halus</option>
+                      <option value="slide">Slide Naik</option>
+                      <option value="zoom">Zoom Halus</option>
+                      <option value="none">Tanpa Animasi</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
+                    Bayangan / Garis Tepi Teks
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'soft', label: 'Lembut' },
+                        { id: 'strong', label: 'Tegas' },
+                        { id: 'outline', label: 'Outline' },
+                      ] as { id: TextShadowOption; label: string }[]
+                    ).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => updateTypography({ textShadow: s.id })}
+                        className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                          liveState.typography.textShadow === s.id
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
+                      HURUF BESAR SEMUA (ALL CAPS)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={liveState.typography.uppercase}
+                      onChange={(e) => updateTypography({ uppercase: e.target.checked })}
+                      className="accent-amber-500 h-4 w-4 cursor-pointer"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
+                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
+                      Tampilkan Judul Lagu di Pojok Bawah
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={liveState.typography.showSongMeta}
+                      onChange={(e) => updateTypography({ showSongMeta: e.target.checked })}
+                      className="accent-amber-500 h-4 w-4 cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+            ) : (
+              /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
+                    Warta Jemaat, Persembahan &amp; Info Bebas
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddAnnouncement}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Tambah
+                  </button>
+                </div>
+
+                {announcements.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-5 text-center text-slate-500 space-y-1.5">
+                    <Megaphone className="h-6 w-6 mx-auto text-slate-400 dark:text-neutral-600" />
+                    <p className="font-semibold text-slate-700 dark:text-neutral-300">
+                      Belum ada pengumuman
+                    </p>
+                    <p className="text-[11px]">
+                      Klik <strong>+ Tambah</strong> untuk membuat warta jemaat atau info persembahan.
+                    </p>
+                  </div>
+                ) : (
+                  announcements.map((item, idx) => {
+                    const isLiveAnn =
+                      liveState.contentType === 'announcement' &&
+                      liveState.songId === `ann:${item.id}` &&
+                      liveState.mode === 'live';
+                    const isEditing = editingAnnId === item.id;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl border p-2.5 space-y-2 transition ${
+                          isLiveAnn
+                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
+                            : 'border-slate-200 dark:border-neutral-800/80 bg-slate-50/60 dark:bg-neutral-900/45 hover:border-emerald-400/70 dark:hover:border-neutral-700'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div
+                            onClick={() => {
+                              if (!isEditing) {
+                                projectAnnouncement(item, idx, announcements.length, false);
+                              }
+                            }}
+                            className={`min-w-0 flex-1 ${!isEditing ? 'cursor-pointer' : ''}`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              {isLiveAnn && (
+                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                              )}
+                              <p className="font-bold text-slate-900 dark:text-white truncate">
+                                {item.title || 'Tanpa Judul'}
+                              </p>
+                            </div>
+                            {!isEditing && (
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-2 whitespace-pre-line">
+                                {item.body}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                projectAnnouncement(item, idx, announcements.length, true)
+                              }
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
+                                isLiveAnn
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-emerald-600/90 dark:bg-emerald-500 text-white dark:text-neutral-950 hover:bg-emerald-500'
+                              }`}
+                            >
+                              <Play className="h-3 w-3 fill-current" />
+                              Tayangkan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAnnId(isEditing ? null : item.id)}
+                              title={isEditing ? 'Selesai edit' : 'Edit isi pengumuman'}
+                              className={`rounded-md p-1 transition cursor-pointer ${
+                                isEditing
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {isEditing ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Edit3 className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAnnouncement(item.id)}
+                              title="Hapus pengumuman"
+                              className="rounded-md p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isEditing && (
+                          <div className="space-y-2 pt-1.5 border-t border-slate-200 dark:border-neutral-800">
+                            <input
+                              type="text"
+                              value={item.title}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { title: e.target.value })
+                              }
+                              placeholder="Judul (misal: Warta Jemaat, Persembahan)"
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                            />
+                            <textarea
+                              rows={4}
+                              value={item.body}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { body: e.target.value })
+                              }
+                              placeholder="Tulis isi warta jemaat, jadwal ibadah, rekening persembahan, dll..."
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none resize-y"
+                            />
+                            <input
+                              type="text"
+                              value={item.footer || ''}
+                              onChange={(e) =>
+                                handleUpdateAnnouncement(item.id, { footer: e.target.value })
+                              }
+                              placeholder="Catatan bawah opsional (misal: ayat / nama gereja)"
+                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer">
+                                <Upload className="h-3 w-3 text-amber-500" />
+                                {item.imageUrl ? 'Ganti Gambar / QRIS' : 'Upload Gambar / QRIS'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => handleUploadAnnouncementImage(item.id, e)}
+                                />
+                              </label>
+                              {item.imageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateAnnouncement(item.id, { imageUrl: undefined })
+                                  }
+                                  className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                                >
+                                  Hapus Gambar
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+    </>
+  );
+
   if (!hydrated) {
     return (
       <div className="h-screen w-screen bg-slate-50 dark:bg-[#000000] flex items-center justify-center text-slate-500 dark:text-neutral-400 text-sm gap-2">
@@ -2648,7 +3110,6 @@ export const OperatorConsole: React.FC = () => {
                             onClick={() => {
                               setOpenTopMenu(null);
                               setStudioTab('announcements');
-                              setStudioPopupOpen(true);
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
@@ -4316,92 +4777,59 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* BOTTOM DOCK: CLICK TAB TO OPEN DETAILED STUDIO POPUP + QUICK BACKGROUND STRIP */}
+          {/* BOTTOM DOCK: INLINE TABS + OPTIONAL "PERBESAR" POPUP BUTTON */}
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="shrink-0 grid grid-cols-3 p-1.5 gap-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#090909]">
+            <div className="shrink-0 flex items-center gap-1.5 p-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#090909]">
+              <div className="grid grid-cols-3 gap-1 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('backgrounds')}
+                  className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'backgrounds'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                  Background
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('typography')}
+                  className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'typography'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                  Sambutan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('announcements')}
+                  className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'announcements'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Megaphone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                  Pengumuman
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setStudioTab('backgrounds');
-                  setStudioPopupOpen(true);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                  studioPopupOpen && studioTab === 'backgrounds'
-                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-amber-500/70'
-                    : 'bg-white/70 dark:bg-neutral-900/70 text-slate-700 dark:text-neutral-200 border border-slate-200 dark:border-neutral-800 hover:border-amber-500/60 hover:text-slate-950 dark:hover:text-white'
-                }`}
+                onClick={() => setStudioPopupOpen(true)}
+                title="Buka popup besar untuk lihat & edit lebih detail"
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
               >
-                <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-                Background
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStudioTab('typography');
-                  setStudioPopupOpen(true);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                  studioPopupOpen && studioTab === 'typography'
-                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-amber-500/70'
-                    : 'bg-white/70 dark:bg-neutral-900/70 text-slate-700 dark:text-neutral-200 border border-slate-200 dark:border-neutral-800 hover:border-amber-500/60 hover:text-slate-950 dark:hover:text-white'
-                }`}
-              >
-                <Tv className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-                Sambutan
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStudioTab('announcements');
-                  setStudioPopupOpen(true);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                  studioPopupOpen && studioTab === 'announcements'
-                    ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-emerald-500/70'
-                    : 'bg-white/70 dark:bg-neutral-900/70 text-slate-700 dark:text-neutral-200 border border-slate-200 dark:border-neutral-800 hover:border-emerald-500/60 hover:text-slate-950 dark:hover:text-white'
-                }`}
-              >
-                <Megaphone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                Pengumuman
+                <Maximize2 className="h-3 w-3" />
+                <span>Perbesar</span>
               </button>
             </div>
 
-            {/* Quick-Pick Background Strip */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-2.5">
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
-                {BACKGROUND_PRESETS.map((preset) => {
-                  const active = liveState.backgroundId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setBackground(preset.id)}
-                      className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                        active
-                          ? 'border-amber-500 ring-2 ring-amber-400/40'
-                          : 'border-slate-200 dark:border-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600'
-                      }`}
-                    >
-                      <div
-                        className="h-12 w-full relative"
-                        style={{ background: preset.previewGradient }}
-                      >
-                        {active && (
-                          <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-slate-950">
-                            <Check className="h-2.5 w-2.5 stroke-[3]" />
-                          </span>
-                        )}
-                      </div>
-                      <div className="bg-white dark:bg-neutral-900/95 px-2 py-1">
-                        <p className="text-[11px] font-semibold text-slate-900 dark:text-neutral-100 truncate">
-                          {preset.name}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {renderStudioBody(false)}
           </div>
         </section>
 
@@ -5185,463 +5613,7 @@ export const OperatorConsole: React.FC = () => {
 
             {/* Spacious Scrollable Studio Body */}
             <div className="flex-1 min-h-0 flex flex-col">
-            {studioTab === 'backgrounds' ? (
-              <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {BACKGROUND_PRESETS.map((preset) => {
-                    const active = liveState.backgroundId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => setBackground(preset.id)}
-                        className={`group relative overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                          active
-                            ? 'border-amber-500 ring-2 ring-amber-400/40'
-                            : 'border-slate-200 dark:border-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600'
-                        }`}
-                      >
-                        <div
-                          className="h-20 w-full relative"
-                          style={{ background: preset.previewGradient }}
-                        >
-                          {active && (
-                            <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-400 text-slate-950">
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            </span>
-                          )}
-                        </div>
-                        <div className="bg-white dark:bg-neutral-900/95 px-2.5 py-1.5">
-                          <p className="text-[11px] font-semibold text-slate-900 dark:text-neutral-100 truncate">
-                            {preset.name}
-                          </p>
-                          <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
-                            {preset.subtitle}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Custom Background */}
-                <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-700 dark:text-neutral-200">
-                      Pakai Gambar / Video Sendiri
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => bgUploadInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-700 transition cursor-pointer"
-                    >
-                      <Upload className="h-3 w-3" />
-                      Upload File
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleApplyCustomUrl} className="space-y-2">
-                    <div className="flex gap-1.5">
-                      <select
-                        value={customBgTypeInput}
-                        onChange={(e) => setCustomBgTypeInput(e.target.value as 'image' | 'video')}
-                        className="rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2 py-1.5 text-[11px] text-slate-800 dark:text-neutral-200 focus:border-amber-500 focus:outline-none"
-                      >
-                        <option value="image">Gambar</option>
-                        <option value="video">Video MP4</option>
-                      </select>
-                      <input
-                        type="url"
-                        value={customBgUrlInput}
-                        onChange={(e) => setCustomBgUrlInput(e.target.value)}
-                        placeholder="https://... (URL gambar/video)"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full rounded-lg bg-slate-200 dark:bg-neutral-800 hover:bg-slate-300 dark:hover:bg-neutral-700 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
-                    >
-                      Terapkan URL Background
-                    </button>
-                  </form>
-
-                  {/* Quick Links to Free Church Motion Background Libraries */}
-                  <div className="pt-2 border-t border-slate-200 dark:border-neutral-800/80 space-y-1.5">
-                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-neutral-400">
-                      Download Video Background Gratis (lalu Upload File di atas):
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { label: 'Motion Bolt', url: 'https://www.youtube.com/@motionbolt' },
-                        { label: 'Ministry Designs', url: 'https://www.ministrydesigns.media' },
-                        { label: 'Visual Revival', url: 'https://www.visualrevival.com/free-media' },
-                        { label: 'StoryLoop', url: 'https://storyloop.com/free-motion-backgrounds/' },
-                        { label: 'Isaac Rees', url: 'https://www.isaacrees.com/free-library' },
-                      ].map((site) => (
-                        <a
-                          key={site.label}
-                          href={site.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-neutral-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition"
-                        >
-                          {site.label}
-                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : studioTab === 'typography' ? (
-              /* SAMBUTAN & PENGATURAN TEKS */
-              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 text-xs">
-                {/* Teks Layar Sambutan di paling atas agar langsung terlihat */}
-                <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/60 dark:bg-amber-500/10 p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                      Teks Layar Sambutan
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setProjectionMode('logo')}
-                      className="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
-                    >
-                      Tampilkan
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={liveState.typography.churchName}
-                    onChange={(e) => updateTypography({ churchName: e.target.value })}
-                    placeholder="Selamat Beribadah"
-                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={liveState.typography.welcomeMessage}
-                    onChange={(e) => updateTypography({ welcomeMessage: e.target.value })}
-                    placeholder="Tuhan Yesus Memberkati"
-                    className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="border-t border-slate-200 dark:border-neutral-800 pt-3">
-                  <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
-                      Ukuran Huruf Lirik
-                    </span>
-                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
-                      {Math.round(liveState.typography.fontSize * 12)}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={3.0}
-                    max={7.2}
-                    step={0.2}
-                    value={liveState.typography.fontSize}
-                    onChange={(e) => updateTypography({ fontSize: parseFloat(e.target.value) })}
-                    className="w-full accent-amber-500 cursor-pointer"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-[11px] mb-1">
-                    <span className="font-semibold text-slate-600 dark:text-neutral-400">
-                      Gelapkan Background (Biar Lirik Jelas)
-                    </span>
-                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
-                      {Math.round(liveState.typography.overlayOpacity * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={0.82}
-                    step={0.04}
-                    value={liveState.typography.overlayOpacity}
-                    onChange={(e) =>
-                      updateTypography({ overlayOpacity: parseFloat(e.target.value) })
-                    }
-                    className="w-full accent-amber-500 cursor-pointer"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
-                      Posisi Teks
-                    </label>
-                    <div className="grid grid-cols-2 gap-1">
-                      <button
-                        type="button"
-                        onClick={() => updateTypography({ textAlign: 'center' })}
-                        className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
-                          liveState.typography.textAlign === 'center'
-                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
-                        }`}
-                      >
-                        <AlignCenter className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateTypography({ textAlign: 'left' })}
-                        className={`flex items-center justify-center rounded-lg border py-1.5 transition cursor-pointer ${
-                          liveState.typography.textAlign === 'left'
-                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
-                        }`}
-                      >
-                        <AlignLeft className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
-                      Animasi Pindah Slide
-                    </label>
-                    <select
-                      value={liveState.typography.transition}
-                      onChange={(e) =>
-                        updateTypography({ transition: e.target.value as TransitionOption })
-                      }
-                      className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
-                    >
-                      <option value="fade">Fade Halus</option>
-                      <option value="slide">Slide Naik</option>
-                      <option value="zoom">Zoom Halus</option>
-                      <option value="none">Tanpa Animasi</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
-                    Bayangan / Garis Tepi Teks
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { id: 'soft', label: 'Lembut' },
-                        { id: 'strong', label: 'Tegas' },
-                        { id: 'outline', label: 'Outline' },
-                      ] as { id: TextShadowOption; label: string }[]
-                    ).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => updateTypography({ textShadow: s.id })}
-                        className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                          liveState.typography.textShadow === s.id
-                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2 pt-1">
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
-                      HURUF BESAR SEMUA (ALL CAPS)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={liveState.typography.uppercase}
-                      onChange={(e) => updateTypography({ uppercase: e.target.checked })}
-                      className="accent-amber-500 h-4 w-4 cursor-pointer"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/60 px-3 py-2 cursor-pointer">
-                    <span className="text-slate-700 dark:text-neutral-300 font-medium">
-                      Tampilkan Judul Lagu di Pojok Bawah
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={liveState.typography.showSongMeta}
-                      onChange={(e) => updateTypography({ showSongMeta: e.target.checked })}
-                      className="accent-amber-500 h-4 w-4 cursor-pointer"
-                    />
-                  </label>
-                </div>
-              </div>
-            ) : (
-              /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
-                    Warta Jemaat, Persembahan &amp; Info Bebas
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleAddAnnouncement}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer shrink-0"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Tambah
-                  </button>
-                </div>
-
-                {announcements.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 p-5 text-center text-slate-500 space-y-1.5">
-                    <Megaphone className="h-6 w-6 mx-auto text-slate-400 dark:text-neutral-600" />
-                    <p className="font-semibold text-slate-700 dark:text-neutral-300">
-                      Belum ada pengumuman
-                    </p>
-                    <p className="text-[11px]">
-                      Klik <strong>+ Tambah</strong> untuk membuat warta jemaat atau info persembahan.
-                    </p>
-                  </div>
-                ) : (
-                  announcements.map((item, idx) => {
-                    const isLiveAnn =
-                      liveState.contentType === 'announcement' &&
-                      liveState.songId === `ann:${item.id}` &&
-                      liveState.mode === 'live';
-                    const isEditing = editingAnnId === item.id;
-
-                    return (
-                      <div
-                        key={item.id}
-                        className={`rounded-xl border p-2.5 space-y-2 transition ${
-                          isLiveAnn
-                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
-                            : 'border-slate-200 dark:border-neutral-800/80 bg-slate-50/60 dark:bg-neutral-900/45 hover:border-emerald-400/70 dark:hover:border-neutral-700'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div
-                            onClick={() => {
-                              if (!isEditing) {
-                                projectAnnouncement(item, idx, announcements.length, false);
-                              }
-                            }}
-                            className={`min-w-0 flex-1 ${!isEditing ? 'cursor-pointer' : ''}`}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              {isLiveAnn && (
-                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                              )}
-                              <p className="font-bold text-slate-900 dark:text-white truncate">
-                                {item.title || 'Tanpa Judul'}
-                              </p>
-                            </div>
-                            {!isEditing && (
-                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-2 whitespace-pre-line">
-                                {item.body}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                projectAnnouncement(item, idx, announcements.length, true)
-                              }
-                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
-                                isLiveAnn
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-emerald-600/90 dark:bg-emerald-500 text-white dark:text-neutral-950 hover:bg-emerald-500'
-                              }`}
-                            >
-                              <Play className="h-3 w-3 fill-current" />
-                              Tayangkan
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingAnnId(isEditing ? null : item.id)}
-                              title={isEditing ? 'Selesai edit' : 'Edit isi pengumuman'}
-                              className={`rounded-md p-1 transition cursor-pointer ${
-                                isEditing
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                              }`}
-                            >
-                              {isEditing ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                <Edit3 className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAnnouncement(item.id)}
-                              title="Hapus pengumuman"
-                              className="rounded-md p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {isEditing && (
-                          <div className="space-y-2 pt-1.5 border-t border-slate-200 dark:border-neutral-800">
-                            <input
-                              type="text"
-                              value={item.title}
-                              onChange={(e) =>
-                                handleUpdateAnnouncement(item.id, { title: e.target.value })
-                              }
-                              placeholder="Judul (misal: Warta Jemaat, Persembahan)"
-                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
-                            />
-                            <textarea
-                              rows={4}
-                              value={item.body}
-                              onChange={(e) =>
-                                handleUpdateAnnouncement(item.id, { body: e.target.value })
-                              }
-                              placeholder="Tulis isi warta jemaat, jadwal ibadah, rekening persembahan, dll..."
-                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none resize-y"
-                            />
-                            <input
-                              type="text"
-                              value={item.footer || ''}
-                              onChange={(e) =>
-                                handleUpdateAnnouncement(item.id, { footer: e.target.value })
-                              }
-                              placeholder="Catatan bawah opsional (misal: ayat / nama gereja)"
-                              className="w-full rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
-                            />
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer">
-                                <Upload className="h-3 w-3 text-amber-500" />
-                                {item.imageUrl ? 'Ganti Gambar / QRIS' : 'Upload Gambar / QRIS'}
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  onChange={(e) => handleUploadAnnouncementImage(item.id, e)}
-                                />
-                              </label>
-                              {item.imageUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleUpdateAnnouncement(item.id, { imageUrl: undefined })
-                                  }
-                                  className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
-                                >
-                                  Hapus Gambar
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
+              {renderStudioBody(true)}
             </div>
           </div>
         </div>
