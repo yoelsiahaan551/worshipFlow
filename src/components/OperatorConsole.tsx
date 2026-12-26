@@ -5084,8 +5084,8 @@ export const OperatorConsole: React.FC = () => {
         </div>
       </header>
 
-      {/* MAIN WORSHELL STUDIO WORKSPACE: PUSTAKA RAIL | VISUAL SLIDE GRID + STUDIO TRAY | BROADCAST MONITOR TOWER */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[260px_1fr_340px] xl:grid-cols-[275px_1fr_375px] 2xl:grid-cols-[295px_1fr_400px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
+      {/* MAIN WORSHELL STUDIO WORKSPACE: PUSTAKA RAIL | HERO LIVE MONITOR & STUDIO (CENTER) | SLIDE DECK (RIGHT) */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[255px_1fr_340px] xl:grid-cols-[275px_1fr_385px] 2xl:grid-cols-[290px_1fr_420px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
         {/* ================= KOLOM 1 (KIRI): PUSTAKA RAMPING + GOOGLE-STYLE FLOATING SEARCH ================= */}
         <section className="flex flex-col min-h-[420px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* 4 Sleek Unified Navigation Tabs */}
@@ -6372,11 +6372,11 @@ export const OperatorConsole: React.FC = () => {
           ) : null}
         </section>
 
-        {/* ================= KOLOM 2 (TENGAH — WORSHELL STAGE DECK: JADWAL STRIP + VISUAL SLIDE GRID + BOTTOM STUDIO TRAY) ================= */}
-        <section className="flex flex-col min-h-[480px] lg:min-h-0 lg:overflow-hidden bg-slate-100/70 dark:bg-[#040406]">
-          {/* HORIZONTAL QUICK SERVICE ORDER RIBBON (JADWAL IBADAH TABS) */}
+        {/* ================= KOLOM 2 (TENGAH — UTAMA: HERO LIVE MONITOR, NEXT/PRATINJAU & STUDIO) ================= */}
+        <section className="flex flex-col min-h-[480px] lg:min-h-0 lg:overflow-hidden bg-white dark:bg-[#060608]">
+          {/* HORIZONTAL QUICK SERVICE ORDER RIBBON (JADWAL IBADAH) */}
           {scheduleSongs.length > 0 && (
-            <div className="shrink-0 px-3 py-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#08080a] flex items-center gap-1.5 overflow-x-auto">
+            <div className="shrink-0 px-3 py-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#09090c] flex items-center gap-1.5 overflow-x-auto">
               <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-neutral-500 shrink-0 mr-0.5">
                 <ListMusic className="h-3 w-3 text-emerald-500" />
                 Jadwal
@@ -6404,7 +6404,7 @@ export const OperatorConsole: React.FC = () => {
                         ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : isSelected
                         ? 'border-sky-500/70 bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                        : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-300 hover:border-sky-400/60 hover:text-slate-900 dark:hover:text-white'
+                        : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-300 hover:border-sky-400/60 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <span className="text-[9.5px] font-mono opacity-65">{idx + 1}</span>
@@ -6418,66 +6418,51 @@ export const OperatorConsole: React.FC = () => {
             </div>
           )}
 
-          {/* STAGE DECK HEADER: ITEM TITLE + WORKFLOW MODE SWITCH (LANGSUNG LIVE / PRATINJAU DULU) + ACTIONS */}
-          <div className="shrink-0 px-3.5 py-2 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#0a0a0c] space-y-2">
+          {/* PINNED CENTER HERO MONITOR AREA (65% PRIMARY LIVE OUTPUT + 35% SMART NEXT / PRATINJAU) */}
+          <div className="shrink-0 p-3 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50/70 dark:bg-[#0b0b0e] space-y-2.5">
+            {/* Top Status & Workflow Mode Row */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                    {centerView === 'bible'
-                      ? `${bibleBook.name} ${bibleChapter} (${bibleTranslation})`
-                      : centerView === 'ppt' && selectedPptDeck
-                      ? selectedPptDeck.name
-                      : centerView === 'youtube' && selectedYoutubeItem
-                      ? selectedYoutubeItem.title
-                      : selectedSong
-                      ? selectedSong.title
-                      : 'Pilih Lagu, Ayat, atau Media'}
-                  </h1>
-                  {centerView === 'song' && selectedSong?.musicalKey && (
-                    <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                      Nada {selectedSong.musicalKey}
-                    </span>
-                  )}
-                  {((centerView === 'song' && selectedSong && isSelectedSongOnAir) ||
-                    (centerView === 'bible' && isBibleChapterOnAir)) && (
-                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Sedang Live
-                    </span>
-                  )}
-                  {((centerView === 'song' && selectedSong && isSelectedSongPaused) ||
-                    (centerView === 'bible' && isBibleChapterPaused)) && (
-                    <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
-                      {projectorModeLabel}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
-                  {centerView === 'bible'
-                    ? `${bibleVerses.length} Ayat • 66 Kitab Lengkap`
-                    : centerView === 'ppt' && selectedPptDeck
-                    ? `Presentasi • ${selectedPptDeck.slides.length} Slide`
-                    : centerView === 'youtube' && selectedYoutubeItem
-                    ? selectedYoutubeItem.channel || 'YouTube'
-                    : selectedSong
-                    ? `${selectedSong.artist || 'Rohani'} • ${selectedSlides.length} Slide`
-                    : 'Klik judul lagu di panel kiri untuk membuka grid slide'}
-                </p>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-white shrink-0">
+                  <Radio
+                    className={`h-3.5 w-3.5 ${
+                      liveState.mode === 'live'
+                        ? 'text-emerald-500 animate-pulse'
+                        : 'text-slate-400 dark:text-neutral-500'
+                    }`}
+                  />
+                  Live Output
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.2 text-[10px] font-bold shrink-0 ${
+                    liveState.mode === 'live'
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : liveState.mode === 'clear'
+                      ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                      : liveState.mode === 'logo'
+                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                      : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {liveState.mode === 'live' ? 'Tayang' : projectorModeLabel}
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-neutral-400 truncate hidden sm:inline">
+                  {liveNowSummary}
+                </span>
               </div>
 
-              {/* SIGNATURE WORSHELL WORKFLOW MODE SWITCH + CONTEXT ACTIONS */}
-              <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+              {/* Workflow Mode Switch (Langsung Live | Pratinjau Dulu) + Projector Status */}
+              <div className="flex items-center gap-2 shrink-0">
                 <div
                   role="group"
                   aria-label="Mode Klik Slide"
-                  className="inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 p-0.5"
+                  className="inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-0.5"
                 >
                   <button
                     type="button"
                     onClick={() => setPreviewFirstMode(false)}
-                    title="Klik slide langsung tayang ke proyektor (seperti ProPresenter)"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
+                    title="Klik slide langsung tayang ke proyektor"
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
                       !showPreviewPane
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
@@ -6490,7 +6475,7 @@ export const OperatorConsole: React.FC = () => {
                     type="button"
                     onClick={() => setPreviewFirstMode(true)}
                     title="Cek slide, background & font di Pratinjau dulu sebelum klik Go Live"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
                       showPreviewPane
                         ? 'bg-sky-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
@@ -6501,243 +6486,283 @@ export const OperatorConsole: React.FC = () => {
                   </button>
                 </div>
 
-                {centerView === 'song' && selectedSong && (
+                <span
+                  className={`hidden xl:inline-flex items-center gap-1 text-[10.5px] font-semibold ${
+                    projectorConnected
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-400 dark:text-neutral-500'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-neutral-600'
+                    }`}
+                  />
+                  {projectorConnected ? 'Proyektor' : 'Lokal'}
+                </span>
+              </div>
+            </div>
+
+            {/* ASYMMETRIC BROADCAST MONITOR DECK: 64% HERO LIVE OUTPUT + 36% SMART NEXT / PRATINJAU */}
+            <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-2.5 items-stretch">
+              {/* HERO PRIMARY LIVE OUTPUT MONITOR */}
+              <div
+                className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-lg transition ${
+                  liveState.mode === 'live'
+                    ? 'border-emerald-500/80 ring-1 ring-emerald-500/30'
+                    : 'border-slate-300 dark:border-neutral-800'
+                }`}
+              >
+                <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+              </div>
+
+              {/* SMART SECONDARY MONITOR (NEXT SLIDE IN LANGSUNG MODE / PRIVATE PREVIEW + GO LIVE IN PRATINJAU MODE) */}
+              <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/90 dark:border-neutral-800/90 bg-white dark:bg-[#0f0f13] p-2">
+                {showPreviewPane ? (
                   <>
-                    {altVersions.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={handleCycleAltVersion}
-                        title="Coba versi lirik lain"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-violet-600 dark:text-violet-300 hover:border-violet-400 transition cursor-pointer"
-                      >
-                        <Globe className="h-3 w-3" />
-                        v{altVersionIdx + 1}
-                      </button>
-                    )}
-                    {!isSelectedSavedLocally && (
-                      <button
-                        type="button"
-                        onClick={() => handleSaveOnlineToLibrary(selectedSong)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-sky-600 dark:text-sky-300 hover:border-sky-400 transition cursor-pointer"
-                      >
-                        <BookmarkPlus className="h-3 w-3" />
-                        Simpan
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => toggleInSchedule(selectedSong)}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
-                        isSelectedInSchedule
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                          : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 hover:border-sky-400'
+                    <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
+                        <Eye className="h-3 w-3" />
+                        Pratinjau
+                      </span>
+                      <span className="truncate text-slate-500 dark:text-neutral-400">
+                        {previewNowSummary}
+                      </span>
+                    </div>
+                    <div
+                      onDoubleClick={goLiveFromPreview}
+                      title="Klik ganda atau klik tombol Go Live untuk menayangkan"
+                      className={`relative w-full aspect-video rounded-lg overflow-hidden border transition cursor-pointer ${
+                        hasPendingPreview
+                          ? 'border-sky-500 ring-2 ring-sky-400/35'
+                          : 'border-slate-200 dark:border-neutral-800 opacity-90'
                       }`}
                     >
-                      {isSelectedInSchedule ? (
-                        <Check className="h-3 w-3" />
-                      ) : (
-                        <Plus className="h-3 w-3" />
-                      )}
-                      <span>Jadwal</span>
-                    </button>
+                      <SlideCanvas
+                        state={effectivePreviewState}
+                        isPreview
+                        className="h-full w-full"
+                      />
+                    </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingReferenceUrl(undefined);
-                        setEditingSong(selectedSong);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
+                      onClick={goLiveFromPreview}
+                      title="Tayangkan Pratinjau ke Proyektor (Shortcut: G)"
+                      className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3 text-[11px] font-extrabold transition cursor-pointer ${
+                        hasPendingPreview
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/30 ring-2 ring-emerald-400/35'
+                          : 'border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 text-slate-700 dark:text-neutral-200 hover:border-emerald-500 hover:text-emerald-500'
+                      }`}
                     >
-                      <Edit3 className="h-3 w-3" />
-                      <span>Edit</span>
+                      <Play className="h-3 w-3 fill-current" />
+                      <span>{hasPendingPreview ? 'Go Live (G)' : 'Sinkron Live'}</span>
                     </button>
-                    {isCloudAdmin && (
-                      <button
-                        type="button"
-                        disabled={publishingCentral}
-                        onClick={() => void handlePublishSelectedToCentral()}
-                        title="Terbitkan ke Katalog Pusat"
-                        className="inline-flex items-center justify-center rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/10 p-1.5 text-sky-600 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition cursor-pointer disabled:opacity-60"
-                      >
-                        {publishingCentral ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Cloud className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    )}
                   </>
-                )}
-                {centerView === 'ppt' && (
-                  <button
-                    type="button"
-                    onClick={() => mediaUploadInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
-                  >
-                    <Upload className="h-3 w-3 text-amber-500" />
-                    Upload PPT
-                  </button>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
+                        <ChevronRight className="h-3 w-3 text-sky-500" />
+                        Slide Berikutnya
+                      </span>
+                      {nextUpLiveState && (
+                        <span className="font-bold text-sky-600 dark:text-sky-400 shrink-0">
+                          {nextUpLiveState.slideIndex + 1}/{liveState.totalSlides}
+                        </span>
+                      )}
+                    </div>
+                    {nextUpLiveState ? (
+                      <div
+                        onClick={() => stepLiveSlide(1)}
+                        title="Klik untuk langsung maju ke slide berikutnya ini"
+                        className="group relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-neutral-800 hover:border-sky-500/80 transition cursor-pointer"
+                      >
+                        <SlideCanvas
+                          state={nextUpLiveState}
+                          isPreview
+                          className="h-full w-full opacity-90 group-hover:opacity-100 transition"
+                        />
+                        <div className="absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[9.5px] font-bold text-white opacity-0 group-hover:opacity-100 transition">
+                          Tayangkan →
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-neutral-800 bg-slate-50 dark:bg-[#09090c] flex flex-col items-center justify-center text-center p-2 space-y-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                          Akhir Slide
+                        </span>
+                        {nextScheduledSong ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCenterView('song');
+                              setSelectedSong(nextScheduledSong);
+                              projectSlide(nextScheduledSong, 0, true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-600 hover:bg-sky-500 px-2.5 py-1 text-[10px] font-bold text-white cursor-pointer max-w-full"
+                          >
+                            <Play className="h-2.5 w-2.5 fill-current shrink-0" />
+                            <span className="truncate">{nextScheduledSong.title}</span>
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 dark:text-neutral-500">
+                            Pilih lagu lain di kiri
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => stepLiveSlide(1)}
+                      disabled={!nextUpLiveState}
+                      className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-slate-900 dark:bg-white py-1.5 px-3 text-[11px] font-bold text-white dark:text-neutral-950 hover:opacity-90 disabled:opacity-35 transition cursor-pointer"
+                    >
+                      <span>Maju Berikutnya</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
                 )}
               </div>
             </div>
 
-            {/* SUB-BAR: QUICK SECTION JUMP CHIPS + COMPACT FONT & COLOR CONTROLS */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1">
-                {centerView === 'song' && selectedSong && selectedSlides.length > 0 ? (
-                  selectedSlides.map((slide, idx) => {
-                    const code = getShortSectionCode(slide.label, slide.type, idx);
-                    const isSlideLive =
-                      liveState.contentType === 'song' &&
-                      liveState.songId === selectedSong.id &&
-                      liveState.slideIndex === idx &&
-                      liveState.mode === 'live';
-                    const isSlidePreview =
-                      showPreviewPane &&
-                      !isSlideLive &&
-                      effectivePreviewState.contentType === 'song' &&
-                      effectivePreviewState.songId === selectedSong.id &&
-                      effectivePreviewState.slideIndex === idx;
-                    const isChorus =
-                      slide.type === 'chorus' ||
-                      slide.label.toLowerCase().includes('reff') ||
-                      slide.label.toLowerCase().includes('chorus');
-
-                    return (
-                      <button
-                        key={`stage-chip-${slide.id}`}
-                        type="button"
-                        onClick={() => {
-                          projectSlide(selectedSong, idx);
-                          document
-                            .getElementById(`stage-slide-${idx}`)
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                        }}
-                        title={`${slide.label} (Slide ${idx + 1})`}
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
-                          isSlideLive
-                            ? 'bg-emerald-600 text-white shadow-xs'
-                            : isSlidePreview
-                            ? 'bg-sky-600 text-white shadow-xs'
-                            : isChorus
-                            ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 hover:bg-violet-500/25'
-                            : 'bg-slate-100 dark:bg-neutral-800/90 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
-                        }`}
-                      >
-                        {code}
-                      </button>
-                    );
-                  })
-                ) : centerView === 'bible' ? (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 overflow-hidden">
-                      <button
-                        type="button"
-                        disabled={bibleChapter <= 1}
-                        onClick={() => {
-                          setBibleChapter((c) => Math.max(1, c - 1));
-                          setHighlightedVerse(null);
-                        }}
-                        className="px-1.5 py-0.5 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
-                      >
-                        <ChevronLeft className="h-3 w-3" />
-                      </button>
-                      <select
-                        aria-label="Pilih Pasal"
-                        value={bibleChapter}
-                        onChange={(e) => {
-                          setBibleChapter(parseInt(e.target.value, 10));
-                          setHighlightedVerse(null);
-                        }}
-                        className="bg-transparent px-1.5 py-0.5 text-[11px] font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
-                      >
-                        {Array.from({ length: bibleBook.chapters }, (_, i) => i + 1).map((ch) => (
-                          <option
-                            key={ch}
-                            value={ch}
-                            className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
-                          >
-                            Pasal {ch}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={bibleChapter >= bibleBook.chapters}
-                        onClick={() => {
-                          setBibleChapter((c) => Math.min(bibleBook.chapters, c + 1));
-                          setHighlightedVerse(null);
-                        }}
-                        className="px-1.5 py-0.5 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
-                      >
-                        <ChevronRight className="h-3 w-3" />
-                      </button>
-                    </div>
-                    <select
-                      aria-label="Pilih Ayat"
-                      disabled={bibleVerses.length === 0}
-                      value={highlightedVerse ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (!val) {
-                          setHighlightedVerse(null);
-                          return;
-                        }
-                        const verseNum = parseInt(val, 10);
-                        setHighlightedVerse(verseNum);
-                        const targetIdx = bibleSlides.findIndex(
-                          (s) => verseNum >= s.startVerse && verseNum <= s.endVerse
-                        );
-                        if (targetIdx >= 0) {
-                          requestAnimationFrame(() => {
-                            document
-                              .getElementById(`bible-slide-${targetIdx}`)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                          });
-                        }
-                      }}
-                      className="rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-0.5 text-[11px] font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
-                    >
-                      <option value="" className="bg-white dark:bg-neutral-900">
-                        Ayat ({bibleVerses.length})
-                      </option>
-                      {bibleVerses.map((v) => (
-                        <option key={v.verse} value={v.verse} className="bg-white dark:bg-neutral-900">
-                          Ayat {v.verse}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 p-0.5 text-[10px]">
-                      {([1, 2, 3] as (1 | 2 | 3)[]).map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          onClick={() => setVersesPerSlide(count)}
-                          className={`rounded px-1.5 py-0.5 font-semibold transition cursor-pointer ${
-                            versesPerSlide === count
-                              ? 'bg-indigo-600 text-white'
-                              : 'text-slate-600 dark:text-neutral-400'
-                          }`}
-                        >
-                          {count} Ayat
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <span className="text-[10.5px] text-slate-400 dark:text-neutral-500">
-                    {showPreviewPane
-                      ? 'Klik kartu = Pratinjau • Klik 2× = Langsung Live'
-                      : 'Klik kartu slide mana saja untuk langsung tayang ke proyektor'}
-                  </span>
-                )}
+            {/* SINGLE-ROW PRO CONTROL BAR: STEPPERS | 4 OUTPUT MODES | FONT & COLOR | LIVE MEDIA CONTROLS */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Prev / Next Live Steppers */}
+              <div className="inline-flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => stepLiveSlide(-1)}
+                  title="Slide Sebelumnya (←)"
+                  aria-label="Sebelumnya"
+                  disabled={
+                    liveState.contentType === 'ppt'
+                      ? pptDecks.length === 0
+                      : liveState.contentType === 'media'
+                      ? mediaItems.length <= 1
+                      : liveState.contentType === 'scripture'
+                      ? bibleSlides.length === 0
+                      : liveSlides.length === 0 && selectedSlides.length === 0
+                  }
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 h-8 w-8 text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepLiveSlide(1)}
+                  title="Slide Berikutnya (→)"
+                  aria-label="Berikutnya"
+                  disabled={
+                    liveState.contentType === 'ppt'
+                      ? pptDecks.length === 0
+                      : liveState.contentType === 'media'
+                      ? mediaItems.length <= 1
+                      : liveState.contentType === 'scripture'
+                      ? bibleSlides.length === 0
+                      : liveSlides.length === 0 && selectedSlides.length === 0
+                  }
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 h-8 w-8 text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
 
-              {/* Font & Text Color Inline Control */}
-              <div className="shrink-0 flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 px-2 h-[26px]">
-                <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
+              {/* 4 Tactile Output Mode Buttons */}
+              <div className="inline-flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setProjectionMode('live')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                    liveState.mode === 'live'
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  Lirik
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProjectionMode('clear')}
+                  title="Clear teks — Shortcut: C"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                    liveState.mode === 'clear'
+                      ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProjectionMode('logo')}
+                  title="Layar Sambutan — Shortcut: L"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                    liveState.mode === 'logo'
+                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Tv className="h-3.5 w-3.5" />
+                  Sambutan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProjectionMode('black')}
+                  title="Layar Gelap — Shortcut: B"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 h-8 text-[11px] font-bold transition cursor-pointer ${
+                    liveState.mode === 'black'
+                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  Gelap
+                </button>
+              </div>
+
+              {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
+                <button
+                  type="button"
+                  onClick={toggleLiveMediaMute}
+                  title={liveState.mediaMuted ? 'Nyalakan suara' : 'Bisukan suara'}
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 h-8 px-2 cursor-pointer"
+                >
+                  {liveState.mediaMuted ? (
+                    <VolumeX className="h-3.5 w-3.5 text-rose-500" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
+                  )}
+                </button>
+              )}
+
+              {liveState.contentType === 'countdown' && (
+                <button
+                  type="button"
+                  onClick={togglePauseLiveCountdown}
+                  title={liveState.countdownPaused ? 'Lanjutkan Countdown' : 'Jeda Countdown'}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 h-8 px-2.5 text-[11px] font-bold text-sky-600 dark:text-sky-300 cursor-pointer"
+                >
+                  {liveState.countdownPaused ? (
+                    <>
+                      <Play className="h-3 w-3 fill-current" />
+                      Lanjut
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="h-3 w-3 fill-current" />
+                      Jeda
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Persistent Font & Color Picker */}
+              <div className="flex flex-1 min-w-[165px] items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/90 px-2 h-8">
+                <Sparkles className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 <select
-                  aria-label="Pilih Font Lirik"
+                  aria-label="Pilih Style Teks"
                   value={
                     FONT_PRESETS.some(
                       (f) =>
@@ -6752,7 +6777,7 @@ export const OperatorConsole: React.FC = () => {
                       : 'sans'
                   }
                   onChange={(e) => handleSelectFont(e.target.value as FontFamilyOption)}
-                  className="bg-transparent text-[11px] font-semibold text-slate-800 dark:text-neutral-200 focus:outline-none cursor-pointer max-w-[140px]"
+                  className="flex-1 min-w-0 bg-transparent text-[11px] font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
                 >
                   {FONT_PRESETS.map((f) => (
                     <option
@@ -6760,13 +6785,13 @@ export const OperatorConsole: React.FC = () => {
                       value={f.id}
                       className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
                     >
-                      {f.label}
+                      {f.label} ({f.familyName})
                     </option>
                   ))}
                 </select>
                 <label
                   title="Ubah warna teks"
-                  className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 dark:border-white/60 cursor-pointer"
+                  className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 dark:border-white/60 cursor-pointer"
                   style={{
                     backgroundColor:
                       (showPreviewPane
@@ -6802,169 +6827,494 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* MAIN VISUAL SLIDE GRID (PROPRESENTER-INSPIRED MULTI-COLUMN CARDS — SEE WHOLE SONG AT ONCE!) */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-3">
+          {/* CENTER STUDIO DOCK: BACKGROUND MOTION HD | COUNTDOWN | SAMBUTAN | WARTA (ALWAYS READY BELOW HERO MONITOR) */}
+          <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#060608]">
+            <div className="shrink-0 flex items-center gap-1 p-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#09090c]">
+              <div className="grid grid-cols-4 gap-1 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('backgrounds')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'backgrounds'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <ImageIcon className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  Background
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('countdown')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'countdown'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Timer className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                  Countdown
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('typography')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'typography'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Tv className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  Sambutan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('announcements')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'announcements'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Megaphone className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                  Warta
+                </button>
+              </div>
+            </div>
+
+            {renderStudioBody(false)}
+          </div>
+        </section>
+
+        {/* ================= KOLOM 3 (KANAN — SLIDE DECK: LIRIK / ALKITAB / PPT / YOUTUBE) ================= */}
+        <section className="flex flex-col min-h-[440px] lg:min-h-0 lg:overflow-hidden bg-slate-100/70 dark:bg-[#040406]">
+          {/* SLIDE DECK HEADER */}
+          <div className="shrink-0 px-3 py-2.5 border-b border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#0a0a0c] space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h1 className="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">
+                    {centerView === 'bible'
+                      ? `${bibleBook.name} ${bibleChapter} (${bibleTranslation})`
+                      : centerView === 'ppt' && selectedPptDeck
+                      ? selectedPptDeck.name
+                      : centerView === 'youtube' && selectedYoutubeItem
+                      ? selectedYoutubeItem.title
+                      : selectedSong
+                      ? selectedSong.title
+                      : 'Daftar Slide'}
+                  </h1>
+                  {((centerView === 'song' && selectedSong && isSelectedSongOnAir) ||
+                    (centerView === 'bible' && isBibleChapterOnAir)) && (
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Live
+                    </span>
+                  )}
+                  {((centerView === 'song' && selectedSong && isSelectedSongPaused) ||
+                    (centerView === 'bible' && isBibleChapterPaused)) && (
+                    <span className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-sky-600 dark:text-sky-400">
+                      {projectorModeLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+                  {centerView === 'bible'
+                    ? `${bibleVerses.length} Ayat • 66 Kitab Lengkap`
+                    : centerView === 'ppt' && selectedPptDeck
+                    ? `Presentasi • ${selectedPptDeck.slides.length} Slide`
+                    : centerView === 'youtube' && selectedYoutubeItem
+                    ? selectedYoutubeItem.channel || 'YouTube'
+                    : selectedSong
+                    ? `${selectedSong.artist || 'Rohani'} • ${selectedSlides.length} Slide${selectedSong.musicalKey ? ` • Nada ${selectedSong.musicalKey}` : ''}`
+                    : 'Pilih lagu atau ayat di kiri'}
+                </p>
+              </div>
+            </div>
+
+            {/* Secondary Song / Bible / PPT Action Strip */}
+            {centerView === 'song' && selectedSong && (
+              <div className="flex items-center gap-1 flex-wrap">
+                {altVersions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleCycleAltVersion}
+                    title="Coba versi lirik lain"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-violet-600 dark:text-violet-300 hover:border-violet-400 transition cursor-pointer"
+                  >
+                    <Globe className="h-3 w-3" />
+                    v{altVersionIdx + 1}/{altVersions.length}
+                  </button>
+                )}
+                {!isSelectedSavedLocally && (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveOnlineToLibrary(selectedSong)}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-sky-600 dark:text-sky-300 hover:border-sky-400 transition cursor-pointer"
+                  >
+                    <BookmarkPlus className="h-3 w-3" />
+                    Simpan
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => toggleInSchedule(selectedSong)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                    isSelectedInSchedule
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 hover:border-sky-400'
+                  }`}
+                >
+                  {isSelectedInSchedule ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                  {isSelectedInSchedule ? 'Di Jadwal' : '+ Jadwal'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingReferenceUrl(undefined);
+                    setEditingSong(selectedSong);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
+                >
+                  <Edit3 className="h-3 w-3" />
+                  Edit Lirik
+                </button>
+                {isCloudAdmin && (
+                  <button
+                    type="button"
+                    disabled={publishingCentral}
+                    onClick={() => void handlePublishSelectedToCentral()}
+                    title="Terbitkan ke Katalog Pusat"
+                    className="inline-flex items-center justify-center rounded-md border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/10 p-1 text-sky-600 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition cursor-pointer disabled:opacity-60"
+                  >
+                    {publishingCentral ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Cloud className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {centerView === 'ppt' && (
+              <button
+                type="button"
+                onClick={() => mediaUploadInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 transition cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5 text-amber-500" />
+                Upload PPT / Media
+              </button>
+            )}
+
+            {/* Quick Section Jump Chips (Song) or Chapter/Verse Nav (Bible) */}
+            {centerView === 'song' && selectedSong && selectedSlides.length > 0 && (
+              <div className="flex items-center gap-1 overflow-x-auto pt-0.5">
+                {selectedSlides.map((slide, idx) => {
+                  const code = getShortSectionCode(slide.label, slide.type, idx);
+                  const isSlideLive =
+                    liveState.contentType === 'song' &&
+                    liveState.songId === selectedSong.id &&
+                    liveState.slideIndex === idx &&
+                    liveState.mode === 'live';
+                  const isSlidePreview =
+                    showPreviewPane &&
+                    !isSlideLive &&
+                    effectivePreviewState.contentType === 'song' &&
+                    effectivePreviewState.songId === selectedSong.id &&
+                    effectivePreviewState.slideIndex === idx;
+                  const isChorus =
+                    slide.type === 'chorus' ||
+                    slide.label.toLowerCase().includes('reff') ||
+                    slide.label.toLowerCase().includes('chorus');
+
+                  return (
+                    <button
+                      key={`stage-chip-${slide.id}`}
+                      type="button"
+                      onClick={() => {
+                        projectSlide(selectedSong, idx);
+                        document
+                          .getElementById(`stage-slide-${idx}`)
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }}
+                      title={`${slide.label} (Slide ${idx + 1})`}
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                        isSlideLive
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : isSlidePreview
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : isChorus
+                          ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 hover:bg-violet-500/25'
+                          : 'bg-slate-100 dark:bg-neutral-800/90 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {centerView === 'bible' && (
+              <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 overflow-hidden">
+                    <button
+                      type="button"
+                      disabled={bibleChapter <= 1}
+                      onClick={() => {
+                        setBibleChapter((c) => Math.max(1, c - 1));
+                        setHighlightedVerse(null);
+                      }}
+                      className="px-1.5 py-1 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
+                    >
+                      <ChevronLeft className="h-3 w-3" />
+                    </button>
+                    <select
+                      aria-label="Pilih Pasal"
+                      value={bibleChapter}
+                      onChange={(e) => {
+                        setBibleChapter(parseInt(e.target.value, 10));
+                        setHighlightedVerse(null);
+                      }}
+                      className="bg-transparent px-1.5 py-0.5 text-[11px] font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      {Array.from({ length: bibleBook.chapters }, (_, i) => i + 1).map((ch) => (
+                        <option
+                          key={ch}
+                          value={ch}
+                          className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white"
+                        >
+                          Pasal {ch}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={bibleChapter >= bibleBook.chapters}
+                      onClick={() => {
+                        setBibleChapter((c) => Math.min(bibleBook.chapters, c + 1));
+                        setHighlightedVerse(null);
+                      }}
+                      className="px-1.5 py-1 text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-35 cursor-pointer"
+                    >
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <select
+                    aria-label="Pilih Ayat"
+                    disabled={bibleVerses.length === 0}
+                    value={highlightedVerse ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (!val) {
+                        setHighlightedVerse(null);
+                        return;
+                      }
+                      const verseNum = parseInt(val, 10);
+                      setHighlightedVerse(verseNum);
+                      const targetIdx = bibleSlides.findIndex(
+                        (s) => verseNum >= s.startVerse && verseNum <= s.endVerse
+                      );
+                      if (targetIdx >= 0) {
+                        requestAnimationFrame(() => {
+                          document
+                            .getElementById(`bible-slide-${targetIdx}`)
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        });
+                      }
+                    }}
+                    className="rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2 py-1 text-[11px] font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    <option value="" className="bg-white dark:bg-neutral-900">
+                      Ayat ({bibleVerses.length})
+                    </option>
+                    {bibleVerses.map((v) => (
+                      <option key={v.verse} value={v.verse} className="bg-white dark:bg-neutral-900">
+                        Ayat {v.verse}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 p-0.5 text-[10px]">
+                  {([1, 2, 3] as (1 | 2 | 3)[]).map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => setVersesPerSlide(count)}
+                      className={`rounded px-1.5 py-0.5 font-semibold transition cursor-pointer ${
+                        versesPerSlide === count
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-600 dark:text-neutral-400'
+                      }`}
+                    >
+                      {count} Ayat
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* SCROLLABLE RIGHT SLIDE DECK */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
             {centerView === 'bible' ? (
               bibleLoading ? (
-                <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-500 dark:text-neutral-400">
-                  <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
-                  Memuat {bibleBook.name} {bibleChapter} ({bibleTranslation})...
+                <div className="flex items-center justify-center gap-2 py-14 text-xs text-slate-500 dark:text-neutral-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                  Memuat {bibleBook.name} {bibleChapter}...
                 </div>
               ) : bibleError ? (
-                <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-4 text-center text-xs text-rose-700 dark:text-rose-300">
+                <div className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-center text-xs text-rose-700 dark:text-rose-300">
                   {bibleError}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
-                  {bibleSlides.map((slide, idx) => {
-                    const activeKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
-                    const isLive =
-                      liveState.songId === activeKey &&
-                      liveState.slideIndex === idx &&
-                      liveState.mode === 'live';
-                    const isPreview =
-                      showPreviewPane &&
-                      !isLive &&
-                      effectivePreviewState.songId === activeKey &&
-                      effectivePreviewState.slideIndex === idx;
-                    const isHighlighted =
-                      highlightedVerse !== null &&
-                      highlightedVerse >= slide.startVerse &&
-                      highlightedVerse <= slide.endVerse;
-
-                    return (
-                      <button
-                        key={slide.id}
-                        id={`bible-slide-${idx}`}
-                        type="button"
-                        onClick={() => {
-                          setHighlightedVerse(slide.startVerse);
-                          projectBibleSlide(idx);
-                        }}
-                        onDoubleClick={() => {
-                          setHighlightedVerse(slide.startVerse);
-                          projectBibleSlide(idx, true);
-                        }}
-                        className={`text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col ${
-                          isLive
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/70 dark:bg-[#0e1714]'
-                            : isPreview
-                            ? 'border-sky-500 ring-2 ring-sky-500/40 bg-sky-50/70 dark:bg-[#0c141d]'
-                            : isHighlighted
-                            ? 'border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30'
-                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0c0c0f] hover:border-sky-400/70 dark:hover:border-neutral-600'
-                        }`}
-                      >
-                        <div className="px-3 py-1.5 border-b border-slate-100 dark:border-neutral-800/80 bg-slate-50/80 dark:bg-[#111116] flex items-center justify-between gap-2">
-                          <span className="text-[10.5px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
-                            {bibleBook.name} {bibleChapter}:{slide.startVerse}
-                            {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
-                          </span>
-                          {isLive ? (
-                            <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                              LIVE
-                            </span>
-                          ) : isPreview ? (
-                            <span className="text-[9.5px] font-extrabold text-sky-500">
-                              PRATINJAU
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="p-3 text-[12.5px] leading-relaxed text-slate-800 dark:text-neutral-200 space-y-1">
-                          {slide.lines.map((line, i) => (
-                            <p key={i}>{line}</p>
-                          ))}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )
-            ) : centerView === 'ppt' && selectedPptDeck ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
-                {selectedPptDeck.slides.map((slide, idx) => {
+                bibleSlides.map((slide, idx) => {
+                  const activeKey = `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`;
                   const isLive =
-                    liveState.contentType === 'ppt' &&
-                    liveState.songId === `ppt:${selectedPptDeck.id}` &&
+                    liveState.songId === activeKey &&
                     liveState.slideIndex === idx &&
                     liveState.mode === 'live';
                   const isPreview =
                     showPreviewPane &&
                     !isLive &&
-                    effectivePreviewState.contentType === 'ppt' &&
-                    effectivePreviewState.songId === `ppt:${selectedPptDeck.id}` &&
+                    effectivePreviewState.songId === activeKey &&
                     effectivePreviewState.slideIndex === idx;
+                  const isHighlighted =
+                    highlightedVerse !== null &&
+                    highlightedVerse >= slide.startVerse &&
+                    highlightedVerse <= slide.endVerse;
 
                   return (
                     <button
                       key={slide.id}
+                      id={`bible-slide-${idx}`}
                       type="button"
-                      onClick={() => projectPptSlide(selectedPptDeck, idx)}
-                      onDoubleClick={() => projectPptSlide(selectedPptDeck, idx, true)}
-                      className={`text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col ${
+                      onClick={() => {
+                        setHighlightedVerse(slide.startVerse);
+                        projectBibleSlide(idx);
+                      }}
+                      onDoubleClick={() => {
+                        setHighlightedVerse(slide.startVerse);
+                        projectBibleSlide(idx, true);
+                      }}
+                      className={`w-full text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col ${
                         isLive
                           ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/70 dark:bg-[#0e1714]'
                           : isPreview
                           ? 'border-sky-500 ring-2 ring-sky-500/40 bg-sky-50/70 dark:bg-[#0c141d]'
+                          : isHighlighted
+                          ? 'border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30'
                           : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0c0c0f] hover:border-sky-400/70'
                       }`}
                     >
-                      <div className="px-3 py-1.5 border-b border-slate-100 dark:border-neutral-800/80 bg-slate-50/80 dark:bg-[#111116] flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold text-amber-600 dark:text-amber-400">
-                          Slide {idx + 1}
+                      <div className="px-3 py-1 border-b border-slate-100 dark:border-neutral-800/80 bg-slate-50/80 dark:bg-[#111116] flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                          {bibleBook.name} {bibleChapter}:{slide.startVerse}
+                          {slide.endVerse !== slide.startVerse ? `–${slide.endVerse}` : ''}
                         </span>
-                        {isLive && (
-                          <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-emerald-500">
+                        {isLive ? (
+                          <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             LIVE
                           </span>
-                        )}
+                        ) : isPreview ? (
+                          <span className="text-[9.5px] font-extrabold text-sky-500">PRATINJAU</span>
+                        ) : null}
                       </div>
-                      <div className="p-2.5 space-y-1.5 flex-1">
-                        {slide.imageUrl && (
-                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-black border border-slate-200 dark:border-neutral-800">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={slide.imageUrl}
-                              alt={slide.title || `Slide ${idx + 1}`}
-                              className="h-full w-full object-contain"
-                            />
-                          </div>
-                        )}
-                        {slide.title && (
-                          <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                            {slide.title}
-                          </p>
-                        )}
-                        {slide.lines.length > 0 && (
-                          <p className="text-[11.5px] text-slate-600 dark:text-neutral-300 line-clamp-3 whitespace-pre-line">
-                            {slide.lines.join('\n')}
-                          </p>
-                        )}
+                      <div className="p-3 text-[12.5px] leading-relaxed text-slate-800 dark:text-neutral-200 space-y-1">
+                        {slide.lines.map((line, i) => (
+                          <p key={i}>{line}</p>
+                        ))}
                       </div>
                     </button>
                   );
-                })}
-              </div>
+                })
+              )
+            ) : centerView === 'ppt' && selectedPptDeck ? (
+              selectedPptDeck.slides.map((slide, idx) => {
+                const isLive =
+                  liveState.contentType === 'ppt' &&
+                  liveState.songId === `ppt:${selectedPptDeck.id}` &&
+                  liveState.slideIndex === idx &&
+                  liveState.mode === 'live';
+                const isPreview =
+                  showPreviewPane &&
+                  !isLive &&
+                  effectivePreviewState.contentType === 'ppt' &&
+                  effectivePreviewState.songId === `ppt:${selectedPptDeck.id}` &&
+                  effectivePreviewState.slideIndex === idx;
+
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => projectPptSlide(selectedPptDeck, idx)}
+                    onDoubleClick={() => projectPptSlide(selectedPptDeck, idx, true)}
+                    className={`w-full text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col ${
+                      isLive
+                        ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/70 dark:bg-[#0e1714]'
+                        : isPreview
+                        ? 'border-sky-500 ring-2 ring-sky-500/40 bg-sky-50/70 dark:bg-[#0c141d]'
+                        : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0c0c0f] hover:border-sky-400/70'
+                    }`}
+                  >
+                    <div className="px-3 py-1 border-b border-slate-100 dark:border-neutral-800/80 bg-slate-50/80 dark:bg-[#111116] flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        Slide {idx + 1}
+                      </span>
+                      {isLive && (
+                        <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-emerald-500">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          LIVE
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2.5 space-y-1.5">
+                      {slide.imageUrl && (
+                        <div className="w-full aspect-video rounded-lg overflow-hidden bg-black border border-slate-200 dark:border-neutral-800">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={slide.imageUrl}
+                            alt={slide.title || `Slide ${idx + 1}`}
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                      )}
+                      {slide.title && (
+                        <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                          {slide.title}
+                        </p>
+                      )}
+                      {slide.lines.length > 0 && (
+                        <p className="text-[11.5px] text-slate-600 dark:text-neutral-300 line-clamp-3 whitespace-pre-line">
+                          {slide.lines.join('\n')}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
             ) : centerView === 'youtube' && selectedYoutubeItem ? (
-              <div className="max-w-2xl mx-auto space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-red-500">
-                    <Youtube className="h-4 w-4" />
-                    Preview Video YouTube (Cek dulu sebelum tayang)
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-bold text-red-500">
+                    <Youtube className="h-3.5 w-3.5" />
+                    Preview YouTube
                   </span>
                   <a
                     href={`https://www.youtube.com/watch?v=${selectedYoutubeItem.videoId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-sky-500"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 hover:text-sky-500"
                   >
-                    Buka di YouTube
+                    Buka
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
-                <div className="w-full aspect-video rounded-2xl overflow-hidden border border-slate-300 dark:border-neutral-800 bg-black shadow-lg">
+                <div className="w-full aspect-video rounded-xl overflow-hidden border border-slate-300 dark:border-neutral-800 bg-black">
                   <iframe
                     key={`yt-preview-${selectedYoutubeItem.videoId}`}
                     src={`https://www.youtube.com/embed/${selectedYoutubeItem.videoId}?rel=0&modestbranding=1&playsinline=1`}
@@ -6976,14 +7326,13 @@ export const OperatorConsole: React.FC = () => {
                     className="h-full w-full border-0"
                   />
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <label className="text-xs text-slate-500 dark:text-neutral-400">Mulai di:</label>
+                <div className="flex items-center gap-1.5">
                   <input
                     type="text"
                     value={youtubeStartInput}
                     onChange={(e) => setYoutubeStartInput(e.target.value)}
                     placeholder="0:00"
-                    className="w-16 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2 py-1.5 text-xs font-mono text-center text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                    className="w-14 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-1.5 py-1.5 text-[11px] font-mono text-center text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -6994,499 +7343,14 @@ export const OperatorConsole: React.FC = () => {
                         true
                       )
                     }
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 py-2 px-4 text-xs font-bold text-white cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 py-1.5 px-3 text-[11px] font-bold text-white cursor-pointer"
                   >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Tayangkan Video ke Proyektor
+                    <Play className="h-3 w-3 fill-current" />
+                    Tayangkan ke Proyektor
                   </button>
                 </div>
-              </div>
-            ) : selectedSong ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
-                {selectedSlides.map((slide, idx) => {
-                  const isThisSlideLive =
-                    liveState.contentType === 'song' &&
-                    liveState.songId === selectedSong.id &&
-                    liveState.slideIndex === idx &&
-                    liveState.mode === 'live';
-                  const isThisSlideQueued =
-                    liveState.contentType === 'song' &&
-                    liveState.songId === selectedSong.id &&
-                    liveState.slideIndex === idx &&
-                    liveState.mode !== 'live';
-                  const isThisSlidePreview =
-                    showPreviewPane &&
-                    !isThisSlideLive &&
-                    effectivePreviewState.contentType === 'song' &&
-                    effectivePreviewState.songId === selectedSong.id &&
-                    effectivePreviewState.slideIndex === idx;
-                  const isChorus =
-                    slide.type === 'chorus' ||
-                    slide.label.toLowerCase().includes('reff') ||
-                    slide.label.toLowerCase().includes('chorus');
-                  const headerTint = isThisSlideLive
-                    ? 'bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                    : isThisSlidePreview
-                    ? 'bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
-                    : isChorus
-                    ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/20'
-                    : slide.type === 'bridge'
-                    ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/20'
-                    : 'bg-slate-100/90 dark:bg-[#121217] text-sky-700 dark:text-sky-400 border-slate-200/80 dark:border-neutral-800/80';
-
-                  return (
-                    <button
-                      key={slide.id}
-                      id={`stage-slide-${idx}`}
-                      type="button"
-                      onClick={() => projectSlide(selectedSong, idx)}
-                      onDoubleClick={() => projectSlide(selectedSong, idx, true)}
-                      className={`group text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col min-h-[124px] ${
-                        isThisSlideLive
-                          ? 'border-emerald-500 ring-2 ring-emerald-500/45 bg-emerald-50/70 dark:bg-[#0d1814] shadow-md shadow-emerald-500/15'
-                          : isThisSlidePreview
-                          ? 'border-sky-500 ring-2 ring-sky-500/45 bg-sky-50/70 dark:bg-[#0c141d] shadow-md shadow-sky-500/15'
-                          : isThisSlideQueued
-                          ? 'border-amber-500/70 ring-1 ring-amber-500/35 bg-amber-50/40 dark:bg-[#14120c]'
-                          : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0c0c0f] hover:border-sky-400 dark:hover:border-sky-500/60 hover:bg-slate-50/80 dark:hover:bg-[#121218]'
-                      }`}
-                    >
-                      {/* Colored Section Top Bar */}
-                      <div
-                        className={`w-full px-3 py-1.5 border-b flex items-center justify-between gap-2 ${headerTint}`}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded bg-black/10 dark:bg-white/10 px-1 text-[9.5px] font-mono font-bold">
-                            {idx + 1}
-                          </span>
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider truncate">
-                            {slide.label}
-                          </span>
-                        </div>
-                        {isThisSlideLive ? (
-                          <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            LIVE
-                          </span>
-                        ) : isThisSlidePreview ? (
-                          <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
-                            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                            PRATINJAU
-                          </span>
-                        ) : isThisSlideQueued ? (
-                          <span className="text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
-                            {projectorModeLabel}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {/* Clean Centered Slide Card Body */}
-                      <div className="flex-1 w-full px-3.5 py-3 flex items-center justify-center text-center">
-                        <p className="text-[13px] font-medium leading-relaxed text-slate-800 dark:text-neutral-100 whitespace-pre-line">
-                          {slide.lines.join('\n')}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-500 dark:text-neutral-400">
-                <BookOpen className="h-10 w-10 mb-3 text-slate-300 dark:text-neutral-700" />
-                <p className="text-sm font-semibold text-slate-700 dark:text-neutral-300">
-                  Pilih atau Cari Lagu di Panel Kiri
-                </p>
-                <p className="text-xs mt-1 max-w-sm">
-                  Semua bait lagu akan langsung tampil dalam grid kartu di sini supaya mudah loncat ke bait mana saja tanpa scroll panjang.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* COLLAPSIBLE BOTTOM STUDIO TRAY (PROPRESENTER / FREESHOW STYLE — FULL CENTER WIDTH!) */}
-          {previewDrawerTab !== 'none' && (
-            <div className="shrink-0 h-[250px] flex flex-col border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#09090b] shadow-2xl">
-              <div className="shrink-0 px-3 py-1.5 border-b border-slate-200/80 dark:border-neutral-800/70 bg-slate-50 dark:bg-[#0d0d10] flex items-center justify-between text-[11px]">
-                <span className="font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300">
-                  {previewDrawerTab === 'backgrounds'
-                    ? 'Background & Video Motion HD'
-                    : previewDrawerTab === 'countdown'
-                    ? 'Countdown Ibadah'
-                    : previewDrawerTab === 'typography'
-                    ? 'Pengaturan Teks & Layar Sambutan'
-                    : 'Warta & Pengumuman Jemaat'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDrawerTab('none')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-semibold text-slate-500 dark:text-neutral-400 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                >
-                  <ChevronDown className="h-3.5 w-3.5" />
-                  Sembunyikan
-                </button>
-              </div>
-              {renderStudioBody(false)}
-            </div>
-          )}
-
-          {/* SLEEK BOTTOM DOCK BAR (38px — ALWAYS ACCESSIBLE, ZERO CLUTTER) */}
-          <div className="shrink-0 px-3 py-1.5 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#08080a] flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => togglePreviewDrawer('backgrounds')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  previewDrawerTab === 'backgrounds'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-sky-400/60'
-                }`}
-              >
-                <ImageIcon className="h-3.5 w-3.5 text-amber-500" />
-                <span>Background</span>
-                <ChevronUp
-                  className={`h-3 w-3 transition-transform ${
-                    previewDrawerTab === 'backgrounds' ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePreviewDrawer('countdown')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  previewDrawerTab === 'countdown'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-sky-400/60'
-                }`}
-              >
-                <Timer className="h-3.5 w-3.5 text-sky-500" />
-                <span>Countdown</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePreviewDrawer('typography')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  previewDrawerTab === 'typography'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-sky-400/60'
-                }`}
-              >
-                <Tv className="h-3.5 w-3.5 text-amber-500" />
-                <span>Sambutan</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePreviewDrawer('announcements')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  previewDrawerTab === 'announcements'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/90 text-slate-700 dark:text-neutral-300 hover:border-sky-400/60'
-                }`}
-              >
-                <Megaphone className="h-3.5 w-3.5 text-emerald-500" />
-                <span>Warta</span>
-              </button>
-            </div>
-
-            <div className="hidden xl:flex items-center gap-2 text-[10.5px] text-slate-400 dark:text-neutral-500">
-              <span>
-                <kbd className="rounded bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 px-1 py-0.2">
-                  ← →
-                </kbd>{' '}
-                Slide
-              </span>
-              <span>
-                <kbd className="rounded bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 px-1 py-0.2">
-                  C
-                </kbd>{' '}
-                Clear
-              </span>
-              <span>
-                <kbd className="rounded bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 px-1 py-0.2">
-                  B
-                </kbd>{' '}
-                Gelap
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= KOLOM 3 (KANAN — WORSHELL BROADCAST TOWER: LIVE OUTPUT + SMART NEXT / PRATINJAU) ================= */}
-        <section className="flex flex-col min-h-[460px] lg:min-h-0 lg:overflow-y-auto bg-white dark:bg-[#070709]">
-          {/* TOP BLOCK: PRIMARY LIVE OUTPUT MONITOR + BROADCAST CONTROLS */}
-          <div className="p-3 border-b border-slate-200 dark:border-neutral-800/80 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Radio
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    liveState.mode === 'live'
-                      ? 'text-emerald-500 animate-pulse'
-                      : 'text-slate-400 dark:text-neutral-500'
-                  }`}
-                />
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-white shrink-0">
-                  Live Output
-                </span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[9.5px] font-bold shrink-0 ${
-                    liveState.mode === 'live'
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                      : liveState.mode === 'clear'
-                      ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                      : liveState.mode === 'logo'
-                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                      : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                  }`}
-                >
-                  {liveState.mode === 'live' ? 'Tayang' : projectorModeLabel}
-                </span>
-              </div>
-              <span className="text-[10.5px] text-slate-500 dark:text-neutral-400 truncate max-w-[155px]">
-                {liveNowSummary}
-              </span>
-            </div>
-
-            {/* 16:9 LIVE OUTPUT CANVAS */}
-            <div
-              className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
-                liveState.mode === 'live'
-                  ? 'border-emerald-500/80 ring-1 ring-emerald-500/30'
-                  : 'border-slate-300 dark:border-neutral-800'
-              }`}
-            >
-              <SlideCanvas state={liveState} isPreview className="h-full w-full" />
-            </div>
-
-            {/* STEPPERS + LIVE MEDIA/COUNTDOWN CONTROLS */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => stepLiveSlide(-1)}
-                title="Slide Sebelumnya (←)"
-                disabled={
-                  liveState.contentType === 'ppt'
-                    ? pptDecks.length === 0
-                    : liveState.contentType === 'media'
-                    ? mediaItems.length <= 1
-                    : liveState.contentType === 'scripture'
-                    ? bibleSlides.length === 0
-                    : liveSlides.length === 0 && selectedSlides.length === 0
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Sebelumnya</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => stepLiveSlide(1)}
-                title="Slide Berikutnya (→)"
-                disabled={
-                  liveState.contentType === 'ppt'
-                    ? pptDecks.length === 0
-                    : liveState.contentType === 'media'
-                    ? mediaItems.length <= 1
-                    : liveState.contentType === 'scripture'
-                    ? bibleSlides.length === 0
-                    : liveSlides.length === 0 && selectedSlides.length === 0
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-slate-900 dark:bg-white py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:opacity-90 disabled:opacity-35 transition cursor-pointer"
-              >
-                <span>Berikutnya</span>
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
-                <button
-                  type="button"
-                  onClick={toggleLiveMediaMute}
-                  title={liveState.mediaMuted ? 'Nyalakan suara' : 'Bisukan suara'}
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 p-1.5 cursor-pointer"
-                >
-                  {liveState.mediaMuted ? (
-                    <VolumeX className="h-4 w-4 text-rose-500" />
-                  ) : (
-                    <Volume2 className="h-4 w-4 text-emerald-500" />
-                  )}
-                </button>
-              )}
-              {liveState.contentType === 'countdown' && (
-                <button
-                  type="button"
-                  onClick={togglePauseLiveCountdown}
-                  title={liveState.countdownPaused ? 'Lanjutkan Countdown' : 'Jeda Countdown'}
-                  className="inline-flex items-center justify-center rounded-lg border border-sky-500/40 bg-sky-500/10 p-1.5 text-sky-500 cursor-pointer"
-                >
-                  {liveState.countdownPaused ? (
-                    <Play className="h-4 w-4 fill-current" />
-                  ) : (
-                    <Pause className="h-4 w-4 fill-current" />
-                  )}
-                </button>
-              )}
-            </div>
-
-            {/* 4 TACTILE OUTPUT MODES */}
-            <div className="grid grid-cols-4 gap-1">
-              <button
-                type="button"
-                onClick={() => setProjectionMode('live')}
-                className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10.5px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'live'
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Radio className="h-3 w-3 shrink-0" />
-                Lirik
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('clear')}
-                title="Clear teks — Shortcut: C"
-                className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10.5px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'clear'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <EyeOff className="h-3 w-3 shrink-0" />
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('logo')}
-                title="Layar Sambutan — Shortcut: L"
-                className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10.5px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'logo'
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Tv className="h-3 w-3 shrink-0" />
-                Sambutan
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionMode('black')}
-                title="Layar Gelap — Shortcut: B"
-                className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10.5px] font-bold transition cursor-pointer ${
-                  liveState.mode === 'black'
-                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                    : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Square className="h-2.5 w-2.5 fill-current shrink-0" />
-                Gelap
-              </button>
-            </div>
-          </div>
-
-          {/* BOTTOM BLOCK: SMART ADAPTIVE SECOND MONITOR (NEXT-UP CONFIDENCE MONITOR OR PRIVATE PREVIEW + GO LIVE) */}
-          <div className="p-3 flex-1 flex flex-col justify-between gap-3">
-            {showPreviewPane ? (
-              /* MODE PRATINJAU DULU: PRIVATE PREVIEW MONITOR + PROMINENT GO LIVE CTA */
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-                    <Eye className="h-3.5 w-3.5" />
-                    Pratinjau (Siap Tayang)
-                  </span>
-                  <span className="text-[10.5px] text-slate-500 dark:text-neutral-400 truncate max-w-[140px]">
-                    {previewNowSummary}
-                  </span>
-                </div>
-
-                <div
-                  onDoubleClick={goLiveFromPreview}
-                  title="Klik ganda atau klik tombol Go Live untuk menayangkan"
-                  className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition cursor-pointer ${
-                    hasPendingPreview
-                      ? 'border-sky-500 ring-2 ring-sky-400/40'
-                      : 'border-slate-300 dark:border-neutral-800 opacity-90'
-                  }`}
-                >
-                  <SlideCanvas
-                    state={effectivePreviewState}
-                    isPreview
-                    className="h-full w-full"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={goLiveFromPreview}
-                  title="Tayangkan Pratinjau ke Proyektor (Shortcut: G)"
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs font-extrabold transition cursor-pointer ${
-                    hasPendingPreview
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 ring-2 ring-emerald-400/35'
-                      : 'border border-slate-300 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-neutral-200 hover:border-emerald-500 hover:text-emerald-500'
-                  }`}
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>
-                    {hasPendingPreview ? 'Go Live ke Proyektor (G)' : 'Sinkron dengan Live'}
-                  </span>
-                </button>
-              </div>
-            ) : (
-              /* MODE LANGSUNG LIVE: NEXT-SLIDE CONFIDENCE PREVIEW (ZERO TWIN-SCREEN CONFUSION!) */
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
-                    <ChevronRight className="h-3.5 w-3.5 text-sky-500" />
-                    Slide Berikutnya
-                  </span>
-                  {nextUpLiveState && (
-                    <span className="text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">
-                      Slide {nextUpLiveState.slideIndex + 1}/{liveState.totalSlides}
-                    </span>
-                  )}
-                </div>
-
-                {nextUpLiveState ? (
-                  <>
-                    <div
-                      onClick={() => stepLiveSlide(1)}
-                      title="Klik untuk langsung maju ke slide berikutnya ini"
-                      className="group relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 hover:border-sky-500/80 shadow-sm transition cursor-pointer"
-                    >
-                      <SlideCanvas
-                        state={nextUpLiveState}
-                        isPreview
-                        className="h-full w-full opacity-90 group-hover:opacity-100 transition"
-                      />
-                      <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition">
-                        Klik untuk Tayangkan →
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="w-full aspect-video rounded-xl border border-dashed border-slate-300 dark:border-neutral-800 bg-slate-50/70 dark:bg-[#0c0c0f] flex flex-col items-center justify-center text-center p-4 space-y-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-                      Akhir Slide Lagu Ini
-                    </span>
-                    {nextScheduledSong ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCenterView('song');
-                          setSelectedSong(nextScheduledSong);
-                          projectSlide(nextScheduledSong, 0, true);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition cursor-pointer"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                        Lanjut: {nextScheduledSong.title}
-                      </button>
-                    ) : (
-                      <p className="text-[11px] text-slate-500 dark:text-neutral-400 max-w-[210px]">
-                        Pilih lagu lain di kiri atau aktifkan <strong>Pratinjau Dulu</strong> untuk menyiapkan lagu berikutnya diam-diam.
-                      </p>
-                    )}
-                  </div>
-                )}
-
                 {liveState.contentType === 'youtube' && liveState.youtubeVideoId && (
-                  <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
                       onClick={() => controlLiveYouTube('toggle-play')}
@@ -7495,12 +7359,12 @@ export const OperatorConsole: React.FC = () => {
                       {liveState.youtubePlaying !== false ? (
                         <>
                           <Pause className="h-3 w-3 fill-current" />
-                          Jeda YT
+                          Jeda
                         </>
                       ) : (
                         <>
                           <Play className="h-3 w-3 fill-current" />
-                          Putar YT
+                          Putar
                         </>
                       )}
                     </button>
@@ -7510,33 +7374,109 @@ export const OperatorConsole: React.FC = () => {
                       className="inline-flex items-center justify-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 py-1.5 text-[11px] font-semibold text-rose-500 cursor-pointer"
                     >
                       <Square className="h-3 w-3 fill-current" />
-                      Stop YT
+                      Stop
                     </button>
                   </div>
                 )}
               </div>
-            )}
+            ) : selectedSong ? (
+              selectedSlides.map((slide, idx) => {
+                const isThisSlideLive =
+                  liveState.contentType === 'song' &&
+                  liveState.songId === selectedSong.id &&
+                  liveState.slideIndex === idx &&
+                  liveState.mode === 'live';
+                const isThisSlideQueued =
+                  liveState.contentType === 'song' &&
+                  liveState.songId === selectedSong.id &&
+                  liveState.slideIndex === idx &&
+                  liveState.mode !== 'live';
+                const isThisSlidePreview =
+                  showPreviewPane &&
+                  !isThisSlideLive &&
+                  effectivePreviewState.contentType === 'song' &&
+                  effectivePreviewState.songId === selectedSong.id &&
+                  effectivePreviewState.slideIndex === idx;
+                const isChorus =
+                  slide.type === 'chorus' ||
+                  slide.label.toLowerCase().includes('reff') ||
+                  slide.label.toLowerCase().includes('chorus');
+                const headerTint = isThisSlideLive
+                  ? 'bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                  : isThisSlidePreview
+                  ? 'bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                  : isChorus
+                  ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/20'
+                  : slide.type === 'bridge'
+                  ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                  : 'bg-slate-100/90 dark:bg-[#121217] text-sky-700 dark:text-sky-400 border-slate-200/80 dark:border-neutral-800/80';
 
-            {/* COMPACT STATUS FOOTER INSIDE BROADCAST TOWER */}
-            <div className="pt-2 border-t border-slate-200/80 dark:border-neutral-800/80 flex items-center justify-between text-[10.5px] text-slate-500 dark:text-neutral-400">
-              <span
-                className={`inline-flex items-center gap-1.5 font-semibold ${
-                  projectorConnected
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-slate-500 dark:text-neutral-400'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    projectorConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-neutral-600'
-                  }`}
-                />
-                {projectorConnected ? 'Proyektor Terhubung' : 'Monitor Lokal'}
-              </span>
-              <span className="font-mono text-[10px] opacity-75">
-                {showPreviewPane ? 'Mode: Pratinjau' : 'Mode: Langsung'}
-              </span>
-            </div>
+                return (
+                  <button
+                    key={slide.id}
+                    id={`stage-slide-${idx}`}
+                    type="button"
+                    onClick={() => projectSlide(selectedSong, idx)}
+                    onDoubleClick={() => projectSlide(selectedSong, idx, true)}
+                    className={`w-full text-left rounded-xl border overflow-hidden transition-all cursor-pointer flex flex-col ${
+                      isThisSlideLive
+                        ? 'border-emerald-500 ring-2 ring-emerald-500/45 bg-emerald-50/70 dark:bg-[#0d1814] shadow-md shadow-emerald-500/15'
+                        : isThisSlidePreview
+                        ? 'border-sky-500 ring-2 ring-sky-500/45 bg-sky-50/70 dark:bg-[#0c141d] shadow-md shadow-sky-500/15'
+                        : isThisSlideQueued
+                        ? 'border-amber-500/70 ring-1 ring-amber-500/35 bg-amber-50/40 dark:bg-[#14120c]'
+                        : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0c0c0f] hover:border-sky-400 dark:hover:border-sky-500/60 hover:bg-slate-50/80 dark:hover:bg-[#121218]'
+                    }`}
+                  >
+                    <div
+                      className={`w-full px-3 py-1 border-b flex items-center justify-between gap-2 ${headerTint}`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded bg-black/10 dark:bg-white/10 px-1 text-[9.5px] font-mono font-bold">
+                          {idx + 1}
+                        </span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider truncate">
+                          {slide.label}
+                        </span>
+                      </div>
+                      {isThisSlideLive ? (
+                        <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          LIVE
+                        </span>
+                      ) : isThisSlidePreview ? (
+                        <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
+                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                          PRATINJAU
+                        </span>
+                      ) : isThisSlideQueued ? (
+                        <span className="text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
+                          {projectorModeLabel}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="px-3 py-2.5 text-[13px] font-medium leading-relaxed text-slate-800 dark:text-neutral-100 whitespace-pre-line">
+                      {slide.lines.join('\n')}
+                    </div>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500 dark:text-neutral-400">
+                <BookOpen className="h-8 w-8 mb-2 text-slate-300 dark:text-neutral-700" />
+                <p className="text-xs font-semibold text-slate-700 dark:text-neutral-300">
+                  Pilih Lagu di Panel Kiri
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* SLIM SHORTCUT HINT AT BOTTOM OF RIGHT DECK */}
+          <div className="shrink-0 px-3 py-1.5 border-t border-slate-200 dark:border-neutral-800/80 bg-white dark:bg-[#08080a] flex items-center justify-between text-[10px] text-slate-400 dark:text-neutral-500">
+            <span>
+              {showPreviewPane ? 'Klik = Pratinjau • Klik 2× = Live' : 'Klik slide = Langsung Live'}
+            </span>
+            <span className="font-mono">← → Slide • C Clear • B Gelap</span>
           </div>
         </section>
       </div>
