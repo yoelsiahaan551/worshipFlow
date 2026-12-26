@@ -413,7 +413,13 @@ app.whenReady().then(async () => {
       openNativeProjectorWindow({ forceWindowOnSingle: false });
     }
   });
-  screen.on('display-removed', broadcastDisplays);
+  screen.on('display-removed', () => {
+    broadcastDisplays();
+    const snap = getDisplaySnapshot();
+    if (!snap.hasExternal && projectorWindow && !projectorWindow.isDestroyed()) {
+      projectorWindow.close();
+    }
+  });
   screen.on('display-metrics-changed', broadcastDisplays);
 
   createMainWindow();
