@@ -35,6 +35,7 @@ import {
   Youtube,
   Library,
   ExternalLink,
+  Cloud,
   CloudDownload,
   Sun,
   Moon,
@@ -130,12 +131,39 @@ import {
   saveTypographySettings,
   saveYouTubeList,
 } from '@/lib/storage';
+import type { User } from '@supabase/supabase-js';
 import { SlideCanvas } from '@/components/SlideCanvas';
 import { SongEditorModal } from '@/components/SongEditorModal';
+import { CloudSyncModal } from '@/components/CloudSyncModal';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
+import {
+  checkIsCloudAdmin,
+  fetchCentralSongs,
+  fetchUserWorkspace,
+  getSupabaseClient,
+  publishSongToCentral,
+  saveUserWorkspace,
+} from '@/lib/supabaseCloud';
 
 const THEME_STORAGE_KEY = 'worshell-theme-v1';
+const CHURCH_LABEL_STORAGE_KEY = 'worshell-church-label-v1';
+
+function mergeSongLists(localSongs: Song[], incomingSongs: Song[]): Song[] {
+  const byId = new Map<string, Song>();
+  for (const s of localSongs) {
+    byId.set(s.id, s);
+  }
+  for (const incoming of incomingSongs) {
+    const existing = byId.get(incoming.id);
+    if (!existing) {
+      byId.set(incoming.id, incoming);
+    } else if ((incoming.updatedAt || 0) >= (existing.updatedAt || 0)) {
+      byId.set(incoming.id, incoming);
+    }
+  }
+  return Array.from(byId.values());
+}
 
 const GoogleLyricSnippet: React.FC<{ snippet: string; query: string }> = ({
   snippet,
@@ -267,12 +295,31 @@ export const OperatorConsole: React.FC = () => {
   const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Supabase Cloud Sync & Central Song Catalog
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [isCloudAdmin, setIsCloudAdmin] = useState(false);
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [churchLabel, setChurchLabel] = useState('Gereja Saya');
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [centralSongCount, setCentralSongCount] = useState(0);
+  const [publishingCentral, setPublishingCentral] = useState(false);
+
   // Refs
   const channelRef = useRef<BroadcastChannel | null>(null);
   const projectorWindowRef = useRef<Window | null>(null);
   const liveStateRef = useRef<LiveProjectionState>(liveState);
   const lockedTypographyRef = useRef<TypographySettings>(DEFAULT_TYPOGRAPHY);
   const lastHeartbeatRef = useRef<number>(0);
+  const cloudInitialPullDoneRef = useRef<boolean>(false);
+  const cloudAutoSavePausedRef = useRef<boolean>(false);
+  const cloudStateSnapshotRef = useRef({
+    churchLabel: 'Gereja Saya',
+    songs: [] as Song[],
+    scheduleIds: [] as string[],
+    announcements: [] as AnnouncementSlide[],
+    youtubeItems: [] as YouTubeMediaItem[],
+  });
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const bgUploadInputRef = useRef<HTMLInputElement | null>(null);
   const mediaUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -519,6 +566,260 @@ export const OperatorConsole: React.FC = () => {
       channel?.close();
     };
   }, [applyTheme]);
+
+  // Keep latest local data accessible to cloud sync callbacks without stale closures
+  useEffect(() => {
+    cloudStateSnapshotRef.current = {
+      churchLabel,
+      songs,
+      scheduleIds,
+      announcements,
+      youtubeItems,
+    };
+  }, [churchLabel, songs, scheduleIds, announcements, youtubeItems]);
+
+  const handleChurchLabelChange = useCallback((label: string) => {
+    setChurchLabel(label);
+    try {
+      localStorage.setItem(CHURCH_LABEL_STORAGE_KEY, label);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleRefreshCentral = useCallback(
+    async (silent = false) => {
+      const centralSongs = await fetchCentralSongs();
+      setCentralSongCount(centralSongs.length);
+      if (centralSongs.length > 0) {
+        setSongs((prev) => {
+          const merged = mergeSongLists(prev, centralSongs);
+          saveSongs(merged);
+          return merged;
+        });
+      }
+      if (!silent) {
+        showToast(
+          centralSongs.length > 0
+            ? `Katalog pusat diperbarui (${centralSongs.length} lagu cloud)`
+            : 'Katalog pusat aktif (belum ada lagu cloud tambahan)'
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const handlePushToCloud = useCallback(
+    async (targetUser?: User | null, silent = false) => {
+      const activeUser = targetUser ?? cloudUser;
+      if (!activeUser) return;
+      setSyncStatus('syncing');
+      const snap = cloudStateSnapshotRef.current;
+      const customSongs = snap.songs.filter((s) => s.source === 'custom');
+      const res = await saveUserWorkspace(activeUser.id, {
+        church_label: snap.churchLabel.trim() || 'Gereja Saya',
+        custom_songs: customSongs,
+        schedule_ids: snap.scheduleIds,
+        announcements: snap.announcements,
+        youtube_items: snap.youtubeItems,
+        typography: lockedTypographyRef.current,
+      });
+      if (res.ok) {
+        setSyncStatus('synced');
+        setLastSyncedAt(Date.now());
+        if (!silent) {
+          showToast('Data gereja berhasil disimpan ke Cloud');
+        }
+      } else {
+        setSyncStatus('error');
+        if (!silent) {
+          showToast(res.error || 'Gagal menyimpan ke Cloud (offline)');
+        }
+      }
+    },
+    [cloudUser, showToast]
+  );
+
+  const handlePullFromCloud = useCallback(
+    async (targetUser?: User | null, silent = false) => {
+      const activeUser = targetUser ?? cloudUser;
+      if (!activeUser) return;
+      setSyncStatus('syncing');
+      const cloudData = await fetchUserWorkspace(activeUser.id);
+
+      if (!cloudData) {
+        // Brand-new cloud account: push existing local data so it is backed up immediately
+        await handlePushToCloud(activeUser, true);
+        if (!silent) {
+          showToast('Akun Cloud aktif — data lokal Anda sudah dicadangkan!');
+        }
+        return;
+      }
+
+      cloudAutoSavePausedRef.current = true;
+      try {
+        if (cloudData.church_label) {
+          handleChurchLabelChange(cloudData.church_label);
+        }
+        if (Array.isArray(cloudData.custom_songs) && cloudData.custom_songs.length > 0) {
+          setSongs((prev) => {
+            const merged = mergeSongLists(prev, cloudData.custom_songs);
+            saveSongs(merged);
+            return merged;
+          });
+        }
+        if (Array.isArray(cloudData.schedule_ids) && (cloudData.schedule_ids.length > 0 || !silent)) {
+          setScheduleIds(cloudData.schedule_ids);
+          saveScheduleIds(cloudData.schedule_ids);
+        }
+        if (
+          Array.isArray(cloudData.announcements) &&
+          (cloudData.announcements.length > 0 || !silent)
+        ) {
+          setAnnouncements(cloudData.announcements);
+          saveAnnouncements(cloudData.announcements);
+        }
+        if (
+          Array.isArray(cloudData.youtube_items) &&
+          (cloudData.youtube_items.length > 0 || !silent)
+        ) {
+          setYoutubeItems(cloudData.youtube_items);
+          saveYouTubeList(cloudData.youtube_items);
+        }
+        if (cloudData.typography && typeof cloudData.typography === 'object') {
+          const mergedTypo: TypographySettings = {
+            ...DEFAULT_TYPOGRAPHY,
+            ...cloudData.typography,
+          };
+          lockedTypographyRef.current = mergedTypo;
+          saveTypographySettings(mergedTypo);
+          broadcastLiveState({
+            ...liveStateRef.current,
+            typography: mergedTypo,
+            updatedAt: Date.now(),
+          });
+        }
+
+        setSyncStatus('synced');
+        setLastSyncedAt(Date.now());
+        if (!silent) {
+          showToast('Data gereja berhasil diambil dari Cloud');
+        }
+      } finally {
+        setTimeout(() => {
+          cloudAutoSavePausedRef.current = false;
+        }, 400);
+      }
+    },
+    [broadcastLiveState, cloudUser, handleChurchLabelChange, handlePushToCloud, showToast]
+  );
+
+  const handleCloudSignedIn = useCallback(
+    async (user: User) => {
+      setCloudUser(user);
+      const admin = await checkIsCloudAdmin(user);
+      setIsCloudAdmin(admin);
+      await handlePullFromCloud(user, false);
+      cloudInitialPullDoneRef.current = true;
+    },
+    [handlePullFromCloud]
+  );
+
+  const handleCloudSignedOut = useCallback(() => {
+    setCloudUser(null);
+    setIsCloudAdmin(false);
+    setSyncStatus('idle');
+    setLastSyncedAt(null);
+    cloudInitialPullDoneRef.current = false;
+    showToast('Keluar dari akun Cloud. Data lokal tetap aman.');
+  }, [showToast]);
+
+  const handlePublishSelectedToCentral = useCallback(async () => {
+    if (!cloudUser || !isCloudAdmin || !selectedSong) return;
+    setPublishingCentral(true);
+    try {
+      const res = await publishSongToCentral(selectedSong, cloudUser.id);
+      if (res.ok) {
+        await handleRefreshCentral(true);
+        showToast(`"${selectedSong.title}" diterbitkan ke Katalog Pusat untuk semua gereja!`);
+      } else {
+        showToast(res.error || 'Gagal menerbitkan lagu ke pusat');
+      }
+    } finally {
+      setPublishingCentral(false);
+    }
+  }, [cloudUser, handleRefreshCentral, isCloudAdmin, selectedSong, showToast]);
+
+  // Cloud Bootstrapping: load central songs for all users + restore Supabase session if signed in
+  useEffect(() => {
+    if (!hydrated) return;
+
+    try {
+      const savedLabel = localStorage.getItem(CHURCH_LABEL_STORAGE_KEY);
+      if (savedLabel && savedLabel.trim()) {
+        setChurchLabel(savedLabel);
+      }
+    } catch {
+      // Ignore
+    }
+
+    void handleRefreshCentral(true);
+
+    const supabase = getSupabaseClient();
+    let active = true;
+
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!active) return;
+      const user = data.session?.user ?? null;
+      setCloudUser(user);
+      if (user) {
+        const admin = await checkIsCloudAdmin(user);
+        if (!active) return;
+        setIsCloudAdmin(admin);
+        await handlePullFromCloud(user, true);
+        if (!active) return;
+        cloudInitialPullDoneRef.current = true;
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      setCloudUser(user);
+      if (!user) {
+        setIsCloudAdmin(false);
+        setSyncStatus('idle');
+        cloudInitialPullDoneRef.current = false;
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [hydrated, handlePullFromCloud, handleRefreshCentral]);
+
+  // Debounced Auto-Sync to Supabase Cloud when signed in (offline-safe)
+  useEffect(() => {
+    if (!hydrated || !cloudUser || !cloudInitialPullDoneRef.current || cloudAutoSavePausedRef.current) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void handlePushToCloud(cloudUser, true);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [
+    hydrated,
+    cloudUser,
+    songs,
+    scheduleIds,
+    announcements,
+    youtubeItems,
+    liveState.typography,
+    churchLabel,
+    handlePushToCloud,
+  ]);
 
   // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search inside the unified Daftar Lagu tab
   useEffect(() => {
@@ -2069,6 +2370,11 @@ export const OperatorConsole: React.FC = () => {
   // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && cloudModalOpen) {
+        e.preventDefault();
+        setCloudModalOpen(false);
+        return;
+      }
       if (e.key === 'Escape' && studioPopupOpen) {
         e.preventDefault();
         setStudioPopupOpen(false);
@@ -2119,7 +2425,7 @@ export const OperatorConsole: React.FC = () => {
 
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (isTyping || editingSong !== undefined) return;
+      if (isTyping || editingSong !== undefined || cloudModalOpen) return;
 
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault();
@@ -2168,6 +2474,7 @@ export const OperatorConsole: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     editingSong,
+    cloudModalOpen,
     openTopMenu,
     studioPopupOpen,
     songs,
@@ -3679,6 +3986,36 @@ export const OperatorConsole: React.FC = () => {
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                              Cloud &amp; Database
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenTopMenu(null);
+                              setCloudModalOpen(true);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <Cloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                              <span className="font-medium truncate">
+                                {cloudUser ? 'Akun Cloud & Sinkronisasi' : 'Masuk / Sinkron Cloud'}
+                              </span>
+                            </span>
+                            <span
+                              className={`text-[10px] font-semibold shrink-0 ${
+                                cloudUser
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-neutral-500'
+                              }`}
+                            >
+                              {cloudUser ? 'Aktif' : 'Offline'}
+                            </span>
+                          </button>
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
+                          <div className="px-3 pt-1 pb-0.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                               Aplikasi Desktop
                             </p>
                           </div>
@@ -3784,6 +4121,33 @@ export const OperatorConsole: React.FC = () => {
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Cloud Sync Button */}
+          <button
+            type="button"
+            onClick={() => setCloudModalOpen(true)}
+            title={
+              cloudUser
+                ? `Worshell Cloud aktif (${cloudUser.email})`
+                : 'Masuk Worshell Cloud untuk sinkron data antar komputer'
+            }
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              cloudUser
+                ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20'
+                : 'border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-200 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400'
+            }`}
+          >
+            {syncStatus === 'syncing' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-500" />
+            ) : cloudUser ? (
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+            ) : (
+              <Cloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+            )}
+            <span className="hidden lg:inline max-w-[110px] truncate">
+              {cloudUser ? churchLabel || 'Cloud' : 'Cloud'}
+            </span>
+          </button>
+
           {/* Dark / Light Mode Toggle */}
           <button
             type="button"
@@ -6160,6 +6524,23 @@ export const OperatorConsole: React.FC = () => {
                     <Edit3 className="h-3.5 w-3.5" />
                     Edit Lirik
                   </button>
+
+                  {isCloudAdmin && (
+                    <button
+                      type="button"
+                      disabled={publishingCentral}
+                      onClick={() => void handlePublishSelectedToCentral()}
+                      title="Terbitkan lagu ini ke Katalog Pusat Supabase untuk semua pengguna Worshell"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {publishingCentral ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Cloud className="h-3.5 w-3.5" />
+                      )}
+                      Terbitkan ke Pusat
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -6397,6 +6778,31 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* CLOUD SYNC & AUTH MODAL */}
+      {cloudModalOpen && (
+        <CloudSyncModal
+          user={cloudUser}
+          isAdmin={isCloudAdmin}
+          churchLabel={churchLabel}
+          onChurchLabelChange={handleChurchLabelChange}
+          syncStatus={syncStatus}
+          lastSyncedAt={lastSyncedAt}
+          centralSongCount={centralSongCount}
+          localStats={{
+            customSongs: songs.filter((s) => s.source === 'custom').length,
+            schedule: scheduleIds.length,
+            announcements: announcements.length,
+            youtube: youtubeItems.length,
+          }}
+          onPushToCloud={() => handlePushToCloud(cloudUser, false)}
+          onPullFromCloud={() => handlePullFromCloud(cloudUser, false)}
+          onRefreshCentral={() => handleRefreshCentral(false)}
+          onSignedIn={handleCloudSignedIn}
+          onSignedOut={handleCloudSignedOut}
+          onClose={() => setCloudModalOpen(false)}
+        />
       )}
 
       {/* SONG EDITOR MODAL */}

@@ -1,0 +1,415 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Cloud,
+  Download,
+  Loader2,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import { getSupabaseClient } from '@/lib/supabaseCloud';
+
+interface CloudSyncModalProps {
+  user: User | null;
+  isAdmin: boolean;
+  churchLabel: string;
+  onChurchLabelChange: (label: string) => void;
+  syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  lastSyncedAt: number | null;
+  centralSongCount: number;
+  localStats: {
+    customSongs: number;
+    schedule: number;
+    announcements: number;
+    youtube: number;
+  };
+  onPushToCloud: () => Promise<void>;
+  onPullFromCloud: () => Promise<void>;
+  onRefreshCentral: () => Promise<void>;
+  onSignedIn: (user: User) => Promise<void>;
+  onSignedOut: () => void;
+  onClose: () => void;
+}
+
+export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
+  user,
+  isAdmin,
+  churchLabel,
+  onChurchLabelChange,
+  syncStatus,
+  lastSyncedAt,
+  centralSongCount,
+  localStats,
+  onPushToCloud,
+  onPullFromCloud,
+  onRefreshCentral,
+  onSignedIn,
+  onSignedOut,
+  onClose,
+}) => {
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signupChurch, setSignupChurch] = useState(churchLabel || '');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) return;
+
+    setSubmitting(true);
+    setErrorMsg('');
+    setInfoMsg('');
+
+    try {
+      const supabase = getSupabaseClient();
+      if (authMode === 'signup') {
+        if (password.length < 6) {
+          setErrorMsg('Kata sandi minimal 6 karakter.');
+          setSubmitting(false);
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+        });
+        if (error) {
+          setErrorMsg(error.message);
+        } else if (data.user && data.session) {
+          if (signupChurch.trim()) {
+            onChurchLabelChange(signupChurch.trim());
+          }
+          await onSignedIn(data.user);
+        } else {
+          setInfoMsg(
+            'Pendaftaran berhasil! Silakan cek inbox email Anda untuk konfirmasi, lalu masuk kembali.'
+          );
+          setAuthMode('login');
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (error) {
+          setErrorMsg(
+            error.message.includes('Invalid login')
+              ? 'Email atau kata sandi salah.'
+              : error.message
+          );
+        } else if (data.user) {
+          await onSignedIn(data.user);
+        }
+      }
+    } catch {
+      setErrorMsg('Gagal terhubung ke server Cloud. Periksa koneksi internet Anda.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setSubmitting(true);
+    try {
+      const supabase = getSupabaseClient();
+      await supabase.auth.signOut();
+      onSignedOut();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden text-xs"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 px-4 py-3 bg-slate-50 dark:bg-[#0e0e0e]">
+          <div className="flex items-center gap-2 min-w-0">
+            <Cloud className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+              Worshell Cloud &amp; Database
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+            Tutup
+          </button>
+        </div>
+
+        <div className="p-4 space-y-4">
+          {!user ? (
+            <>
+              <p className="text-[11.5px] text-slate-600 dark:text-neutral-400 leading-relaxed">
+                Masuk dengan akun gereja untuk menyinkronkan{' '}
+                <strong className="text-slate-900 dark:text-neutral-200">
+                  lagu custom, jadwal ibadah, pengumuman, &amp; daftar YouTube
+                </strong>{' '}
+                antar laptop rumah dan komputer gereja. Tetap 100% bisa dipakai offline.
+              </p>
+
+              {/* Auth Mode Switcher */}
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                  }}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                    authMode === 'login'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('signup');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                  }}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                    authMode === 'signup'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  Daftar Akun Gereja
+                </button>
+              </div>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-3">
+                {authMode === 'signup' && (
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                      Nama Gereja / Tim Multimedia
+                    </label>
+                    <input
+                      type="text"
+                      value={signupChurch}
+                      onChange={(e) => setSignupChurch(e.target.value)}
+                      placeholder="Contoh: GPdI / GBI / HKBP Multimedia"
+                      className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="multimedia@gereja.org"
+                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                    Kata Sandi
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimal 6 karakter"
+                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
+                    {errorMsg}
+                  </p>
+                )}
+
+                {infoMsg && (
+                  <p className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                    {infoMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 py-2.5 px-4 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {authMode === 'signup' ? 'Daftar & Aktifkan Cloud Sync' : 'Masuk ke Cloud'}
+                </button>
+              </form>
+
+              <div className="border-t border-slate-200 dark:border-neutral-800 pt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
+                <span>Katalog Lagu Pusat: {centralSongCount} lagu cloud</span>
+                <button
+                  type="button"
+                  onClick={() => void onRefreshCentral()}
+                  className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Muat Ulang
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Logged-in Account Info */}
+              <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/70 p-3 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {user.email}
+                      </p>
+                    </div>
+                    <p className="text-[10.5px] text-slate-500 dark:text-neutral-400 mt-0.5">
+                      {syncStatus === 'syncing'
+                        ? 'Sedang menyinkronkan...'
+                        : syncStatus === 'error'
+                        ? 'Sinkronisasi offline (akan coba lagi otomatis)'
+                        : lastSyncedAt
+                        ? `Tersinkronisasi • ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}`
+                        : 'Terhubung ke Supabase Cloud'}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+                      <ShieldCheck className="h-3 w-3" />
+                      Admin Pusat
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[10.5px] font-medium text-slate-500 dark:text-neutral-400">
+                    Nama Gereja / Workspace
+                  </label>
+                  <input
+                    type="text"
+                    value={churchLabel}
+                    onChange={(e) => onChurchLabelChange(e.target.value)}
+                    placeholder="Gereja Saya"
+                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Sync Summary */}
+              <div className="grid grid-cols-4 gap-1.5 text-center">
+                {[
+                  { label: 'Lagu Custom', value: localStats.customSongs },
+                  { label: 'Jadwal', value: localStats.schedule },
+                  { label: 'Warta', value: localStats.announcements },
+                  { label: 'YouTube', value: localStats.youtube },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 py-2 px-1"
+                  >
+                    <p className="text-sm font-bold text-slate-900 dark:text-white font-mono">
+                      {stat.value}
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-neutral-400">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Manual Push / Pull Controls */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={syncStatus === 'syncing'}
+                  onClick={() => void onPushToCloud()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2 px-3 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                >
+                  {syncStatus === 'syncing' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  Simpan ke Cloud
+                </button>
+                <button
+                  type="button"
+                  disabled={syncStatus === 'syncing'}
+                  onClick={() => void onPullFromCloud()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2 px-3 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Ambil dari Cloud
+                </button>
+              </div>
+
+              {/* Central Library Info */}
+              <div className="rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-950/50 px-3 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-800 dark:text-neutral-200">
+                    Katalog Lagu Pusat ({centralSongCount} lagu)
+                  </p>
+                  <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
+                    {isAdmin
+                      ? 'Sebagai Admin, Anda bisa klik "Terbitkan ke Pusat" di halaman lagu.'
+                      : 'Lagu baru dari pusat otomatis masuk ke daftar lagu Anda.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onRefreshCentral()}
+                  className="shrink-0 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                >
+                  Refresh
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleLogout()}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 py-2 px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+              >
+                {submitting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <LogOut className="h-3.5 w-3.5" />
+                )}
+                Keluar dari Akun Cloud
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
