@@ -45,7 +45,6 @@ import {
   Volume2,
   VolumeX,
   Mail,
-  Instagram,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -3433,21 +3432,8 @@ export const OperatorConsole: React.FC = () => {
                             }}
                             className="w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
                           >
-                            <Mail className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                            <Mail className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                             <span className="truncate">yoelsiahaan111@gmail.com</span>
-                          </a>
-                          <a
-                            href="https://instagram.com/shn_yoel"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setOpenTopMenu(null)}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
-                          >
-                            <span className="inline-flex items-center gap-2 min-w-0">
-                              <Instagram className="h-3.5 w-3.5 text-pink-500 shrink-0" />
-                              <span className="truncate">@shn_yoel</span>
-                            </span>
-                            <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" />
                           </a>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 py-1.5 space-y-0.5">
