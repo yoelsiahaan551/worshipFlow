@@ -48,6 +48,8 @@ import {
   Volume2,
   VolumeX,
   Mail,
+  Timer,
+  Columns2,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -280,7 +282,16 @@ export const OperatorConsole: React.FC = () => {
   const [altVersionIdx, setAltVersionIdx] = useState(0);
 
   // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
-  const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements'>('backgrounds');
+  const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements' | 'countdown'>('backgrounds');
+  const [dualScreenMode, setDualScreenMode] = useState<boolean>(true);
+  const dualScreenModeRef = useRef<boolean>(true);
+  const [previewState, setPreviewState] = useState<LiveProjectionState | null>(null);
+  const previewStateRef = useRef<LiveProjectionState | null>(null);
+  const [countdownMinutes, setCountdownMinutes] = useState<number>(5);
+  const [countdownTitle, setCountdownTitle] = useState<string>('IBADAH SEGERA DIMULAI');
+  const [countdownSubtitle, setCountdownSubtitle] = useState<string>(
+    'Selamat Datang • Tuhan Yesus Memberkati'
+  );
   const [studioPopupOpen, setStudioPopupOpen] = useState(false);
   const [openTopMenu, setOpenTopMenu] = useState<
     'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
@@ -389,6 +400,176 @@ export const OperatorConsole: React.FC = () => {
     }
   }, []);
 
+  const toggleDualScreenMode = useCallback((next: boolean) => {
+    setDualScreenMode(next);
+    dualScreenModeRef.current = next;
+    try {
+      localStorage.setItem('worshell_dual_screen_v1', next ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+    showToast(
+      next
+        ? 'Mode 2 Layar aktif (Preview kiri & Live kanan — klik Go Live untuk menayangkan)'
+        : 'Mode 1 Layar aktif (klik slide langsung tayang ke proyektor)'
+    );
+  }, [showToast]);
+
+  const stageOrBroadcast = useCallback(
+    (candidateState: LiveProjectionState, forceLive = false) => {
+      const normalized: LiveProjectionState = {
+        ...candidateState,
+        typography: { ...lockedTypographyRef.current },
+        updatedAt: Date.now(),
+      };
+      setPreviewState(normalized);
+      previewStateRef.current = normalized;
+
+      const curLive = liveStateRef.current;
+      const sameActiveSource =
+        Boolean(normalized.songId) &&
+        curLive.songId === normalized.songId &&
+        curLive.contentType === normalized.contentType;
+
+      if (!dualScreenModeRef.current || forceLive || sameActiveSource) {
+        broadcastLiveState(normalized);
+      }
+    },
+    [broadcastLiveState]
+  );
+
+  const goLiveFromPreview = useCallback(() => {
+    const staged = previewStateRef.current;
+    if (!staged) return;
+    let nextToGoLive: LiveProjectionState = {
+      ...staged,
+      mode: 'live',
+      typography: { ...lockedTypographyRef.current },
+      updatedAt: Date.now(),
+    };
+    if (staged.contentType === 'countdown') {
+      const dur = Math.max(10, staged.countdownDurationSec ?? countdownMinutes * 60);
+      nextToGoLive = {
+        ...nextToGoLive,
+        countdownDurationSec: dur,
+        countdownPaused: false,
+        countdownTargetAt: Date.now() + dur * 1000,
+      };
+    }
+    setPreviewState(nextToGoLive);
+    previewStateRef.current = nextToGoLive;
+    broadcastLiveState(nextToGoLive);
+    showToast(
+      nextToGoLive.songTitle
+        ? `Go Live: "${nextToGoLive.songTitle}" sedang tayang`
+        : 'Go Live ke Proyektor!'
+    );
+  }, [broadcastLiveState, countdownMinutes, showToast]);
+
+  const buildCountdownState = useCallback(
+    (durationSec: number, startImmediately: boolean): LiveProjectionState => {
+      const safeDur = Math.max(10, Math.round(durationSec));
+      const cleanTitle = countdownTitle.trim() || 'IBADAH SEGERA DIMULAI';
+      const cleanSub = countdownSubtitle.trim();
+      return {
+        ...liveStateRef.current,
+        contentType: 'countdown',
+        countdownDurationSec: safeDur,
+        countdownPaused: !startImmediately,
+        countdownTargetAt: startImmediately ? Date.now() + safeDur * 1000 : undefined,
+        countdownTitle: cleanTitle,
+        countdownSubtitle: cleanSub || undefined,
+        scriptureReference: undefined,
+        announcementTitle: undefined,
+        announcementFooter: undefined,
+        announcementImageUrl: undefined,
+        mediaId: undefined,
+        mediaUrl: undefined,
+        mediaType: undefined,
+        youtubeVideoId: undefined,
+        pptTitle: undefined,
+        pptImageUrl: undefined,
+        songId: `countdown:${safeDur}`,
+        songTitle: `Countdown ${Math.round(safeDur / 60)} Menit`,
+        songArtist: cleanTitle,
+        slideIndex: 0,
+        slideLabel: 'Countdown',
+        slideLines: [],
+        totalSlides: 1,
+        mode: 'live',
+        updatedAt: Date.now(),
+      };
+    },
+    [countdownTitle, countdownSubtitle]
+  );
+
+  const stageCountdown = useCallback(
+    (minutes?: number) => {
+      const mins = Math.max(1, Math.min(180, minutes ?? countdownMinutes));
+      setCountdownMinutes(mins);
+      const next = buildCountdownState(mins * 60, false);
+      setPreviewState(next);
+      previewStateRef.current = next;
+      if (!dualScreenModeRef.current) {
+        const liveNext = buildCountdownState(mins * 60, true);
+        setPreviewState(liveNext);
+        previewStateRef.current = liveNext;
+        broadcastLiveState(liveNext);
+        showToast(`Countdown ${mins} menit dimulai di proyektor!`);
+      } else {
+        showToast(`Countdown ${mins} menit siap di Preview — klik Go Live untuk memulai!`);
+      }
+    },
+    [countdownMinutes, buildCountdownState, broadcastLiveState, showToast]
+  );
+
+  const startCountdownLive = useCallback(
+    (minutes?: number) => {
+      const mins = Math.max(1, Math.min(180, minutes ?? countdownMinutes));
+      setCountdownMinutes(mins);
+      const liveNext = buildCountdownState(mins * 60, true);
+      setPreviewState(liveNext);
+      previewStateRef.current = liveNext;
+      broadcastLiveState(liveNext);
+      showToast(`Countdown ${mins} menit dimulai di proyektor!`);
+    },
+    [countdownMinutes, buildCountdownState, broadcastLiveState, showToast]
+  );
+
+  const togglePauseLiveCountdown = useCallback(() => {
+    const cur = liveStateRef.current;
+    if (cur.contentType !== 'countdown') return;
+    if (cur.countdownPaused) {
+      const rem = Math.max(1, cur.countdownDurationSec ?? countdownMinutes * 60);
+      const resumed: LiveProjectionState = {
+        ...cur,
+        countdownPaused: false,
+        countdownTargetAt: Date.now() + rem * 1000,
+        mode: 'live',
+        updatedAt: Date.now(),
+      };
+      setPreviewState(resumed);
+      previewStateRef.current = resumed;
+      broadcastLiveState(resumed);
+      showToast('Countdown dilanjutkan');
+    } else {
+      const rem = cur.countdownTargetAt
+        ? Math.max(0, Math.ceil((cur.countdownTargetAt - Date.now()) / 1000))
+        : cur.countdownDurationSec ?? 0;
+      const paused: LiveProjectionState = {
+        ...cur,
+        countdownPaused: true,
+        countdownDurationSec: rem,
+        countdownTargetAt: undefined,
+        updatedAt: Date.now(),
+      };
+      setPreviewState(paused);
+      previewStateRef.current = paused;
+      broadcastLiveState(paused);
+      showToast('Countdown dijeda');
+    }
+  }, [broadcastLiveState, countdownMinutes, showToast]);
+
   // Hydration + Theme + BroadcastChannel
   useEffect(() => {
     try {
@@ -396,8 +577,13 @@ export const OperatorConsole: React.FC = () => {
       if (savedTheme === 'light' || savedTheme === 'dark') {
         applyTheme(savedTheme);
       }
+      const savedDual = localStorage.getItem('worshell_dual_screen_v1');
+      if (savedDual === '0') {
+        setDualScreenMode(false);
+        dualScreenModeRef.current = false;
+      }
     } catch {
-      // Default dark
+      // Default dark + dual screen
     }
 
     const initialSongs = loadSongs();
@@ -1075,30 +1261,35 @@ export const OperatorConsole: React.FC = () => {
       const nextMode: ProjectionMode =
         !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
-      broadcastLiveState({
-        ...liveStateRef.current,
-        contentType: 'scripture',
-        scriptureReference: slide.reference,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        mediaId: undefined,
-        mediaUrl: undefined,
-        mediaType: undefined,
-        pptTitle: undefined,
-        pptImageUrl: undefined,
-        songId: `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`,
-        songTitle: `${bibleBook.name} ${bibleChapter}`,
-        songArtist: bibleTranslation,
-        slideIndex: safeIdx,
-        slideLabel: slide.label,
-        slideLines: slide.lines,
-        totalSlides: bibleSlides.length,
-        mode: nextMode,
-        updatedAt: Date.now(),
-      });
+      stageOrBroadcast(
+        {
+          ...liveStateRef.current,
+          contentType: 'scripture',
+          scriptureReference: slide.reference,
+          announcementTitle: undefined,
+          announcementFooter: undefined,
+          announcementImageUrl: undefined,
+          mediaId: undefined,
+          mediaUrl: undefined,
+          mediaType: undefined,
+          pptTitle: undefined,
+          pptImageUrl: undefined,
+          youtubeVideoId: undefined,
+          countdownTargetAt: undefined,
+          songId: `bible:${bibleTranslation}:${bibleBook.id}:${bibleChapter}`,
+          songTitle: `${bibleBook.name} ${bibleChapter}`,
+          songArtist: bibleTranslation,
+          slideIndex: safeIdx,
+          slideLabel: slide.label,
+          slideLines: slide.lines,
+          totalSlides: bibleSlides.length,
+          mode: nextMode,
+          updatedAt: Date.now(),
+        },
+        forceLive
+      );
     },
-    [bibleSlides, bibleTranslation, bibleBook.id, bibleBook.name, bibleChapter, broadcastLiveState]
+    [bibleSlides, bibleTranslation, bibleBook.id, bibleBook.name, bibleChapter, stageOrBroadcast]
   );
 
   const projectSingleBibleHit = useCallback(
@@ -1113,7 +1304,7 @@ export const OperatorConsole: React.FC = () => {
       const currentMode = liveStateRef.current.mode;
       const nextMode: ProjectionMode = currentMode !== 'live' ? currentMode : 'live';
       const ref = `${hit.bookName} ${hit.chapter}:${hit.verse} (${hit.translation})`;
-      broadcastLiveState({
+      stageOrBroadcast({
         ...liveStateRef.current,
         contentType: 'scripture',
         scriptureReference: ref,
@@ -1125,6 +1316,8 @@ export const OperatorConsole: React.FC = () => {
         mediaType: undefined,
         pptTitle: undefined,
         pptImageUrl: undefined,
+        youtubeVideoId: undefined,
+        countdownTargetAt: undefined,
         songId: `bible:${hit.translation}:${hit.bookId}:${hit.chapter}`,
         songTitle: `${hit.bookName} ${hit.chapter}`,
         songArtist: hit.translation,
@@ -1136,7 +1329,7 @@ export const OperatorConsole: React.FC = () => {
         updatedAt: Date.now(),
       });
     },
-    [broadcastLiveState]
+    [stageOrBroadcast]
   );
 
   const handleJumpToParsedRef = async () => {
@@ -1483,31 +1676,71 @@ export const OperatorConsole: React.FC = () => {
       const nextMode: ProjectionMode =
         !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
-      broadcastLiveState({
-        ...liveStateRef.current,
-        contentType: 'song',
-        scriptureReference: undefined,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        mediaId: undefined,
-        mediaUrl: undefined,
-        mediaType: undefined,
-        pptTitle: undefined,
-        pptImageUrl: undefined,
-        songId: song.id,
-        songTitle: song.title,
-        songArtist: song.artist,
-        slideIndex: safeIndex,
-        slideLabel: slide.label,
-        slideLines: slide.lines,
-        totalSlides: slides.length,
-        mode: nextMode,
-        updatedAt: Date.now(),
-      });
+      stageOrBroadcast(
+        {
+          ...liveStateRef.current,
+          contentType: 'song',
+          scriptureReference: undefined,
+          announcementTitle: undefined,
+          announcementFooter: undefined,
+          announcementImageUrl: undefined,
+          mediaId: undefined,
+          mediaUrl: undefined,
+          mediaType: undefined,
+          pptTitle: undefined,
+          pptImageUrl: undefined,
+          youtubeVideoId: undefined,
+          countdownTargetAt: undefined,
+          songId: song.id,
+          songTitle: song.title,
+          songArtist: song.artist,
+          slideIndex: safeIndex,
+          slideLabel: slide.label,
+          slideLines: slide.lines,
+          totalSlides: slides.length,
+          mode: nextMode,
+          updatedAt: Date.now(),
+        },
+        forceLive
+      );
     },
-    [broadcastLiveState]
+    [stageOrBroadcast]
   );
+
+  // In 2-screen Preview+Live mode, selecting a different song in the library automatically loads its Slide 1 into Preview without disturbing Live
+  useEffect(() => {
+    if (!dualScreenMode || !selectedSong) return;
+    if (previewStateRef.current?.songId === selectedSong.id) return;
+    const slides = parseLyricsToSlides(selectedSong.rawLyrics);
+    if (slides.length === 0) return;
+    const staged: LiveProjectionState = {
+      ...liveStateRef.current,
+      contentType: 'song',
+      scriptureReference: undefined,
+      announcementTitle: undefined,
+      announcementFooter: undefined,
+      announcementImageUrl: undefined,
+      mediaId: undefined,
+      mediaUrl: undefined,
+      mediaType: undefined,
+      pptTitle: undefined,
+      pptImageUrl: undefined,
+      youtubeVideoId: undefined,
+      countdownTargetAt: undefined,
+      songId: selectedSong.id,
+      songTitle: selectedSong.title,
+      songArtist: selectedSong.artist,
+      slideIndex: 0,
+      slideLabel: slides[0].label,
+      slideLines: slides[0].lines,
+      totalSlides: slides.length,
+      mode: 'live',
+      typography: { ...lockedTypographyRef.current },
+      updatedAt: Date.now(),
+    };
+    setPreviewState(staged);
+    previewStateRef.current = staged;
+  }, [dualScreenMode, selectedSong]);
 
   const projectAnnouncement = useCallback(
     (item: AnnouncementSlide, idx: number, total: number, forceLive = false) => {
@@ -1520,30 +1753,35 @@ export const OperatorConsole: React.FC = () => {
         .map((l) => l.trim())
         .filter((l) => l.length > 0);
 
-      broadcastLiveState({
-        ...liveStateRef.current,
-        contentType: 'announcement',
-        scriptureReference: undefined,
-        announcementTitle: item.title.trim(),
-        announcementFooter: item.footer?.trim() || undefined,
-        announcementImageUrl: item.imageUrl || undefined,
-        mediaId: undefined,
-        mediaUrl: undefined,
-        mediaType: undefined,
-        pptTitle: undefined,
-        pptImageUrl: undefined,
-        songId: `ann:${item.id}`,
-        songTitle: item.title.trim() || 'Pengumuman',
-        songArtist: 'Warta Jemaat',
-        slideIndex: idx,
-        slideLabel: 'Pengumuman',
-        slideLines: lines,
-        totalSlides: total,
-        mode: nextMode,
-        updatedAt: Date.now(),
-      });
+      stageOrBroadcast(
+        {
+          ...liveStateRef.current,
+          contentType: 'announcement',
+          scriptureReference: undefined,
+          announcementTitle: item.title.trim(),
+          announcementFooter: item.footer?.trim() || undefined,
+          announcementImageUrl: item.imageUrl || undefined,
+          mediaId: undefined,
+          mediaUrl: undefined,
+          mediaType: undefined,
+          pptTitle: undefined,
+          pptImageUrl: undefined,
+          youtubeVideoId: undefined,
+          countdownTargetAt: undefined,
+          songId: `ann:${item.id}`,
+          songTitle: item.title.trim() || 'Pengumuman',
+          songArtist: 'Warta Jemaat',
+          slideIndex: idx,
+          slideLabel: 'Pengumuman',
+          slideLines: lines,
+          totalSlides: total,
+          mode: nextMode,
+          updatedAt: Date.now(),
+        },
+        forceLive
+      );
     },
-    [broadcastLiveState]
+    [stageOrBroadcast]
   );
 
   const handleUpdateAnnouncement = (id: string, patch: Partial<AnnouncementSlide>) => {
@@ -1648,31 +1886,36 @@ export const OperatorConsole: React.FC = () => {
       const activeList = listSnapshot || mediaItems;
       const idx = Math.max(0, activeList.findIndex((m) => m.id === item.id));
 
-      broadcastLiveState({
-        ...liveStateRef.current,
-        contentType: 'media',
-        mediaId: item.id,
-        mediaUrl: item.url,
-        mediaType: item.type,
-        mediaMuted: false,
-        scriptureReference: undefined,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        pptTitle: undefined,
-        pptImageUrl: undefined,
-        songId: `media:${item.id}`,
-        songTitle: item.name,
-        songArtist: item.type === 'video' ? 'Video Media' : 'Gambar Media',
-        slideIndex: idx,
-        slideLabel: item.type === 'video' ? 'Video' : 'Gambar',
-        slideLines: [],
-        totalSlides: Math.max(1, activeList.length),
-        mode: nextMode,
-        updatedAt: Date.now(),
-      });
+      stageOrBroadcast(
+        {
+          ...liveStateRef.current,
+          contentType: 'media',
+          mediaId: item.id,
+          mediaUrl: item.url,
+          mediaType: item.type,
+          mediaMuted: false,
+          scriptureReference: undefined,
+          announcementTitle: undefined,
+          announcementFooter: undefined,
+          announcementImageUrl: undefined,
+          pptTitle: undefined,
+          pptImageUrl: undefined,
+          youtubeVideoId: undefined,
+          countdownTargetAt: undefined,
+          songId: `media:${item.id}`,
+          songTitle: item.name,
+          songArtist: item.type === 'video' ? 'Video Media' : 'Gambar Media',
+          slideIndex: idx,
+          slideLabel: item.type === 'video' ? 'Video' : 'Gambar',
+          slideLines: [],
+          totalSlides: Math.max(1, activeList.length),
+          mode: nextMode,
+          updatedAt: Date.now(),
+        },
+        forceLive
+      );
     },
-    [broadcastLiveState, broadcastMediaBlob, mediaItems]
+    [stageOrBroadcast, broadcastMediaBlob, mediaItems]
   );
 
   const projectPptSlide = useCallback(
@@ -1684,31 +1927,35 @@ export const OperatorConsole: React.FC = () => {
       const nextMode: ProjectionMode =
         !forceLive && currentMode !== 'live' ? currentMode : 'live';
 
-      broadcastLiveState({
-        ...liveStateRef.current,
-        contentType: 'ppt',
-        pptTitle: slide.title,
-        pptImageUrl: slide.imageUrl,
-        scriptureReference: undefined,
-        announcementTitle: undefined,
-        announcementFooter: undefined,
-        announcementImageUrl: undefined,
-        mediaId: undefined,
-        mediaUrl: undefined,
-        mediaType: undefined,
-        youtubeVideoId: undefined,
-        songId: `ppt:${deck.id}`,
-        songTitle: deck.name,
-        songArtist: 'PowerPoint',
-        slideIndex: safeIdx,
-        slideLabel: `Slide ${safeIdx + 1}`,
-        slideLines: slide.lines,
-        totalSlides: deck.slides.length,
-        mode: nextMode,
-        updatedAt: Date.now(),
-      });
+      stageOrBroadcast(
+        {
+          ...liveStateRef.current,
+          contentType: 'ppt',
+          pptTitle: slide.title,
+          pptImageUrl: slide.imageUrl,
+          scriptureReference: undefined,
+          announcementTitle: undefined,
+          announcementFooter: undefined,
+          announcementImageUrl: undefined,
+          mediaId: undefined,
+          mediaUrl: undefined,
+          mediaType: undefined,
+          youtubeVideoId: undefined,
+          countdownTargetAt: undefined,
+          songId: `ppt:${deck.id}`,
+          songTitle: deck.name,
+          songArtist: 'PowerPoint',
+          slideIndex: safeIdx,
+          slideLabel: `Slide ${safeIdx + 1}`,
+          slideLines: slide.lines,
+          totalSlides: deck.slides.length,
+          mode: nextMode,
+          updatedAt: Date.now(),
+        },
+        forceLive
+      );
     },
-    [broadcastLiveState]
+    [stageOrBroadcast]
   );
 
   const selectedYoutubeItem = useMemo(
@@ -2215,11 +2462,24 @@ export const OperatorConsole: React.FC = () => {
 
   const setBackground = useCallback(
     (presetId: BackgroundPresetId, customUrl?: string, customType?: 'image' | 'video') => {
+      const nextCustomUrl = customUrl ?? liveStateRef.current.customBackgroundUrl;
+      const nextCustomType = customType ?? liveStateRef.current.customBackgroundType;
+      if (previewStateRef.current) {
+        const nextPreview: LiveProjectionState = {
+          ...previewStateRef.current,
+          backgroundId: presetId,
+          customBackgroundUrl: nextCustomUrl,
+          customBackgroundType: nextCustomType,
+          updatedAt: Date.now(),
+        };
+        setPreviewState(nextPreview);
+        previewStateRef.current = nextPreview;
+      }
       broadcastLiveState({
         ...liveStateRef.current,
         backgroundId: presetId,
-        customBackgroundUrl: customUrl ?? liveStateRef.current.customBackgroundUrl,
-        customBackgroundType: customType ?? liveStateRef.current.customBackgroundType,
+        customBackgroundUrl: nextCustomUrl,
+        customBackgroundType: nextCustomType,
         updatedAt: Date.now(),
       });
     },
@@ -2234,6 +2494,15 @@ export const OperatorConsole: React.FC = () => {
       };
       lockedTypographyRef.current = nextTypography;
       saveTypographySettings(nextTypography);
+      if (previewStateRef.current) {
+        const nextPreview: LiveProjectionState = {
+          ...previewStateRef.current,
+          typography: nextTypography,
+          updatedAt: Date.now(),
+        };
+        setPreviewState(nextPreview);
+        previewStateRef.current = nextPreview;
+      }
       broadcastLiveState({
         ...liveStateRef.current,
         typography: nextTypography,
@@ -2540,6 +2809,9 @@ export const OperatorConsole: React.FC = () => {
       } else if (e.key === 'l' || e.key === 'L') {
         e.preventDefault();
         setProjectionMode(liveStateRef.current.mode === 'logo' ? 'live' : 'logo');
+      } else if ((e.key === 'g' || e.key === 'G') && dualScreenModeRef.current) {
+        e.preventDefault();
+        goLiveFromPreview();
       } else if (e.key === 'Escape' && singleScreenFullscreen) {
         e.preventDefault();
         toggleSingleScreenFullscreen();
@@ -2589,6 +2861,7 @@ export const OperatorConsole: React.FC = () => {
     centerView,
     selectedPptDeck,
     projectPptSlide,
+    goLiveFromPreview,
   ]);
 
   const handleSaveSong = (saved: Song) => {
@@ -2955,24 +3228,41 @@ export const OperatorConsole: React.FC = () => {
       ? 'Sambutan'
       : 'Gelap';
 
-  const liveNowSummary =
-    liveState.mode === 'logo'
+  const formatStateSummary = (st: LiveProjectionState): string =>
+    st.mode === 'logo'
       ? 'Layar Sambutan'
-      : liveState.mode === 'clear'
+      : st.mode === 'clear'
       ? 'Background Saja (Clear)'
-      : liveState.mode === 'black'
+      : st.mode === 'black'
       ? 'Layar Gelap'
-      : liveState.contentType === 'ppt'
-      ? `PPT: ${liveState.songTitle || 'Presentasi'} • Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
-      : liveState.contentType === 'media'
-      ? `${liveState.mediaType === 'video' ? 'Video' : 'Gambar'}: ${liveState.songTitle || 'Media'}`
-      : liveState.contentType === 'announcement'
-      ? `Pengumuman: ${liveState.announcementTitle || liveState.songTitle || 'Warta Jemaat'}`
-      : liveState.contentType === 'scripture'
-      ? liveState.scriptureReference || 'Ayat Alkitab'
-      : liveState.songTitle
-      ? `${liveState.songTitle} • Slide ${liveState.slideIndex + 1}/${liveState.totalSlides}`
+      : st.contentType === 'countdown'
+      ? `Countdown • ${st.countdownTitle || 'Ibadah Segera Dimulai'}`
+      : st.contentType === 'ppt'
+      ? `PPT: ${st.songTitle || 'Presentasi'} • Slide ${st.slideIndex + 1}/${st.totalSlides}`
+      : st.contentType === 'media'
+      ? `${st.mediaType === 'video' ? 'Video' : 'Gambar'}: ${st.songTitle || 'Media'}`
+      : st.contentType === 'youtube'
+      ? `YouTube: ${st.songTitle || 'Video'}`
+      : st.contentType === 'announcement'
+      ? `Pengumuman: ${st.announcementTitle || st.songTitle || 'Warta Jemaat'}`
+      : st.contentType === 'scripture'
+      ? st.scriptureReference || 'Ayat Alkitab'
+      : st.songTitle
+      ? `${st.songTitle} • Slide ${st.slideIndex + 1}/${st.totalSlides}`
       : 'Belum ada slide dipilih';
+
+  const liveNowSummary = formatStateSummary(liveState);
+  const effectivePreviewState = previewState ?? liveState;
+  const previewNowSummary = formatStateSummary(effectivePreviewState);
+  const hasPendingPreview = Boolean(
+    dualScreenMode &&
+      previewState &&
+      (previewState.songId !== liveState.songId ||
+        previewState.slideIndex !== liveState.slideIndex ||
+        previewState.contentType !== liveState.contentType ||
+        liveState.mode !== 'live' ||
+        (previewState.contentType === 'countdown' && previewState.countdownPaused))
+  );
 
   const getCategoryBadgeStyle = (group: WorshipCategory) => {
     switch (group) {
@@ -3075,7 +3365,7 @@ export const OperatorConsole: React.FC = () => {
                           className={inPopup ? "h-20 w-full relative overflow-hidden" : "h-12 w-full relative overflow-hidden"}
                           style={{ background: preset.previewGradient }}
                         >
-                          {(preset.thumbnailUrl || preset.youtubeId) && (
+                          {(preset.thumbnailUrl || preset.youtubeId) ? (
                             <>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
@@ -3091,7 +3381,11 @@ export const OperatorConsole: React.FC = () => {
                                 {preset.youtubeId ? 'YT' : 'HD'}
                               </span>
                             </>
-                          )}
+                          ) : preset.mood === 'Motion HD' ? (
+                            <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-sky-300 tracking-wide">
+                              MOTION
+                            </span>
+                          ) : null}
                           {active && (
                             <span className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-sky-500 text-white">
                               <Check className="h-3 w-3 stroke-[3]" />
@@ -3374,7 +3668,7 @@ export const OperatorConsole: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ) : (
+            ) : studioTab === 'announcements' ? (
               /* PENGUMUMAN (WARTA JEMAAT, PERSEMBAHAN, INFO BEBAS + QRIS/GAMBAR) */
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -3542,6 +3836,168 @@ export const OperatorConsole: React.FC = () => {
                     );
                   })
                 )}
+              </div>
+            ) : (
+              /* COUNTDOWN IBADAH (5 / 10 / 15 MENIT + WELCOME) */
+              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      Countdown Menuju Ibadah
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                      Hitung mundur sinkron otomatis ke proyektor &amp; 100% jalan offline.
+                    </p>
+                  </div>
+                  {liveState.contentType === 'countdown' && liveState.mode === 'live' && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={togglePauseLiveCountdown}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 hover:border-sky-500 transition cursor-pointer"
+                      >
+                        {liveState.countdownPaused ? (
+                          <>
+                            <Play className="h-3 w-3 text-emerald-500" />
+                            Lanjut
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="h-3 w-3 text-amber-500" />
+                            Jeda
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startCountdownLive(countdownMinutes)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-800 dark:text-neutral-200 hover:border-sky-500 transition cursor-pointer"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Ulang
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Preset Durations */}
+                <div className="space-y-1.5">
+                  <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-neutral-400">
+                    Pilih Durasi Cepat
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[3, 5, 10, 15].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setCountdownMinutes(m)}
+                        className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                          countdownMinutes === m
+                            ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                            : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 hover:border-sky-400'
+                        }`}
+                      >
+                        {m} Menit
+                      </button>
+                    ))}
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-1">
+                      <input
+                        type="number"
+                        min={1}
+                        max={180}
+                        value={countdownMinutes}
+                        onChange={(e) =>
+                          setCountdownMinutes(
+                            Math.max(1, Math.min(180, parseInt(e.target.value, 10) || 1))
+                          )
+                        }
+                        aria-label="Durasi custom menit"
+                        className="w-12 bg-transparent text-center text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                      />
+                      <span className="text-[10.5px] text-slate-500 dark:text-neutral-400">mnt</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Title & Subtitle */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="block text-[10.5px] font-semibold text-slate-500 dark:text-neutral-400">
+                      Judul Atas
+                    </label>
+                    <input
+                      type="text"
+                      value={countdownTitle}
+                      onChange={(e) => setCountdownTitle(e.target.value)}
+                      placeholder="IBADAH SEGERA DIMULAI"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-neutral-100 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[10.5px] font-semibold text-slate-500 dark:text-neutral-400">
+                      Pesan Bawah
+                    </label>
+                    <input
+                      type="text"
+                      value={countdownSubtitle}
+                      onChange={(e) => setCountdownSubtitle(e.target.value)}
+                      placeholder="Selamat Datang • Tuhan Yesus Memberkati"
+                      className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-1.5 text-xs text-slate-900 dark:text-neutral-100 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Quick Motion Background Pairings */}
+                <div className="space-y-1.5">
+                  <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-neutral-400">
+                    Pasangkan Background Motion
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'light-rings-welcome', label: 'Light Rings Welcome' },
+                        { id: 'neon-liquid-waves', label: 'Neon Liquid Waves' },
+                        { id: 'worship-light-beams', label: 'Cathedral Beams' },
+                        { id: 'violet-silk-flow', label: 'Violet Silk Flow' },
+                      ] as const
+                    ).map((bgOpt) => (
+                      <button
+                        key={bgOpt.id}
+                        type="button"
+                        onClick={() => setBackground(bgOpt.id)}
+                        className={`rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                          liveState.backgroundId === bgOpt.id
+                            ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                            : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-600 dark:text-neutral-300 hover:border-sky-400'
+                        }`}
+                      >
+                        {bgOpt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {dualScreenMode && (
+                    <button
+                      type="button"
+                      onClick={() => stageCountdown(countdownMinutes)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 transition cursor-pointer"
+                    >
+                      <Timer className="h-3.5 w-3.5" />
+                      Siapkan di Preview
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => startCountdownLive(countdownMinutes)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Mulai Countdown (Live)
+                  </button>
+                </div>
               </div>
             )}
     </>
@@ -5659,22 +6115,66 @@ export const OperatorConsole: React.FC = () => {
           )}
         </section>
 
-        {/* ================= KOLOM 2 (TENGAH — UTAMA): MONITOR PROYEKTOR, BACKGROUND & TEKS ================= */}
+        {/* ================= KOLOM 2 (TENGAH — UTAMA): MONITOR PROYEKTOR (PREVIEW + LIVE), BACKGROUND & TEKS ================= */}
         <section className="flex flex-col min-h-[460px] lg:min-h-0 lg:overflow-hidden bg-white dark:bg-[#060606]">
-          {/* LIVE MONITOR PREVIEW — PINNED / FIXED AT TOP (NEVER SCROLLS AWAY) */}
+          {/* DUAL / SINGLE MONITOR — PINNED / FIXED AT TOP (NEVER SCROLLS AWAY) */}
           <div className="shrink-0 px-3 py-2 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#0e0e0e]">
             <div className="w-full space-y-2">
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[11px] flex-wrap">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
-                    Monitor Proyektor
-                  </span>
-                  <span className="text-slate-300 dark:text-neutral-700 shrink-0">•</span>
-                  <span className="min-w-0 truncate font-semibold text-slate-700 dark:text-neutral-300">
-                    {liveNowSummary}
-                  </span>
+                  {/* 2 Layar (Preview + Live) vs 1 Layar Mode Toggle */}
+                  <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleDualScreenMode(true)}
+                      title="Mode 2 Layar ala EasyWorship: Preview (kiri) untuk persiapan, Live (kanan) tayang ke proyektor"
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                        dualScreenMode
+                          ? 'bg-sky-600 text-white'
+                          : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <Columns2 className="h-3 w-3" />
+                      2 Layar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleDualScreenMode(false)}
+                      title="Mode 1 Layar langsung: setiap klik slide langsung tampil di proyektor"
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                        !dualScreenMode
+                          ? 'bg-slate-800 dark:bg-neutral-700 text-white'
+                          : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      1 Layar
+                    </button>
+                  </div>
+
+                  {!dualScreenMode && (
+                    <span className="min-w-0 truncate font-semibold text-slate-700 dark:text-neutral-300">
+                      {liveNowSummary}
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {dualScreenMode && (
+                    <button
+                      type="button"
+                      onClick={goLiveFromPreview}
+                      title="Tayangkan isi Preview (kiri) ke Live Proyektor (kanan) — Shortcut: G"
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                        hasPendingPreview
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/30 ring-2 ring-emerald-400/40'
+                          : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                      }`}
+                    >
+                      <Play className="h-3 w-3 fill-current" />
+                      <span>Go Live</span>
+                    </button>
+                  )}
+
                   {liveState.contentType === 'media' && liveState.mediaType === 'video' && (
                     <button
                       type="button"
@@ -5719,23 +6219,77 @@ export const OperatorConsole: React.FC = () => {
                         }`}
                       />
                       {liveState.mode === 'live'
-                        ? 'Sedang Tayang'
-                        : `Tayang • ${projectorModeLabel}`}
+                        ? 'Tayang'
+                        : projectorModeLabel}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* True 16:9 Full-Width Dominant Live Preview Canvas */}
-              <div
-                className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
-                  projectorConnected && liveState.mode === 'live'
-                    ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
-                    : 'border-slate-300 dark:border-neutral-700/80'
-                }`}
-              >
-                <SlideCanvas state={liveState} isPreview className="h-full w-full" />
-              </div>
+              {/* Dual-Monitor (Preview + Live) OR Single Full-Width Monitor */}
+              {dualScreenMode ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {/* LEFT: PREVIEW OUTPUT (Persiapan Operator — belum tampil di proyektor) */}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
+                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 shrink-0">
+                        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                        Preview
+                      </span>
+                      <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
+                        {previewNowSummary}
+                      </span>
+                    </div>
+                    <div
+                      onDoubleClick={goLiveFromPreview}
+                      title="Klik ganda untuk langsung Go Live ke Proyektor"
+                      className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition cursor-pointer ${
+                        hasPendingPreview
+                          ? 'border-sky-500/80 ring-1 ring-sky-400/35'
+                          : 'border-slate-300 dark:border-neutral-800'
+                      }`}
+                    >
+                      <SlideCanvas
+                        state={effectivePreviewState}
+                        isPreview
+                        className="h-full w-full"
+                      />
+                    </div>
+                  </div>
+
+                  {/* RIGHT: LIVE OUTPUT (Sedang Tayang di Proyektor Jemaat) */}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5 px-0.5 text-[10px]">
+                      <span className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Live Output
+                      </span>
+                      <span className="truncate text-slate-500 dark:text-neutral-400 font-medium">
+                        {liveNowSummary}
+                      </span>
+                    </div>
+                    <div
+                      className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-sm transition ${
+                        liveState.mode === 'live'
+                          ? 'border-emerald-500/75 ring-1 ring-emerald-500/25'
+                          : 'border-slate-300 dark:border-neutral-800'
+                      }`}
+                    >
+                      <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
+                    projectorConnected && liveState.mode === 'live'
+                      ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
+                      : 'border-slate-300 dark:border-neutral-700/80'
+                  }`}
+                >
+                  <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+                </div>
+              )}
 
               {/* Single-Row Pro Control Toolbar: Prev/Next | 4 Output Modes | Style Teks + Color */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -5900,7 +6454,7 @@ export const OperatorConsole: React.FC = () => {
           {/* BOTTOM DOCK: INLINE TABS + OPTIONAL "PERBESAR" POPUP BUTTON */}
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="shrink-0 flex items-center gap-1.5 p-1.5 border-b border-slate-200 dark:border-neutral-800/80 bg-slate-50 dark:bg-[#090909]">
-              <div className="grid grid-cols-3 gap-1 flex-1">
+              <div className="grid grid-cols-4 gap-1 flex-1">
                 <button
                   type="button"
                   onClick={() => setStudioTab('backgrounds')}
@@ -5912,6 +6466,18 @@ export const OperatorConsole: React.FC = () => {
                 >
                   <ImageIcon className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                   Background
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('countdown')}
+                  className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    studioTab === 'countdown'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-neutral-700'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Timer className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400 shrink-0" />
+                  Countdown
                 </button>
                 <button
                   type="button"
@@ -5935,7 +6501,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Megaphone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                  Pengumuman
+                  Warta
                 </button>
               </div>
               <button
@@ -6733,15 +7299,23 @@ export const OperatorConsole: React.FC = () => {
                       liveState.songId === selectedSong.id && liveState.slideIndex === idx;
                     const isThisSlideLive = isThisSlideSelected && liveState.mode === 'live';
                     const isThisSlideQueued = isThisSlideSelected && liveState.mode !== 'live';
+                    const isThisSlidePreview =
+                      dualScreenMode &&
+                      !isThisSlideLive &&
+                      previewState?.songId === selectedSong.id &&
+                      previewState?.slideIndex === idx;
 
                     return (
                       <button
                         key={slide.id}
                         type="button"
                         onClick={() => projectSlide(selectedSong, idx)}
+                        onDoubleClick={() => projectSlide(selectedSong, idx, true)}
                         className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${
                           isThisSlideLive
-                            ? 'border-sky-500 dark:border-sky-400/90 border-l-sky-500 dark:border-l-sky-400 bg-sky-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-sky-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-sky-500/15 ring-2 ring-sky-400/60'
+                            ? 'border-emerald-500 dark:border-emerald-400/90 border-l-emerald-500 dark:border-l-emerald-400 bg-emerald-50/70 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-emerald-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-emerald-500/15 ring-2 ring-emerald-400/50'
+                            : isThisSlidePreview
+                            ? 'border-sky-500 dark:border-sky-400/90 border-l-sky-500 dark:border-l-sky-400 bg-sky-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-sky-500/15 dark:via-[#141414] dark:to-[#0e0e0e] ring-2 ring-sky-400/45'
                             : isThisSlideQueued
                             ? 'border-sky-500 dark:border-sky-400/80 border-l-sky-500 dark:border-l-sky-400 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
                             : `${getSectionAccentBorder(slide.type)} border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-sky-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]`
@@ -6757,21 +7331,15 @@ export const OperatorConsole: React.FC = () => {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isThisSlideLive && (
-                              <span
-                                className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
-                                  projectorConnected
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-sky-600 dark:text-sky-400'
-                                }`}
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    projectorConnected
-                                      ? 'bg-emerald-500 animate-pulse'
-                                      : 'bg-sky-500'
-                                  }`}
-                                />
-                                {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
+                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider text-emerald-600 dark:text-emerald-400">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                {projectorConnected ? 'SEDANG TAYANG' : 'LIVE'}
+                              </span>
+                            )}
+                            {isThisSlidePreview && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
+                                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                                PREVIEW
                               </span>
                             )}
                             {isThisSlideQueued && (
@@ -6871,7 +7439,7 @@ export const OperatorConsole: React.FC = () => {
           >
             {/* Popup Header with Switchable Tabs */}
             <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 px-4 py-3 bg-slate-50 dark:bg-[#0e0e0e]">
-              <div className="grid grid-cols-3 gap-1 flex-1 max-w-md rounded-lg bg-slate-200/70 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
+              <div className="grid grid-cols-4 gap-1 flex-1 max-w-xl rounded-lg bg-slate-200/70 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setStudioTab('backgrounds')}
@@ -6883,6 +7451,18 @@ export const OperatorConsole: React.FC = () => {
                 >
                   <ImageIcon className="h-3.5 w-3.5 opacity-80 shrink-0" />
                   Background
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('countdown')}
+                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 px-2.5 text-xs font-medium transition cursor-pointer ${
+                    studioTab === 'countdown'
+                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  <Timer className="h-3.5 w-3.5 opacity-80 shrink-0" />
+                  Countdown
                 </button>
                 <button
                   type="button"
@@ -6906,7 +7486,7 @@ export const OperatorConsole: React.FC = () => {
                   }`}
                 >
                   <Megaphone className="h-3.5 w-3.5 opacity-80 shrink-0" />
-                  Pengumuman
+                  Warta
                 </button>
               </div>
 

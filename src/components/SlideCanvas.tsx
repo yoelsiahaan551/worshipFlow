@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LiveProjectionState } from '@/types/worship';
 import { MotionBackground } from '@/components/MotionBackground';
 
@@ -18,6 +18,49 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const { typography, mode, slideLines, songTitle, songArtist, slideIndex } = state;
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
   const ytLoadedRef = useRef<boolean>(false);
+  const [countdownNow, setCountdownNow] = useState<number>(() => Date.now());
+
+  // Tick live countdown display smoothly (250ms) when countdown content is active and running
+  useEffect(() => {
+    if (
+      mode !== 'live' ||
+      state.contentType !== 'countdown' ||
+      state.countdownPaused ||
+      !state.countdownTargetAt
+    ) {
+      return;
+    }
+    setCountdownNow(Date.now());
+    const id = window.setInterval(() => {
+      setCountdownNow(Date.now());
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [mode, state.contentType, state.countdownPaused, state.countdownTargetAt]);
+
+  const countdownRemainingSec = useMemo(() => {
+    if (state.contentType !== 'countdown') return 0;
+    if (state.countdownPaused || !state.countdownTargetAt) {
+      return Math.max(0, Math.round(state.countdownDurationSec ?? 300));
+    }
+    return Math.max(0, Math.ceil((state.countdownTargetAt - countdownNow) / 1000));
+  }, [
+    state.contentType,
+    state.countdownPaused,
+    state.countdownTargetAt,
+    state.countdownDurationSec,
+    countdownNow,
+  ]);
+
+  const countdownFormatted = useMemo(() => {
+    const mins = Math.floor(countdownRemainingSec / 60);
+    const secs = countdownRemainingSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }, [countdownRemainingSec]);
+
+  const countdownProgress = useMemo(() => {
+    const total = Math.max(1, state.countdownDurationSec ?? 300);
+    return Math.max(0, Math.min(1, countdownRemainingSec / total));
+  }, [countdownRemainingSec, state.countdownDurationSec]);
 
   // Build stable embed URL that ONLY changes when videoId or explicit restart/launch seq changes (never on Play/Pause/Mute!)
   const liveYtEmbedSrc = useMemo(() => {
@@ -287,10 +330,78 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           </div>
         )}
 
+      {/* Mode: LIVE Countdown Ibadah — Synchronized Millisecond-Accurate Timer */}
+      {mode === 'live' && state.contentType === 'countdown' && (
+        <div
+          key={`countdown-${state.countdownTitle ?? ''}-${state.countdownDurationSec ?? 300}`}
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-[8cqw] ${transitionAnimClass}`}
+        >
+          <div className="flex flex-col items-center max-w-[84cqw]">
+            {state.countdownTitle && (
+              <p
+                className="font-sans font-bold uppercase tracking-[0.26em] text-sky-200/95 mb-[1.6cqw]"
+                style={{
+                  fontSize: fitCqw(2.15),
+                  textShadow: '0 2px 16px rgba(0,0,0,0.9)',
+                }}
+              >
+                {state.countdownTitle}
+              </p>
+            )}
+
+            {countdownRemainingSec > 0 ? (
+              <>
+                <div
+                  className="font-display font-bold tabular-nums tracking-[0.06em] text-white leading-none"
+                  style={{
+                    fontSize: fitCqw(13.5),
+                    textShadow:
+                      '0 6px 34px rgba(0,0,0,0.88), 0 0 42px rgba(56,189,248,0.45)',
+                  }}
+                >
+                  {countdownFormatted}
+                </div>
+
+                <div className="mt-[2.2cqw] h-[0.38cqw] w-[36cqw] overflow-hidden rounded-full bg-white/15 backdrop-blur-xs">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-white transition-all duration-300"
+                    style={{ width: `${(countdownProgress * 100).toFixed(1)}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <div
+                className={`font-bold tracking-wide text-white leading-tight ${fontClass}`}
+                style={{
+                  fontSize: fitCqw(6.2),
+                  textShadow:
+                    '0 6px 28px rgba(0,0,0,0.9), 0 0 36px rgba(56,189,248,0.45)',
+                }}
+              >
+                {typography.churchName || 'Ibadah Dimulai'}
+              </div>
+            )}
+
+            {state.countdownSubtitle && (
+              <p
+                className="mt-[2.4cqw] font-sans font-medium text-white/85 tracking-wide"
+                style={{
+                  fontSize: fitCqw(2.2),
+                  textShadow: '0 2px 14px rgba(0,0,0,0.88)',
+                }}
+              >
+                {state.countdownSubtitle}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Mode: LIVE Lyrics, Bible Scripture, PPT Slide, or Announcement (Warta Jemaat / Persembahan) */}
       {mode === 'live' &&
         state.contentType !== 'media' &&
         state.contentType !== 'youtube' &&
+        state.contentType !== 'countdown' &&
         !(
           state.contentType === 'ppt' &&
           state.pptImageUrl &&

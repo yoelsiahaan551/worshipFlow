@@ -37,6 +37,10 @@ export interface OnlineSongResult {
 }
 
 export type BackgroundPresetId =
+  | 'light-rings-welcome'
+  | 'neon-liquid-waves'
+  | 'worship-light-beams'
+  | 'violet-silk-flow'
   | 'yt-hyper-praise'
   | 'yt-purple-wave'
   | 'yt-cosmic-stars'
@@ -260,7 +264,19 @@ export interface PptDeck {
 }
 
 export interface LiveProjectionState {
-  contentType?: 'song' | 'scripture' | 'announcement' | 'media' | 'ppt' | 'youtube';
+  contentType?:
+    | 'song'
+    | 'scripture'
+    | 'announcement'
+    | 'media'
+    | 'ppt'
+    | 'youtube'
+    | 'countdown';
+  countdownTargetAt?: number;
+  countdownDurationSec?: number;
+  countdownPaused?: boolean;
+  countdownTitle?: string;
+  countdownSubtitle?: string;
   scriptureReference?: string;
   announcementTitle?: string;
   announcementFooter?: string;
@@ -307,6 +323,34 @@ export const DEFAULT_TYPOGRAPHY: TypographySettings = {
 };
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  {
+    id: 'light-rings-welcome',
+    name: 'Light Rings Welcome',
+    subtitle: 'Motion Offline • Cincin cahaya konsentris elegan',
+    mood: 'Motion HD',
+    previewGradient: 'radial-gradient(circle at 50% 50%, #030712 28%, #0284c7 62%, #67e8f9 100%)',
+  },
+  {
+    id: 'neon-liquid-waves',
+    name: 'Neon Liquid Waves',
+    subtitle: 'Motion Offline • Gelombang cair cyan-emerald pujian',
+    mood: 'Motion HD',
+    previewGradient: 'linear-gradient(135deg, #020b18 0%, #06b6d4 45%, #10b981 78%, #1d4ed8 100%)',
+  },
+  {
+    id: 'worship-light-beams',
+    name: 'Cathedral Light Beams',
+    subtitle: 'Motion Offline • Sorot cahaya panggung biru-emas',
+    mood: 'Motion HD',
+    previewGradient: 'linear-gradient(160deg, #04091a 0%, #1e3a8a 45%, #f59e0b 92%)',
+  },
+  {
+    id: 'violet-silk-flow',
+    name: 'Violet Silk Flow',
+    subtitle: 'Motion Offline • Aliran sutra ungu-indigo penyembahan',
+    mood: 'Motion HD',
+    previewGradient: 'linear-gradient(135deg, #0a051a 0%, #5b21b6 48%, #ec4899 88%)',
+  },
   {
     id: 'yt-hyper-praise',
     name: 'Electric Blue Praise',

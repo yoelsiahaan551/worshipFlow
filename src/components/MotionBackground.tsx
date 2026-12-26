@@ -1429,6 +1429,205 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           ctx.fill();
         }
         ctx.restore();
+      } else if (presetId === 'light-rings-welcome') {
+        // Iconic EasyWorship-style luminous concentric light rings on deep dark background
+        ctx.fillStyle = '#03060c';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.hypot(w, h) * 0.62;
+
+        // Subtle deep blue center ambient
+        const amb = ctx.createRadialGradient(cx, cy, maxR * 0.12, cx, cy, maxR * 0.85);
+        amb.addColorStop(0, 'rgba(14, 165, 233, 0.08)');
+        amb.addColorStop(0.55, 'rgba(30, 64, 175, 0.14)');
+        amb.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = amb;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.globalCompositeOperation = 'lighter';
+        const ringCount = isPreview ? 16 : 26;
+        for (let i = 0; i < ringCount; i++) {
+          const frac = i / ringCount;
+          const radius = maxR * (0.24 + frac * 0.85) + Math.sin(t * 0.9 - i * 0.45) * (maxR * 0.012);
+          const sweepStart = t * (0.28 + (i % 3) * 0.09) * (i % 2 === 0 ? 1 : -1) + i * 0.72;
+          const sweepLen = Math.PI * (0.85 + 0.45 * Math.sin(t * 0.6 + i));
+          const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 - i * 0.5));
+          const hue = 192 + (i % 5) * 9;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(4, radius), sweepStart, sweepStart + sweepLen);
+          ctx.strokeStyle = `hsla(${hue}, 92%, ${66 + (i % 3) * 8}%, ${pulse * (0.48 - frac * 0.22)})`;
+          ctx.lineWidth = Math.max(1.2, Math.min(w, h) * (0.0045 + (1 - frac) * 0.0045));
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Faint full ring track for architectural precision
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(4, radius), 0, Math.PI * 2);
+          ctx.strokeStyle = `hsla(${hue}, 80%, 70%, ${0.06 + pulse * 0.05})`;
+          ctx.lineWidth = Math.max(0.6, Math.min(w, h) * 0.0014);
+          ctx.stroke();
+        }
+
+        // Crisp dark inner sanctuary vignette so welcome/countdown text pops clearly
+        ctx.globalCompositeOperation = 'source-over';
+        const innerMask = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.44);
+        innerMask.addColorStop(0, 'rgba(3, 6, 12, 0.82)');
+        innerMask.addColorStop(0.68, 'rgba(3, 6, 12, 0.45)');
+        innerMask.addColorStop(1, 'rgba(3, 6, 12, 0)');
+        ctx.fillStyle = innerMask;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      } else if (presetId === 'neon-liquid-waves') {
+        // Vibrant organic cyan-teal-emerald-royal neon liquid ribbons on dark canvas
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#020814');
+        bg.addColorStop(0.5, '#041428');
+        bg.addColorStop(1, '#020b16');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const blobCount = isPreview ? 5 : 8;
+        for (let b = 0; b < blobCount; b++) {
+          const bx = w * (0.15 + 0.7 * (0.5 + 0.5 * Math.sin(t * (0.28 + b * 0.05) + b * 1.4)));
+          const by = h * (0.15 + 0.7 * (0.5 + 0.5 * Math.cos(t * (0.22 + b * 0.04) + b * 1.9)));
+          const br = Math.max(w, h) * (0.26 + 0.08 * Math.sin(t * 0.7 + b));
+          const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+          if (b % 3 === 0) {
+            g.addColorStop(0, 'rgba(34, 211, 238, 0.28)');
+            g.addColorStop(0.5, 'rgba(6, 182, 212, 0.12)');
+          } else if (b % 3 === 1) {
+            g.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+            g.addColorStop(0.5, 'rgba(5, 150, 105, 0.1)');
+          } else {
+            g.addColorStop(0, 'rgba(59, 130, 246, 0.26)');
+            g.addColorStop(0.5, 'rgba(37, 99, 235, 0.1)');
+          }
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Flowing neon contour ribbons
+        const ribbonCount = isPreview ? 7 : 12;
+        for (let r = 0; r < ribbonCount; r++) {
+          const yBase = h * ((r + 0.5) / ribbonCount);
+          ctx.beginPath();
+          const steps = isPreview ? 36 : 64;
+          for (let s = 0; s <= steps; s++) {
+            const xf = s / steps;
+            const x = xf * w;
+            const wave =
+              Math.sin(xf * Math.PI * 3.2 + t * 0.9 + r * 0.65) * (h * 0.085) +
+              Math.cos(xf * Math.PI * 1.8 - t * 0.65 + r * 0.9) * (h * 0.055);
+            const y = yBase + wave;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          const hue = 166 + (r % 5) * 12;
+          ctx.strokeStyle = `hsla(${hue}, 95%, 60%, ${0.22 + 0.12 * Math.sin(t + r)})`;
+          ctx.lineWidth = Math.max(1.5, Math.min(w, h) * 0.008);
+          ctx.stroke();
+
+          ctx.strokeStyle = `hsla(${hue}, 100%, 82%, ${0.14 + 0.08 * Math.cos(t * 1.2 + r)})`;
+          ctx.lineWidth = Math.max(0.8, Math.min(w, h) * 0.0022);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (presetId === 'worship-light-beams') {
+        // Volumetric cathedral stage light beams (royal blue & warm amber gold) + floating dust
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#040917');
+        bg.addColorStop(0.55, '#0b1838');
+        bg.addColorStop(1, '#050812');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const beamCount = isPreview ? 5 : 8;
+        for (let i = 0; i < beamCount; i++) {
+          const anchorX = w * (0.1 + (i / (beamCount - 1)) * 0.8);
+          const sway = Math.sin(t * (0.28 + (i % 3) * 0.08) + i * 1.3) * (w * 0.14);
+          const spread = w * (0.09 + (i % 2) * 0.04);
+          const grad = ctx.createLinearGradient(anchorX, 0, anchorX + sway, h);
+          const isWarm = i % 3 === 1;
+          grad.addColorStop(0, isWarm ? 'rgba(251, 191, 36, 0.24)' : 'rgba(56, 189, 248, 0.24)');
+          grad.addColorStop(0.5, isWarm ? 'rgba(217, 119, 6, 0.09)' : 'rgba(37, 99, 235, 0.1)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(anchorX - spread * 0.25, -h * 0.05);
+          ctx.lineTo(anchorX + spread * 0.25, -h * 0.05);
+          ctx.lineTo(anchorX + sway + spread * 1.65, h * 1.08);
+          ctx.lineTo(anchorX + sway - spread * 1.65, h * 1.08);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Gentle floating dust motes in the light beams
+        for (const p of particles) {
+          p.y += p.vy * 0.85;
+          p.x += Math.sin(t * 0.6 + p.phase) * 0.00025;
+          if (p.y < -0.05) {
+            p.y = 1.05;
+            p.x = Math.random();
+          }
+          const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + p.phase));
+          ctx.fillStyle = `rgba(254, 243, 199, ${p.alpha * twinkle * 0.6})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, Math.max(0.8, p.r * (isPreview ? 0.75 : 1.15)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'violet-silk-flow') {
+        // Velvet indigo, violet, and rose-gold silk waves for slow worship & prayer
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#090414');
+        bg.addColorStop(0.5, '#1b0b38');
+        bg.addColorStop(1, '#0d061f');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const layers = isPreview ? 5 : 8;
+        for (let l = 0; l < layers; l++) {
+          const yCenter = h * (0.2 + (l / layers) * 0.65);
+          const silkGrad = ctx.createLinearGradient(0, yCenter - h * 0.15, w, yCenter + h * 0.15);
+          if (l % 2 === 0) {
+            silkGrad.addColorStop(0, 'rgba(139, 92, 246, 0.22)');
+            silkGrad.addColorStop(0.5, 'rgba(236, 72, 153, 0.16)');
+            silkGrad.addColorStop(1, 'rgba(56, 189, 248, 0.18)');
+          } else {
+            silkGrad.addColorStop(0, 'rgba(99, 102, 241, 0.2)');
+            silkGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.18)');
+            silkGrad.addColorStop(1, 'rgba(244, 114, 182, 0.14)');
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          const steps = isPreview ? 30 : 56;
+          for (let s = 0; s <= steps; s++) {
+            const xf = s / steps;
+            const x = xf * w;
+            const y =
+              yCenter +
+              Math.sin(xf * Math.PI * 2.2 + t * (0.35 + l * 0.04) + l * 1.1) * (h * 0.1) +
+              Math.cos(xf * Math.PI * 3.4 - t * 0.25 + l) * (h * 0.04);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fillStyle = silkGrad;
+          ctx.fill();
+        }
+        ctx.restore();
       } else {
         // midnight-grace
         const bg = ctx.createLinearGradient(0, 0, w, h);
