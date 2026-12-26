@@ -3040,7 +3040,7 @@ export const OperatorConsole: React.FC = () => {
           {/* Section Label */}
           <div className="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between bg-slate-50 dark:bg-[#0a0a0a]">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
-              1. Lagu / Alkitab / Media
+              Lagu / Alkitab / Media
             </span>
             <span className="text-[11px] text-slate-400 dark:text-neutral-500">
               {leftTab === 'bible'
@@ -4077,7 +4077,7 @@ export const OperatorConsole: React.FC = () => {
             <div className="w-full space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 shrink-0">
-                2. Monitor Proyektor
+                Monitor Proyektor
               </span>
               {projectorConnected && (
                 <span
@@ -4808,7 +4808,7 @@ export const OperatorConsole: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                        3. Alkitab — Klik Ayat untuk Ditayangkan
+                        Alkitab — Klik Ayat untuk Ditayangkan
                       </span>
                       {projectorConnected && isBibleChapterOnAir ? (
                         <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -5082,7 +5082,7 @@ export const OperatorConsole: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-0.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      3. Presentasi PPT — Klik Slide untuk Ditayangkan
+                      Presentasi PPT — Klik Slide untuk Ditayangkan
                     </span>
                     {projectorConnected &&
                     liveState.contentType === 'ppt' &&
@@ -5255,7 +5255,7 @@ export const OperatorConsole: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-0.5">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-                        3. Klik Slide untuk Ditayangkan
+                        Klik Slide untuk Ditayangkan
                       </span>
                       {projectorConnected && isSelectedSongOnAir ? (
                         <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
