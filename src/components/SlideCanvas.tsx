@@ -126,12 +126,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     return Math.max(2.15, Number((base * scale * cursiveBoost).toFixed(2)));
   }, [typography.fontSize, slideLines, state.contentType, state.announcementImageUrl, state.pptImageUrl, isCursiveFamily]);
 
+  const fitCqw = (val: number) => `min(${val}cqw, ${(val * 1.78).toFixed(2)}cqh)`;
+
   const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${state.mediaUrl ?? ''}-${state.pptTitle ?? ''}-${state.pptImageUrl ? 'pimg' : 'nopimg'}-${mode}`;
 
   return (
     <div
       className={`relative overflow-hidden select-none bg-black ${className}`}
-      style={{ containerType: 'inline-size' }}
+      style={{ containerType: 'size' }}
     >
       {/* Animated Worship Background */}
       <MotionBackground
@@ -224,7 +226,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   <h2
                     className="font-sans font-bold text-amber-200 tracking-wide"
                     style={{
-                      fontSize: '3.6cqw',
+                      fontSize: fitCqw(3.6),
                       textShadow: '0 4px 20px rgba(0,0,0,0.9)',
                     }}
                   >
@@ -246,7 +248,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     <div
                       className={`flex-1 text-left leading-[1.42] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                       style={{
-                        fontSize: `${effectiveFontSizeCqw}cqw`,
+                        fontSize: fitCqw(effectiveFontSizeCqw),
                         ...styledTextVisual.textStyle,
                       }}
                     >
@@ -262,7 +264,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 <div
                   className={`max-w-[84cqw] leading-[1.45] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                   style={{
-                    fontSize: `${effectiveFontSizeCqw}cqw`,
+                    fontSize: fitCqw(effectiveFontSizeCqw),
                     ...styledTextVisual.textStyle,
                   }}
                 >
@@ -281,7 +283,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   <h2
                     className="font-sans font-bold text-amber-200 tracking-wide uppercase"
                     style={{
-                      fontSize: '3.6cqw',
+                      fontSize: fitCqw(3.6),
                       textShadow: '0 4px 20px rgba(0,0,0,0.9)',
                     }}
                   >
@@ -303,7 +305,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     <div
                       className={`flex-1 text-left leading-[1.45] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                       style={{
-                        fontSize: `${effectiveFontSizeCqw}cqw`,
+                        fontSize: fitCqw(effectiveFontSizeCqw),
                         ...styledTextVisual.textStyle,
                       }}
                     >
@@ -319,7 +321,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 <div
                   className={`max-w-[84cqw] leading-[1.48] break-words font-sans ${styledTextVisual.wrapperClass} ${styledTextVisual.textClass}`}
                   style={{
-                    fontSize: `${effectiveFontSizeCqw}cqw`,
+                    fontSize: fitCqw(effectiveFontSizeCqw),
                     ...styledTextVisual.textStyle,
                   }}
                 >
@@ -335,7 +337,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 <p
                   className={`mt-[2.4cqw] text-amber-100/85 font-medium tracking-wide ${fontClass}`}
                   style={{
-                    fontSize: '2.05cqw',
+                    fontSize: fitCqw(2.05),
                     textShadow: '0 2px 12px rgba(0,0,0,0.85)',
                   }}
                 >
@@ -350,7 +352,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   typography.uppercase ? 'uppercase tracking-[0.03em]' : ''
                 }`}
                 style={{
-                  fontSize: `${effectiveFontSizeCqw}cqw`,
+                  fontSize: fitCqw(effectiveFontSizeCqw),
                   ...styledTextVisual.textStyle,
                 }}
               >
@@ -370,7 +372,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   <span
                     className={`font-bold text-amber-200 tracking-wide ${fontClass}`}
                     style={{
-                      fontSize: '2.35cqw',
+                      fontSize: fitCqw(2.35),
                       textShadow: '0 2px 14px rgba(0,0,0,0.9)',
                     }}
                   >
@@ -427,7 +429,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             <h1
               className={`tracking-wide ${fontClass} ${styledTextVisual.textClass}`}
               style={{
-                fontSize: '5.6cqw',
+                fontSize: fitCqw(5.6),
                 ...styledTextVisual.textStyle,
               }}
             >
@@ -439,7 +441,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               <p
                 className="text-amber-100/85 font-medium mt-[1.4cqw] tracking-wider"
                 style={{
-                  fontSize: '2.3cqw',
+                  fontSize: fitCqw(2.3),
                   textShadow: '0 2px 14px rgba(0,0,0,0.8)',
                 }}
               >
