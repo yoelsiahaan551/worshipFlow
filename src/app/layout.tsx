@@ -1,72 +1,8 @@
 import type { Metadata } from 'next';
-import {
-  Plus_Jakarta_Sans,
-  Outfit,
-  Quicksand,
-  Playfair_Display,
-  Barlow_Condensed,
-  Dancing_Script,
-  Cormorant_Garamond,
-  Caveat,
-} from 'next/font/google';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-plus-jakarta',
-  display: 'swap',
-});
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-outfit',
-  display: 'swap',
-});
-
-const quicksand = Quicksand({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-quicksand',
-  display: 'swap',
-});
-
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-playfair',
-  display: 'swap',
-});
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-barlow-condensed',
-  display: 'swap',
-});
-
-const dancingScript = Dancing_Script({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-dancing',
-  display: 'swap',
-});
-
-const cormorantItalic = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600'],
-  style: ['italic'],
-  variable: '--font-cormorant',
-  display: 'swap',
-});
-
-const caveat = Caveat({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-caveat',
-  display: 'swap',
-});
+const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Caveat:wght@400;500;600&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Dancing+Script:wght@400;500;600&family=Outfit:wght@400;500;600&family=Playfair+Display:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@400;500;600&display=swap';
 
 export const metadata: Metadata = {
   title: 'Worshell — Lirik Rohani & Presentasi Ibadah',
@@ -84,12 +20,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${plusJakarta.variable} ${outfit.variable} ${quicksand.variable} ${playfair.variable} ${barlowCondensed.variable} ${dancingScript.variable} ${cormorantItalic.variable} ${caveat.variable} dark`}
-      suppressHydrationWarning
-    >
-      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-black dark:text-neutral-100 selection:bg-amber-500/30 selection:text-amber-950 dark:selection:text-amber-100">
+    <html lang="id" className="dark" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
+      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-black dark:text-neutral-100 selection:bg-sky-500/30 selection:text-sky-950 dark:selection:text-sky-100">
         {children}
       </body>
     </html>
