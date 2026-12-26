@@ -292,7 +292,6 @@ export const OperatorConsole: React.FC = () => {
   const [countdownSubtitle, setCountdownSubtitle] = useState<string>(
     'Selamat Datang • Tuhan Yesus Memberkati'
   );
-  const [studioPopupOpen, setStudioPopupOpen] = useState(false);
   const [openTopMenu, setOpenTopMenu] = useState<
     'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
   >(null);
@@ -2742,11 +2741,6 @@ export const OperatorConsole: React.FC = () => {
         setCloudModalOpen(false);
         return;
       }
-      if (e.key === 'Escape' && studioPopupOpen) {
-        e.preventDefault();
-        setStudioPopupOpen(false);
-        return;
-      }
       if (e.key === 'Escape' && openTopMenu) {
         e.preventDefault();
         setOpenTopMenu(null);
@@ -2847,7 +2841,6 @@ export const OperatorConsole: React.FC = () => {
     easyWorshipModalOpen,
     cloudModalOpen,
     openTopMenu,
-    studioPopupOpen,
     songs,
     scheduleIds,
     showToast,
@@ -6504,15 +6497,6 @@ export const OperatorConsole: React.FC = () => {
                   Warta
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setStudioPopupOpen(true)}
-                title="Buka popup besar untuk lihat & edit lebih detail"
-                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
-              >
-                <Maximize2 className="h-3 w-3" />
-                <span>Perbesar</span>
-              </button>
             </div>
 
             {renderStudioBody(false)}
@@ -7424,88 +7408,6 @@ export const OperatorConsole: React.FC = () => {
             <Minimize2 className="h-3.5 w-3.5" />
             Keluar (Esc)
           </button>
-        </div>
-      )}
-
-      {/* DETAILED STUDIO POPUP (BACKGROUND, SAMBUTAN & PENGUMUMAN) */}
-      {studioPopupOpen && (
-        <div
-          onClick={() => setStudioPopupOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden"
-          >
-            {/* Popup Header with Switchable Tabs */}
-            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 px-4 py-3 bg-slate-50 dark:bg-[#0e0e0e]">
-              <div className="grid grid-cols-4 gap-1 flex-1 max-w-xl rounded-lg bg-slate-200/70 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => setStudioTab('backgrounds')}
-                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 px-2.5 text-xs font-medium transition cursor-pointer ${
-                    studioTab === 'backgrounds'
-                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
-                  }`}
-                >
-                  <ImageIcon className="h-3.5 w-3.5 opacity-80 shrink-0" />
-                  Background
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudioTab('countdown')}
-                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 px-2.5 text-xs font-medium transition cursor-pointer ${
-                    studioTab === 'countdown'
-                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
-                  }`}
-                >
-                  <Timer className="h-3.5 w-3.5 opacity-80 shrink-0" />
-                  Countdown
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudioTab('typography')}
-                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 px-2.5 text-xs font-medium transition cursor-pointer ${
-                    studioTab === 'typography'
-                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
-                  }`}
-                >
-                  <Tv className="h-3.5 w-3.5 opacity-80 shrink-0" />
-                  Sambutan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudioTab('announcements')}
-                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 px-2.5 text-xs font-medium transition cursor-pointer ${
-                    studioTab === 'announcements'
-                      ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
-                  }`}
-                >
-                  <Megaphone className="h-3.5 w-3.5 opacity-80 shrink-0" />
-                  Warta
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStudioPopupOpen(false)}
-                aria-label="Tutup"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-                Tutup
-              </button>
-            </div>
-
-            {/* Spacious Scrollable Studio Body */}
-            <div className="flex-1 min-h-0 flex flex-col">
-              {renderStudioBody(true)}
-            </div>
-          </div>
         </div>
       )}
 
