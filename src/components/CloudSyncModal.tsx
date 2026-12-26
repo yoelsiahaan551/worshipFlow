@@ -361,27 +361,15 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-neutral-100 overflow-hidden">
         {/* Top Navigation Bar */}
         <header className="shrink-0 h-14 border-b border-slate-200 dark:border-neutral-900 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Kembali ke Studio"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Kembali</span>
-            </button>
-            <span className="h-4 w-px bg-slate-200 dark:bg-neutral-800 shrink-0" />
-            <div className="flex items-center gap-2.5 min-w-0">
-              <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
-              <div className="flex items-baseline gap-1.5 min-w-0">
-                <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-                  Worshell
-                </span>
-                <span className="text-[10px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
-                  CLOUD
-                </span>
-              </div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                Worshell
+              </span>
+              <span className="text-[10px] font-extrabold tracking-widest text-sky-600 dark:text-sky-400">
+                CLOUD
+              </span>
             </div>
           </div>
 
@@ -403,8 +391,21 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </header>
 
         {/* Scrollable Full-Width Workspace Body */}
-        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8">
-          <div className="mx-auto w-full max-w-6xl space-y-6 text-xs">
+        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-5 sm:py-6">
+          <div className="mx-auto w-full max-w-6xl space-y-5 text-xs">
+            {/* Borderless Back Link below navbar */}
+            <div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Kembali ke Studio"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Kembali</span>
+              </button>
+            </div>
+
             {/* Hero Workspace Banner */}
             <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] p-5 sm:p-6 shadow-sm">
               <div
