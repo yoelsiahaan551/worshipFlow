@@ -110,6 +110,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   );
   const [splashFading, setSplashFading] = useState(false);
   const [justLoggedOut, setJustLoggedOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!logoutConfirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setLogoutConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [logoutConfirmOpen]);
 
   useEffect(() => {
     if (splashMode !== 'enter') return;
@@ -360,6 +373,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   };
 
   const handleLogout = async () => {
+    setLogoutConfirmOpen(false);
     setSubmitting(true);
     setSplashMode('logout');
     setSplashFading(false);
@@ -574,7 +588,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => void handleLogout()}
+                    onClick={() => setLogoutConfirmOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
                   >
                     {submitting ? (
@@ -985,6 +999,67 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             </section>
           </div>
         </main>
+
+        {/* Logout Confirmation Dialog */}
+        {logoutConfirmOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            onClick={() => setLogoutConfirmOpen(false)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="worshell-step-in w-full max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] p-6 shadow-2xl space-y-5"
+            >
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                  <LogOut className="h-5 w-5" />
+                </div>
+                <div className="space-y-1.5 min-w-0">
+                  <h2
+                    id="logout-confirm-title"
+                    className="text-base font-bold tracking-tight text-slate-950 dark:text-white"
+                  >
+                    Keluar dari Akun Cloud?
+                  </h2>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+                    Anda yakin ingin keluar dari akun{' '}
+                    <span className="font-semibold text-slate-900 dark:text-neutral-200 break-all">
+                      {user.email}
+                    </span>
+                    ? Sinkronisasi otomatis akan berhenti, namun lagu dan jadwal yang sudah
+                    tersimpan di perangkat ini tetap aman.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(false)}
+                  className="rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleLogout()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="h-3.5 w-3.5" />
+                  )}
+                  <span>Ya, Keluar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
