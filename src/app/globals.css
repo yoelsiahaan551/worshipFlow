@@ -125,3 +125,9 @@
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(163, 163, 163, 0.7);
 }
+
+/* Hide duplicate native Edge password reveal button so custom crisp Eye icon is always shown */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}

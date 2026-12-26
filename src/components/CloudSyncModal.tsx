@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import {
   Cloud,
   Download,
+  Eye,
+  EyeOff,
   Loader2,
   LogOut,
   RefreshCw,
@@ -55,6 +57,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [signupChurch, setSignupChurch] = useState(churchLabel || '');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -82,6 +87,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       if (authMode === 'signup') {
         if (password.length < 6) {
           setErrorMsg('Kata sandi minimal 6 karakter.');
+          setSubmitting(false);
+          return;
+        }
+        if (password !== confirmPassword) {
+          setErrorMsg('Konfirmasi kata sandi belum sama. Periksa kembali kata sandi Anda.');
           setSubmitting(false);
           return;
         }
@@ -194,6 +204,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   type="button"
                   onClick={() => {
                     setAuthMode('login');
+                    setConfirmPassword('');
+                    setShowPassword(false);
+                    setShowConfirmPassword(false);
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
@@ -209,6 +222,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   type="button"
                   onClick={() => {
                     setAuthMode('signup');
+                    setConfirmPassword('');
+                    setShowPassword(false);
+                    setShowConfirmPassword(false);
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
@@ -256,16 +272,90 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
                     Kata Sandi
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimal 6 karakter"
-                    className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimal 6 karakter"
+                      className="w-full rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
+
+                {authMode === 'signup' && (
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+                      Ulangi Kata Sandi
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Ketik ulang kata sandi yang sama"
+                        className={`w-full rounded-md border bg-slate-50/70 dark:bg-neutral-950 pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-neutral-100 placeholder-slate-400 dark:placeholder-neutral-600 focus:outline-none ${
+                          confirmPassword.length > 0 && confirmPassword !== password
+                            ? 'border-rose-500 focus:border-rose-500'
+                            : confirmPassword.length > 0 && confirmPassword === password
+                            ? 'border-emerald-500/70 focus:border-emerald-500'
+                            : 'border-slate-200 dark:border-neutral-800 focus:border-sky-500'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={
+                          showConfirmPassword
+                            ? 'Sembunyikan konfirmasi kata sandi'
+                            : 'Lihat konfirmasi kata sandi'
+                        }
+                        title={
+                          showConfirmPassword
+                            ? 'Sembunyikan konfirmasi kata sandi'
+                            : 'Lihat konfirmasi kata sandi'
+                        }
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    {confirmPassword.length > 0 && (
+                      <p
+                        className={`text-[10.5px] font-medium ${
+                          confirmPassword === password
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {confirmPassword === password
+                          ? 'Kata sandi cocok'
+                          : 'Kata sandi belum sama'}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {errorMsg && (
                   <p className="rounded-lg border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
