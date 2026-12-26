@@ -1,24 +1,34 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowUpRight,
   Cloud,
   Download,
   Eye,
   EyeOff,
   FileUp,
+  ListMusic,
   Loader2,
+  Lock,
   LogOut,
   MailCheck,
+  Megaphone,
+  Monitor,
+  Music,
+  Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Upload,
   WifiOff,
+  Youtube,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabaseCloud';
 import { WorshellLogo } from '@/components/WorshellLogo';
+import { AnnouncementSlide, Song, YouTubeMediaItem } from '@/types/worship';
 
 interface CloudSyncModalProps {
   user: User | null;
@@ -34,6 +44,15 @@ interface CloudSyncModalProps {
     announcements: number;
     youtube: number;
   };
+  customSongs: Song[];
+  scheduleSongs: Song[];
+  announcements: AnnouncementSlide[];
+  youtubeItems: YouTubeMediaItem[];
+  onOpenSongInStudio: (song: Song) => void;
+  onOpenImportModal: () => void;
+  onOpenNewSong: () => void;
+  onOpenAnnouncementsInStudio: () => void;
+  onOpenYouTubeInStudio: (item: YouTubeMediaItem) => void;
   onPushToCloud: () => Promise<void>;
   onPullFromCloud: () => Promise<void>;
   onRefreshCentral: () => Promise<void>;
@@ -51,6 +70,15 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   lastSyncedAt,
   centralSongCount,
   localStats,
+  customSongs,
+  scheduleSongs,
+  announcements,
+  youtubeItems,
+  onOpenSongInStudio,
+  onOpenImportModal,
+  onOpenNewSong,
+  onOpenAnnouncementsInStudio,
+  onOpenYouTubeInStudio,
   onPushToCloud,
   onPullFromCloud,
   onRefreshCentral,
@@ -76,6 +104,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [resendCooldown, setResendCooldown] = useState(0);
   const [unconfirmedLoginEmail, setUnconfirmedLoginEmail] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [dashboardTab, setDashboardTab] = useState<'songs' | 'schedule' | 'announcements' | 'youtube'>('songs');
+  const [dashboardSearch, setDashboardSearch] = useState('');
+
+  const filteredCustomSongs = useMemo(() => {
+    const q = dashboardSearch.trim().toLowerCase();
+    if (!q) return customSongs;
+    return customSongs.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.artist.toLowerCase().includes(q) ||
+        s.rawLyrics.toLowerCase().includes(q)
+    );
+  }, [customSongs, dashboardSearch]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -312,14 +353,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     }
   };
 
-  // Logged-in state: Clean Full-Page Account & Sync Settings (no login/marketing split sidebar)
+  // Logged-in state: Full-Width Interactive Cloud Workspace Dashboard
   if (user) {
     const emailInitial = (user.email || 'W').charAt(0).toUpperCase();
+    const authProvider =
+      (user.app_metadata?.provider as string | undefined) === 'google' ? 'Google' : 'Email';
+
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
-        {/* Top Bar */}
+      <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-neutral-100 overflow-hidden">
+        {/* Top Navigation Bar */}
         <header className="shrink-0 h-14 border-b border-slate-200 dark:border-neutral-900 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 shrink-0" />
             <div className="flex items-baseline gap-1.5 min-w-0">
               <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
@@ -329,176 +373,527 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 CLOUD
               </span>
             </div>
+            <span className="hidden sm:inline-block h-4 w-px bg-slate-200 dark:bg-neutral-800" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-neutral-300 truncate max-w-[180px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="truncate">{churchLabel.trim() || 'Gereja Saya'}</span>
+            </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kembali ke Studio"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Studio</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={syncStatus === 'syncing'}
+              onClick={() => void onPushToCloud()}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+            >
+              {syncStatus === 'syncing' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              <span>Simpan ke Cloud</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Kembali ke Studio"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Studio</span>
+            </button>
+          </div>
         </header>
 
-        {/* Scrollable Account Settings Body */}
-        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-8">
-          <div className="mx-auto w-full max-w-2xl space-y-6 text-xs">
-            {/* Account Profile Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sky-500/30 bg-sky-500/10 text-base font-bold text-sky-600 dark:text-sky-400">
-                  {emailInitial}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
-                      {churchLabel.trim() || 'Gereja Saya'}
-                    </h1>
-                    {isAdmin && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
-                        <ShieldCheck className="h-3 w-3" />
-                        Admin Pusat
+        {/* Scrollable Full-Width Workspace Body */}
+        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8">
+          <div className="mx-auto w-full max-w-6xl space-y-6 text-xs">
+            {/* Hero Workspace Banner */}
+            <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] p-5 sm:p-6 shadow-sm">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl"
+              />
+              <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-500/20 to-sky-600/5 text-xl font-bold text-sky-600 dark:text-sky-400">
+                    {emailInitial}
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white truncate">
+                        {churchLabel.trim() || 'Gereja Saya'}
+                      </h1>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-neutral-400">
+                        Login {authProvider}
                       </span>
-                    )}
+                      {isAdmin && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400">
+                          <ShieldCheck className="h-3 w-3" />
+                          Admin Pusat
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-neutral-400">
+                      <span className="truncate">{user.email}</span>
+                      <span className="text-slate-300 dark:text-neutral-700">•</span>
+                      <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        {syncStatus === 'syncing'
+                          ? 'Sedang menyinkronkan...'
+                          : syncStatus === 'error'
+                          ? 'Mode offline (akan coba otomatis)'
+                          : lastSyncedAt
+                          ? `Tersinkronisasi pukul ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`
+                          : 'Cloud Aktif'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
-                    <span className="truncate">{user.email}</span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      {syncStatus === 'syncing'
-                        ? 'Menyinkronkan...'
-                        : syncStatus === 'error'
-                        ? 'Mode offline'
-                        : lastSyncedAt
-                        ? `Tersinkronisasi ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}`
-                        : 'Terhubung'}
-                    </span>
-                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleLogout()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer shrink-0"
-              >
-                {submitting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <LogOut className="h-3.5 w-3.5" />
-                )}
-                Keluar
-              </button>
-            </div>
-
-            {/* Stats Overview */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: 'Lagu Custom', value: localStats.customSongs },
-                { label: 'Jadwal Ibadah', value: localStats.schedule },
-                { label: 'Warta Jemaat', value: localStats.announcements },
-                { label: 'Video YouTube', value: localStats.youtube },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] px-4 py-3.5"
-                >
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-white font-mono">
-                    {stat.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* Settings Card */}
-            <div className="rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0a0a0a] divide-y divide-slate-200 dark:divide-neutral-800/90 overflow-hidden">
-              {/* Row 1: Workspace Name */}
-              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5 max-w-xs">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Nama Gereja / Workspace
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Ditampilkan di tombol Cloud pada komputer operator Anda.
-                  </p>
-                </div>
-                <input
-                  type="text"
-                  value={churchLabel}
-                  onChange={(e) => onChurchLabelChange(e.target.value)}
-                  placeholder="Gereja Saya"
-                  className="w-full sm:w-64 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
-                />
-              </div>
-
-              {/* Row 2: Manual Cloud Sync */}
-              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5 max-w-xs">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Sinkronisasi Data Cloud
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Perubahan otomatis tersimpan dalam beberapa detik, atau sinkronkan manual di sini.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
+                {/* Quick Action Toolbar */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    disabled={syncStatus === 'syncing'}
-                    onClick={() => void onPushToCloud()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 py-2 px-3.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-60"
+                    onClick={onOpenNewSong}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
                   >
-                    {syncStatus === 'syncing' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="h-3.5 w-3.5" />
-                    )}
-                    Simpan ke Cloud
+                    <Plus className="h-3.5 w-3.5 text-sky-500" />
+                    Tambah Lagu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenImportModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer"
+                  >
+                    <FileUp className="h-3.5 w-3.5 text-sky-500" />
+                    Import File
                   </button>
                   <button
                     type="button"
                     disabled={syncStatus === 'syncing'}
                     onClick={() => void onPullFromCloud()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 py-2 px-3.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Ambil dari Cloud
                   </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleLogout()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <LogOut className="h-3.5 w-3.5" />
+                    )}
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 4 Interactive Metric Cards */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {(
+                [
+                  {
+                    id: 'songs' as const,
+                    label: 'Lagu Custom',
+                    desc: 'Lirik tersimpan di akun Anda',
+                    value: localStats.customSongs,
+                    icon: Music,
+                  },
+                  {
+                    id: 'schedule' as const,
+                    label: 'Jadwal Ibadah',
+                    desc: 'Urutan pujian siap tayang',
+                    value: localStats.schedule,
+                    icon: ListMusic,
+                  },
+                  {
+                    id: 'announcements' as const,
+                    label: 'Warta Jemaat',
+                    desc: 'Slide pengumuman gereja',
+                    value: localStats.announcements,
+                    icon: Megaphone,
+                  },
+                  {
+                    id: 'youtube' as const,
+                    label: 'Video YouTube',
+                    desc: 'Daftar putar proyektor',
+                    value: localStats.youtube,
+                    icon: Youtube,
+                  },
+                ] as const
+              ).map((card) => {
+                const Icon = card.icon;
+                const active = dashboardTab === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setDashboardTab(card.id)}
+                    className={`group text-left rounded-xl border p-4 transition cursor-pointer ${
+                      active
+                        ? 'border-sky-500/60 bg-sky-500/[0.06] dark:bg-sky-500/[0.08]'
+                        : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] hover:border-slate-300 dark:hover:border-neutral-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-neutral-300">
+                        {card.label}
+                      </span>
+                      <div
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg border ${
+                          active
+                            ? 'border-sky-500/30 bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </div>
+                    </div>
+                    <p className="mt-2.5 text-2xl font-bold tracking-tight text-slate-950 dark:text-white font-mono">
+                      {card.value}
+                    </p>
+                    <p className="mt-0.5 text-[10.5px] text-slate-500 dark:text-neutral-500 truncate">
+                      {card.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* Main 2-Column Bento Content */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* LEFT 8 COLS: Live Cloud Data Explorer */}
+              <div className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] overflow-hidden flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800/90 px-4 py-3 bg-slate-50/70 dark:bg-[#0f0f0f]">
+                  <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 dark:bg-neutral-900 p-1">
+                    {(
+                      [
+                        { id: 'songs' as const, label: `Lagu (${localStats.customSongs})` },
+                        { id: 'schedule' as const, label: `Jadwal (${localStats.schedule})` },
+                        { id: 'announcements' as const, label: `Warta (${localStats.announcements})` },
+                        { id: 'youtube' as const, label: `YouTube (${localStats.youtube})` },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setDashboardTab(t.id)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                          dashboardTab === t.id
+                            ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {dashboardTab === 'songs' && (
+                    <div className="relative w-full sm:w-56">
+                      <Search className="h-3.5 w-3.5 text-slate-400 dark:text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={dashboardSearch}
+                        onChange={(e) => setDashboardSearch(e.target.value)}
+                        placeholder="Cari lagu tersimpan..."
+                        className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 pl-8 pr-3 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-600 focus:border-sky-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Explorer Body */}
+                <div className="min-h-[320px] max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-neutral-900">
+                  {dashboardTab === 'songs' && (
+                    filteredCustomSongs.length > 0 ? (
+                      filteredCustomSongs.map((song) => (
+                        <div
+                          key={song.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-neutral-900/50 transition"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-sky-600 dark:text-sky-400">
+                              <Music className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {song.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
+                                {song.artist || 'Pujian Rohani'} • {song.category || 'Pujian'}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenSongInStudio(song)}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-300 transition cursor-pointer"
+                          >
+                            <span>Buka</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-center py-14 px-6 space-y-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-slate-400">
+                          <Music className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                            {dashboardSearch
+                              ? 'Tidak ada lagu yang cocok dengan pencarian'
+                              : 'Belum ada lagu custom di akun ini'}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                            Tambah lagu baru atau impor dari file gereja Anda agar otomatis tersimpan di Cloud.
+                          </p>
+                        </div>
+                        {!dashboardSearch && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={onOpenNewSong}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah Lagu
+                            </button>
+                            <button
+                              type="button"
+                              onClick={onOpenImportModal}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                            >
+                              <FileUp className="h-3.5 w-3.5" />
+                              Import File
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  )}
+
+                  {dashboardTab === 'schedule' && (
+                    scheduleSongs.length > 0 ? (
+                      scheduleSongs.map((song, idx) => (
+                        <div
+                          key={`${song.id}-${idx}`}
+                          className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-neutral-900/50 transition"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {song.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
+                                {song.artist}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenSongInStudio(song)}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-300 transition cursor-pointer"
+                          >
+                            <span>Buka</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-center py-14 px-6 space-y-2">
+                        <ListMusic className="h-6 w-6 text-slate-400 dark:text-neutral-600" />
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                          Jadwal ibadah masih kosong
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-neutral-400 max-w-xs">
+                          Klik tombol <strong>+ Jadwal</strong> di halaman studio untuk menyusun urutan lagu ibadah Minggu — otomatis tersinkron ke Cloud.
+                        </p>
+                      </div>
+                    )
+                  )}
+
+                  {dashboardTab === 'announcements' && (
+                    announcements.length > 0 ? (
+                      announcements.map((ann) => (
+                        <div
+                          key={ann.id}
+                          className="flex items-start justify-between gap-3 px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-neutral-900/50 transition"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-sky-600 dark:text-sky-400">
+                              <Megaphone className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {ann.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
+                                {ann.body}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={onOpenAnnouncementsInStudio}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-300 transition cursor-pointer"
+                          >
+                            <span>Edit</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-center py-14 px-6 space-y-2">
+                        <Megaphone className="h-6 w-6 text-slate-400 dark:text-neutral-600" />
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                          Belum ada warta jemaat
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                          Buat pengumuman atau info persembahan di tab Pengumuman pada studio.
+                        </p>
+                      </div>
+                    )
+                  )}
+
+                  {dashboardTab === 'youtube' && (
+                    youtubeItems.length > 0 ? (
+                      youtubeItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-neutral-900/50 transition"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                              alt={item.title}
+                              className="h-10 w-16 rounded-md object-cover border border-slate-200 dark:border-neutral-800 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-[10.5px] font-mono text-slate-500 dark:text-neutral-500 truncate">
+                                youtube.com/watch?v={item.videoId}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenYouTubeInStudio(item)}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-300 transition cursor-pointer"
+                          >
+                            <span>Putar</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-center py-14 px-6 space-y-2">
+                        <Youtube className="h-6 w-6 text-slate-400 dark:text-neutral-600" />
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                          Belum ada video YouTube tersimpan
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                          Cari &amp; simpan video ibadah di tab Media → YouTube pada studio.
+                        </p>
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
 
-              {/* Row 3: Central Song Catalog */}
-              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5 max-w-sm">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Katalog Lagu Pusat ({centralSongCount} lagu)
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+              {/* RIGHT 4 COLS: Workspace Settings, Central Library & Desktop Info */}
+              <div className="lg:col-span-4 space-y-4">
+                {/* Workspace Name Card */}
+                <div className="rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] p-4 space-y-3">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Identitas Workspace Gereja
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                      Nama ini tampil di tombol Cloud dan ikut tersinkron di semua komputer gereja.
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    value={churchLabel}
+                    onChange={(e) => onChurchLabelChange(e.target.value)}
+                    placeholder="Contoh: GPdI / GBI / HKBP Multimedia"
+                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Central Song Catalog Card */}
+                <div className="rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                        Katalog Lagu Pusat
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                        {centralSongCount} lagu cloud tersedia untuk semua gereja
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void onRefreshCentral()}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Muat Ulang
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">
                     {isAdmin
-                      ? 'Sebagai Admin, Anda bisa klik "Terbitkan ke Pusat" di halaman lagu untuk membagikan lagu ke semua pengguna.'
-                      : 'Lagu terbaru dari pusat otomatis masuk ke daftar lagu Anda.'}
+                      ? 'Sebagai Admin Pusat, klik tombol "Terbitkan ke Pusat" di halaman lirik lagu untuk membagikan lagu ke seluruh pengguna Worshell.'
+                      : 'Lagu baru yang diterbitkan ke Katalog Pusat otomatis muncul di perpustakaan lagu Anda.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void onRefreshCentral()}
-                  className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Muat Ulang
-                </button>
+
+                {/* Security & Desktop Companion Card */}
+                <div className="rounded-2xl border border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0b0b0b] p-4 space-y-3">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Keamanan &amp; Perangkat
+                  </p>
+                  <div className="space-y-2 text-[11px] text-slate-600 dark:text-neutral-400">
+                    <div className="flex items-center gap-2">
+                      <Lock className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                      <span>Data terisolasi per akun (tidak terlihat akun lain)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <WifiOff className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                      <span>Mode Offline-First aktif — aman saat internet mati</span>
+                    </div>
+                  </div>
+                  <a
+                    href="https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 py-2 px-3 text-[11.5px] font-semibold text-slate-800 dark:text-neutral-200 transition"
+                  >
+                    <Monitor className="h-3.5 w-3.5 text-sky-500" />
+                    <span>Unduh Worshell Desktop (.exe)</span>
+                  </a>
+                </div>
               </div>
-            </div>
+            </section>
           </div>
         </main>
       </div>

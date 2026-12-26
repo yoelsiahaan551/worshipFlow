@@ -6955,6 +6955,38 @@ export const OperatorConsole: React.FC = () => {
             announcements: announcements.length,
             youtube: youtubeItems.length,
           }}
+          customSongs={songs.filter((s) => s.source === 'custom')}
+          scheduleSongs={scheduleIds
+            .map((id) => songs.find((s) => s.id === id))
+            .filter((s): s is Song => Boolean(s))}
+          announcements={announcements}
+          youtubeItems={youtubeItems}
+          onOpenSongInStudio={(song) => {
+            setSelectedSong(song);
+            setLeftTab('songs');
+            setCenterView('song');
+            setCloudModalOpen(false);
+          }}
+          onOpenImportModal={() => {
+            setCloudModalOpen(false);
+            setEasyWorshipModalOpen(true);
+          }}
+          onOpenNewSong={() => {
+            setCloudModalOpen(false);
+            setEditingReferenceUrl(undefined);
+            setEditingSong(null);
+          }}
+          onOpenAnnouncementsInStudio={() => {
+            setStudioTab('announcements');
+            setCloudModalOpen(false);
+          }}
+          onOpenYouTubeInStudio={(item) => {
+            setSelectedYoutubeId(item.id);
+            setLeftTab('media');
+            setMediaSubTab('youtube');
+            setCenterView('youtube');
+            setCloudModalOpen(false);
+          }}
           onPushToCloud={() => handlePushToCloud(cloudUser, false)}
           onPullFromCloud={() => handlePullFromCloud(cloudUser, false)}
           onRefreshCentral={() => handleRefreshCentral(false)}
