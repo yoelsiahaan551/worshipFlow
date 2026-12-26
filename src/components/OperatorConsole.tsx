@@ -2655,16 +2655,6 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
-                              void openProjectorWindow();
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Tayangkan ke Proyektor</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
                               void openExternalProjectorWindow();
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
@@ -4116,28 +4106,6 @@ export const OperatorConsole: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={bibleSlides.length === 0}
-                    onClick={() => {
-                      const targetIdx =
-                        highlightedVerse !== null
-                          ? Math.max(
-                              0,
-                              bibleSlides.findIndex(
-                                (s) =>
-                                  highlightedVerse >= s.startVerse &&
-                                  highlightedVerse <= s.endVerse
-                              )
-                            )
-                          : 0;
-                      projectBibleSlide(targetIdx, true);
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 disabled:opacity-40 transition cursor-pointer"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Tayangkan
-                  </button>
                 </div>
 
                 {/* Chapter + Verse Navigation & Verses Per Slide */}
@@ -4417,14 +4385,6 @@ export const OperatorConsole: React.FC = () => {
                     <Upload className="h-3.5 w-3.5 text-amber-500" />
                     Upload PPT / Media
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => projectPptSlide(selectedPptDeck, 0, true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 transition cursor-pointer"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Tayangkan
-                  </button>
                 </div>
               </div>
 
@@ -4595,15 +4555,6 @@ export const OperatorConsole: React.FC = () => {
                       {selectedSong.artist} • {selectedSlides.length} Slide
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => projectSlide(selectedSong, 0, true)}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white dark:text-neutral-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 shadow-sm transition cursor-pointer"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Tayangkan
-                  </button>
                 </div>
 
                 {/* Clear Secondary Action Buttons */}
@@ -4885,15 +4836,6 @@ export const OperatorConsole: React.FC = () => {
                         Suara
                       </>
                     )}
-                  </button>
-                )}
-                {!projectorConnected && (
-                  <button
-                    type="button"
-                    onClick={openProjectorWindow}
-                    className="shrink-0 font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                  >
-                    Aktifkan Proyektor →
                   </button>
                 )}
               </div>
