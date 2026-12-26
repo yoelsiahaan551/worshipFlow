@@ -18,8 +18,6 @@ import {
   EyeOff,
   Square,
   Tv,
-  Maximize2,
-  Minimize2,
   Download,
   Upload,
   Check,
@@ -316,11 +314,10 @@ export const OperatorConsole: React.FC = () => {
   const [customBgUrlInput, setCustomBgUrlInput] = useState('');
   const [customBgTypeInput, setCustomBgTypeInput] = useState<'image' | 'video'>('image');
 
-  // Modals & Single-Screen Fullscreen
+  // Modals & Toast
   const [editingSong, setEditingSong] = useState<Song | null | undefined>(undefined);
   const [easyWorshipModalOpen, setEasyWorshipModalOpen] = useState(false);
   const [exportModalScope, setExportModalScope] = useState<ExportScope | null>(null);
-  const [singleScreenFullscreen, setSingleScreenFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Supabase Cloud Sync & Central Song Catalog
@@ -2964,36 +2961,6 @@ export const OperatorConsole: React.FC = () => {
     await openExternalProjectorWindow(true);
   }, [openExternalProjectorWindow]);
 
-  const toggleSingleScreenFullscreen = useCallback(async () => {
-    if (!singleScreenFullscreen) {
-      setSingleScreenFullscreen(true);
-      try {
-        await document.documentElement.requestFullscreen();
-      } catch {
-        // Fallback overlay
-      }
-    } else {
-      setSingleScreenFullscreen(false);
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          // Ignore
-        }
-      }
-    }
-  }, [singleScreenFullscreen]);
-
-  useEffect(() => {
-    const onFsChange = () => {
-      if (!document.fullscreenElement && singleScreenFullscreen) {
-        setSingleScreenFullscreen(false);
-      }
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, [singleScreenFullscreen]);
-
   // Close top desktop menu bar on click outside
   useEffect(() => {
     if (!openTopMenu) return;
@@ -3078,9 +3045,6 @@ export const OperatorConsole: React.FC = () => {
       } else if (e.key === 'g' || e.key === 'G') {
         e.preventDefault();
         goLiveFromPreview();
-      } else if (e.key === 'Escape' && singleScreenFullscreen) {
-        e.preventDefault();
-        toggleSingleScreenFullscreen();
       } else if (e.key >= '1' && e.key <= '9') {
         const idx = parseInt(e.key, 10) - 1;
         if (centerView === 'ppt' && selectedPptDeck) {
@@ -3118,8 +3082,6 @@ export const OperatorConsole: React.FC = () => {
     showToast,
     stepLiveSlide,
     setProjectionMode,
-    singleScreenFullscreen,
-    toggleSingleScreenFullscreen,
     liveSongRef,
     selectedSong,
     projectSlide,
@@ -4642,16 +4604,6 @@ export const OperatorConsole: React.FC = () => {
                               <span>Tutup Layar Proyektor Monitor 2</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              void toggleSingleScreenFullscreen();
-                            }}
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>Fullscreen di Layar Ini</span>
-                          </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
@@ -5009,16 +4961,6 @@ export const OperatorConsole: React.FC = () => {
             className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleSingleScreenFullscreen}
-            title="Tampilkan Fullscreen di layar ini saja"
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">Fullscreen</span>
           </button>
 
           <button
@@ -7497,22 +7439,6 @@ export const OperatorConsole: React.FC = () => {
           </div>
         </section>
       </div>
-
-      {/* SINGLE-SCREEN FULLSCREEN OVERLAY */}
-      {singleScreenFullscreen && (
-        <div className="fixed inset-0 z-50 bg-black">
-          <SlideCanvas state={liveState} className="h-full w-full" />
-          <button
-            type="button"
-            onClick={toggleSingleScreenFullscreen}
-            title="Keluar Fullscreen (Esc)"
-            className="fixed top-4 right-4 z-50 opacity-0 hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/65 px-3 py-1.5 text-xs text-white backdrop-blur-md transition cursor-pointer"
-          >
-            <Minimize2 className="h-3.5 w-3.5" />
-            Keluar (Esc)
-          </button>
-        </div>
-      )}
 
       {/* EASYWORSHIP & MULTI-FORMAT IMPORTER MODAL */}
       {easyWorshipModalOpen && (
