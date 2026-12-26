@@ -48,6 +48,32 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
+    transform: translate3d(0, 0.85cqw, 0) scale(0.986);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes slideOutFade {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -0.55cqw, 0) scale(0.99);
+    filter: blur(2px);
+  }
+}
+
+@keyframes bgCrossfadeIn {
+  from {
+    opacity: 0;
   }
   to {
     opacity: 1;
@@ -57,22 +83,26 @@
 @keyframes slideUpIn {
   from {
     opacity: 0;
-    transform: translateY(2.2cqw);
+    transform: translate3d(0, 2cqw, 0);
+    filter: blur(1.5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
   }
 }
 
 @keyframes zoomIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.955);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
     transform: scale(1);
+    filter: blur(0);
   }
 }
 
@@ -89,15 +119,28 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fadeIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+.animate-slide-out-fade {
+  animation: slideOutFade 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+.animate-bg-crossfade-in {
+  animation: bgCrossfadeIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
 }
 
 .animate-slide-up-in {
-  animation: slideUpIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: slideUpIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform, filter;
 }
 
 .animate-zoom-in {
-  animation: zoomIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: zoomIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform, filter;
 }
 
 .animate-ken-burns {

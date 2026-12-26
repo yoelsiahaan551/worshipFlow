@@ -236,22 +236,251 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
   const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${state.mediaUrl ?? ''}-${state.pptTitle ?? ''}-${state.pptImageUrl ? 'pimg' : 'nopimg'}-${mode}`;
 
+  // ================= 1. SILKY BACKGROUND CROSSFADE STACK (ZERO HARD-CUT FLASH) =================
+  const bgKey = `${state.backgroundId}::${state.customBackgroundUrl ?? ''}::${state.customBackgroundType ?? ''}`;
+  const [prevBg, setPrevBg] = useState<{
+    key: string;
+    presetId: LiveProjectionState['backgroundId'];
+    customUrl?: string;
+    customType?: 'image' | 'video';
+  } | null>(null);
+  const lastBgRef = useRef<{
+    key: string;
+    presetId: LiveProjectionState['backgroundId'];
+    customUrl?: string;
+    customType?: 'image' | 'video';
+  }>({
+    key: bgKey,
+    presetId: state.backgroundId,
+    customUrl: state.customBackgroundUrl,
+    customType: state.customBackgroundType,
+  });
+
+  useEffect(() => {
+    if (lastBgRef.current.key === bgKey) return;
+    const outgoing = lastBgRef.current;
+    lastBgRef.current = {
+      key: bgKey,
+      presetId: state.backgroundId,
+      customUrl: state.customBackgroundUrl,
+      customType: state.customBackgroundType,
+    };
+    setPrevBg(outgoing);
+    const timer = window.setTimeout(() => {
+      setPrevBg((cur) => (cur?.key === outgoing.key ? null : cur));
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [bgKey, state.backgroundId, state.customBackgroundUrl, state.customBackgroundType]);
+
+  // ================= 2. PRECISION TEXT / LOGO EXIT TRANSITION LAYER (SMOOTH CLOSE & SLIDE DISSOLVE) =================
+  const [exitingLayer, setExitingLayer] = useState<{
+    key: string;
+    mode: LiveProjectionState['mode'];
+    contentType: LiveProjectionState['contentType'];
+    slideLines: string[];
+    scriptureReference?: string;
+    announcementTitle?: string;
+    announcementFooter?: string;
+    pptTitle?: string;
+    churchName?: string;
+    welcomeMessage?: string;
+    fontClass: string;
+    fontSizeCqw: number;
+    textAlign: LiveProjectionState['typography']['textAlign'];
+    uppercase: boolean;
+    textColor: string;
+    textShadow: React.CSSProperties;
+  } | null>(null);
+
+  const lastForegroundRef = useRef<{
+    key: string;
+    hasVisibleContent: boolean;
+    snapshot: NonNullable<typeof exitingLayer>;
+  } | null>(null);
+
+  const hasVisibleTextualContent =
+    (mode === 'live' &&
+      state.contentType !== 'youtube' &&
+      state.contentType !== 'media' &&
+      state.contentType !== 'countdown' &&
+      (slideLines.length > 0 ||
+        Boolean(state.announcementTitle) ||
+        Boolean(state.pptTitle))) ||
+    mode === 'logo';
+
+  useEffect(() => {
+    const currentSnapshot: NonNullable<typeof exitingLayer> = {
+      key: slideKey,
+      mode,
+      contentType: state.contentType,
+      slideLines: [...slideLines],
+      scriptureReference: state.scriptureReference,
+      announcementTitle: state.announcementTitle,
+      announcementFooter: state.announcementFooter,
+      pptTitle: state.pptTitle,
+      churchName: typography.churchName,
+      welcomeMessage: typography.welcomeMessage,
+      fontClass,
+      fontSizeCqw: effectiveFontSizeCqw,
+      textAlign: typography.textAlign,
+      uppercase: typography.uppercase,
+      textColor: activeTextColor,
+      textShadow: textShadowStyle,
+    };
+
+    const prev = lastForegroundRef.current;
+    lastForegroundRef.current = {
+      key: slideKey,
+      hasVisibleContent: hasVisibleTextualContent,
+      snapshot: currentSnapshot,
+    };
+
+    if (
+      prev &&
+      prev.key !== slideKey &&
+      prev.hasVisibleContent &&
+      typography.transition !== 'none'
+    ) {
+      setExitingLayer(prev.snapshot);
+      const timer = window.setTimeout(() => {
+        setExitingLayer((cur) => (cur?.key === prev.key ? null : cur));
+      }, 260);
+      return () => window.clearTimeout(timer);
+    }
+  }, [
+    slideKey,
+    mode,
+    state.contentType,
+    slideLines,
+    state.scriptureReference,
+    state.announcementTitle,
+    state.announcementFooter,
+    state.pptTitle,
+    typography.churchName,
+    typography.welcomeMessage,
+    typography.textAlign,
+    typography.uppercase,
+    typography.transition,
+    fontClass,
+    effectiveFontSizeCqw,
+    activeTextColor,
+    textShadowStyle,
+    hasVisibleTextualContent,
+  ]);
+
   return (
     <div
       className={`relative overflow-hidden select-none bg-black ${className}`}
       style={{ containerType: 'size' }}
     >
-      {/* Animated Worship Background */}
-      <MotionBackground
-        presetId={state.backgroundId}
-        customUrl={state.customBackgroundUrl}
-        customType={state.customBackgroundType}
-        isPreview={isPreview}
-      />
+      {/* Previous Background Layer held briefly underneath for silky zero-flash crossfade */}
+      {prevBg && (
+        <div key={`prev-bg-${prevBg.key}`} className="absolute inset-0 pointer-events-none">
+          <MotionBackground
+            presetId={prevBg.presetId}
+            customUrl={prevBg.customUrl}
+            customType={prevBg.customType}
+            isPreview={isPreview}
+          />
+        </div>
+      )}
+
+      {/* Active Animated Worship Background (smoothly dissolves in when changed) */}
+      <div
+        key={`active-bg-${bgKey}`}
+        className={`absolute inset-0 ${prevBg ? 'animate-bg-crossfade-in' : ''}`}
+      >
+        <MotionBackground
+          presetId={state.backgroundId}
+          customUrl={state.customBackgroundUrl}
+          customType={state.customBackgroundType}
+          isPreview={isPreview}
+        />
+      </div>
+
+      {/* Precision Exiting Text / Logo Layer (smoothly dissolves out on slide switch, Clear, or Sambutan close!) */}
+      {exitingLayer && (
+        <div
+          key={`exit-${exitingLayer.key}`}
+          className={`absolute inset-0 z-[5] flex flex-col justify-center px-[7cqw] py-[5cqw] pointer-events-none animate-slide-out-fade ${
+            exitingLayer.mode === 'logo' || exitingLayer.textAlign === 'center'
+              ? 'items-center text-center'
+              : 'items-start text-left'
+          }`}
+        >
+          {exitingLayer.mode === 'logo' ? (
+            <div className="flex flex-col items-center">
+              <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mb-[2.4cqw]" />
+              <h1
+                className={`tracking-wide font-medium ${exitingLayer.fontClass}`}
+                style={{
+                  fontSize: fitCqw(5.6),
+                  ...exitingLayer.textShadow,
+                  color: exitingLayer.textColor,
+                }}
+              >
+                {exitingLayer.churchName || 'Selamat Beribadah'}
+              </h1>
+              {exitingLayer.welcomeMessage && (
+                <p
+                  className="text-amber-100/85 font-medium mt-[1.4cqw] tracking-wider"
+                  style={{
+                    fontSize: fitCqw(2.3),
+                    textShadow: '0 2px 14px rgba(0,0,0,0.8)',
+                  }}
+                >
+                  {exitingLayer.welcomeMessage}
+                </p>
+              )}
+              <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mt-[2.4cqw]" />
+            </div>
+          ) : (
+            <div
+              className={`max-w-[86cqw] max-h-full leading-[1.3] break-words font-medium ${exitingLayer.fontClass} ${
+                exitingLayer.uppercase ? 'uppercase tracking-[0.04em]' : ''
+              }`}
+              style={{
+                fontSize:
+                  exitingLayer.contentType === 'scripture' ||
+                  exitingLayer.contentType === 'announcement' ||
+                  exitingLayer.contentType === 'ppt'
+                    ? fitCqw(exitingLayer.fontSizeCqw)
+                    : `${exitingLayer.fontSizeCqw}cqw`,
+                ...exitingLayer.textShadow,
+                color: exitingLayer.textColor,
+              }}
+            >
+              {exitingLayer.announcementTitle && (
+                <div className="text-amber-200 font-bold mb-[1.2cqw]">
+                  {exitingLayer.announcementTitle}
+                </div>
+              )}
+              {exitingLayer.pptTitle && (
+                <div className="text-amber-200 font-bold mb-[1.2cqw]">
+                  {exitingLayer.pptTitle}
+                </div>
+              )}
+              {exitingLayer.slideLines.map((line, idx) => (
+                <div key={idx} className="my-[0.16em]">
+                  {line}
+                </div>
+              ))}
+              {exitingLayer.scriptureReference && (
+                <div
+                  className="mt-[2cqw] font-bold text-amber-200"
+                  style={{ fontSize: fitCqw(2.35) }}
+                >
+                  {exitingLayer.scriptureReference}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Contrast Scrim for crisp congregation readability while keeping bright LED glow vibrant */}
       <div
-        className="absolute inset-0 transition-opacity duration-500 pointer-events-none"
+        className="absolute inset-0 z-[2] transition-all duration-500 ease-out pointer-events-none"
         style={{
           background: `radial-gradient(circle at center, rgba(0,0,0,${Math.max(
             0,
@@ -414,7 +643,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           (state.contentType === 'ppt' && Boolean(state.pptTitle || state.pptImageUrl))) && (
         <div
           key={slideKey}
-          className={`absolute inset-0 flex flex-col justify-center px-[7cqw] py-[5cqw] ${transitionAnimClass} ${
+          className={`absolute inset-0 z-10 flex flex-col justify-center px-[7cqw] py-[5cqw] transition-[color,font-size] duration-300 ease-out ${transitionAnimClass} ${
             typography.textAlign === 'center' ? 'items-center text-center' : 'items-start text-left'
           }`}
         >
@@ -621,7 +850,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       {mode === 'logo' && (
         <div
           key="mode-logo"
-          className={`absolute inset-0 flex flex-col items-center justify-center text-center px-[8cqw] ${transitionAnimClass}`}
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-[8cqw] ${transitionAnimClass}`}
         >
           <div className={`flex flex-col items-center ${styledTextVisual.wrapperClass}`}>
             <div className="w-[8cqw] h-[0.22cqw] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent mb-[2.4cqw]" />
@@ -656,7 +885,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
       {/* Mode: BLACK Screen smooth blackout curtain */}
       <div
-        className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-500 ${
+        className={`absolute inset-0 z-20 bg-black pointer-events-none transition-opacity duration-500 ease-out ${
           mode === 'black' ? 'opacity-100' : 'opacity-0'
         }`}
       />
