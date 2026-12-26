@@ -168,7 +168,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               loop
               muted={isPreview ? true : (state.mediaMuted ?? false)}
               playsInline
-              style={{ filter: 'brightness(0.999)' }}
+              disablePictureInPicture
+              style={{ filter: 'brightness(0.98) contrast(1.02)' }}
               className="h-full w-full object-contain bg-black"
             />
           ) : (

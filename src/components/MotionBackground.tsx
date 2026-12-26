@@ -1891,13 +1891,16 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         <video
           key={builtinVideoUrl}
           src={builtinVideoUrl}
+          poster={presetMeta?.thumbnailUrl}
           autoPlay
           loop
           muted
           playsInline
           preload="auto"
-          style={{ filter: 'brightness(0.999)' }}
-          className="h-full w-full object-cover"
+          disablePictureInPicture
+          controlsList="nodownload noplaybackrate nofullscreen"
+          style={{ filter: 'brightness(0.98) contrast(1.02)' }}
+          className="h-full w-full object-cover pointer-events-none"
         />
       </div>
     );
@@ -1912,8 +1915,10 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         loop
         muted
         playsInline
-        style={{ filter: 'brightness(0.999)' }}
-        className={`absolute inset-0 h-full w-full object-cover ${className}`}
+        disablePictureInPicture
+        controlsList="nodownload noplaybackrate nofullscreen"
+        style={{ filter: 'brightness(0.98) contrast(1.02)' }}
+        className={`absolute inset-0 h-full w-full object-cover pointer-events-none ${className}`}
       />
     );
   }

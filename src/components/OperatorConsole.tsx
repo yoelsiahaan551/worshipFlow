@@ -2379,17 +2379,20 @@ export const OperatorConsole: React.FC = () => {
                           className={inPopup ? "h-20 w-full relative overflow-hidden" : "h-12 w-full relative overflow-hidden"}
                           style={{ background: preset.previewGradient }}
                         >
-                          {preset.youtubeId && (
+                          {(preset.thumbnailUrl || preset.youtubeId) && (
                             <>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src={`https://i.ytimg.com/vi/${preset.youtubeId}/mqdefault.jpg`}
+                                src={
+                                  preset.thumbnailUrl ||
+                                  `https://i.ytimg.com/vi/${preset.youtubeId}/mqdefault.jpg`
+                                }
                                 alt={preset.name}
                                 loading="lazy"
                                 className="h-full w-full object-cover"
                               />
                               <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wide">
-                                YT
+                                {preset.youtubeId ? 'YT' : 'HD'}
                               </span>
                             </>
                           )}
