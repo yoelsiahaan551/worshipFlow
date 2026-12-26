@@ -1318,6 +1318,203 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           ctx.fill();
         }
         ctx.restore();
+      } else if (presetId === 'video-vault-ocean') {
+        // Sunset Ocean — seamless peaceful sunset over calm shimmering ocean water (100% offline, zero loop jump)
+        const horizonY = h * 0.54;
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0f172a');
+        sky.addColorStop(0.45, '#334155');
+        sky.addColorStop(0.82, '#9a3412');
+        sky.addColorStop(1, '#fb923c');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, horizonY + 2);
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, h);
+        sea.addColorStop(0, '#431407');
+        sea.addColorStop(0.25, '#1e293b');
+        sea.addColorStop(1, '#090d16');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const sunX = w * (0.5 + Math.sin(t * 0.14) * 0.04);
+        const sunGlow = ctx.createRadialGradient(
+          sunX,
+          horizonY,
+          0,
+          sunX,
+          horizonY,
+          Math.max(w, h) * 0.55
+        );
+        sunGlow.addColorStop(0, 'rgba(255, 237, 213, 0.52)');
+        sunGlow.addColorStop(0.25, 'rgba(251, 146, 60, 0.34)');
+        sunGlow.addColorStop(0.6, 'rgba(194, 65, 12, 0.14)');
+        sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft drifting sunset clouds above horizon
+        for (let i = 0; i < 6; i++) {
+          const cx = ((i * 0.22 + t * 0.008) % 1.3 - 0.15) * w;
+          const cy = h * (0.14 + (i % 3) * 0.11);
+          const rx = w * (0.18 + (i % 2) * 0.08);
+          const ry = h * 0.055;
+          const cGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+          cGrad.addColorStop(0, 'rgba(253, 186, 116, 0.13)');
+          cGrad.addColorStop(0.55, 'rgba(148, 163, 184, 0.07)');
+          cGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1, ry / rx);
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Gentle shimmering golden water ripples below horizon
+        const rippleRows = isPreview ? 14 : 26;
+        for (let r = 0; r < rippleRows; r++) {
+          const p = r / rippleRows;
+          const y = horizonY + 4 + Math.pow(p, 1.35) * (h - horizonY - 8);
+          const sway = Math.sin(t * 0.9 + r * 0.75) * w * (0.012 + p * 0.025);
+          const halfW = w * (0.08 + p * 0.24) * (0.82 + 0.18 * Math.sin(t * 1.2 + r));
+          const alpha = (0.34 - p * 0.22) * (0.65 + 0.35 * Math.sin(t * 1.6 + r * 1.1));
+          const rGrad = ctx.createLinearGradient(sunX + sway - halfW, y, sunX + sway + halfW, y);
+          rGrad.addColorStop(0, 'rgba(251, 146, 60, 0)');
+          rGrad.addColorStop(0.5, `rgba(255, 224, 178, ${Math.max(0.03, alpha)})`);
+          rGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = rGrad;
+          ctx.fillRect(sunX + sway - halfW, y, halfW * 2, Math.max(1.5, (1.2 + p * 3.2) * (h / 540)));
+        }
+        ctx.restore();
+      } else if (presetId === 'video-hometown-sky') {
+        // Twilight Horizon — serene indigo-violet-rose dusk sky with soft breathing clouds & first stars (100% seamless)
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#0f102b');
+        sky.addColorStop(0.38, '#312e81');
+        sky.addColorStop(0.68, '#7e22ce');
+        sky.addColorStop(0.88, '#be185d');
+        sky.addColorStop(1, '#1e1b2e');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // Warm dusk horizon band
+        const duskX = w * (0.5 + Math.sin(t * 0.12) * 0.08);
+        const duskGlow = ctx.createRadialGradient(
+          duskX,
+          h * 0.82,
+          0,
+          duskX,
+          h * 0.82,
+          Math.max(w, h) * 0.68
+        );
+        duskGlow.addColorStop(0, 'rgba(253, 164, 175, 0.36)');
+        duskGlow.addColorStop(0.35, 'rgba(192, 132, 252, 0.22)');
+        duskGlow.addColorStop(0.75, 'rgba(79, 70, 229, 0.08)');
+        duskGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = duskGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft drifting twilight cloud layers
+        for (let i = 0; i < 7; i++) {
+          const cx = ((i * 0.19 + t * 0.006 * (i % 2 === 0 ? 1 : 0.65)) % 1.35 - 0.175) * w;
+          const cy = h * (0.28 + (i % 4) * 0.14);
+          const rx = w * (0.22 + (i % 3) * 0.07);
+          const ry = h * 0.08;
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+          grad.addColorStop(0, i % 2 === 0 ? 'rgba(251, 113, 133, 0.14)' : 'rgba(196, 181, 253, 0.12)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1, ry / rx);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Gentle twinkling evening stars in the upper twilight sky
+        for (const p of particles) {
+          const py = (p.y * 0.62) % 0.62;
+          const twinkle = 0.25 + 0.75 * Math.sin(t * 1.3 + p.phase);
+          ctx.fillStyle = `rgba(241, 245, 255, ${twinkle * 0.62})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w, py * h, Math.max(0.7, p.r * 0.65 * (w / 800)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (presetId === 'video-glass-glare') {
+        // Warm Glass Glare — cinematic amber-gold glass refractions & smooth light leaks (100% seamless)
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#140904');
+        bg.addColorStop(0.45, '#3b1808');
+        bg.addColorStop(0.8, '#6b2b0a');
+        bg.addColorStop(1, '#1c0b05');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // Soft breathing warm glass prism flares
+        const flares = [
+          { x: 0.28 + Math.sin(t * 0.24) * 0.12, y: 0.36 + Math.cos(t * 0.19) * 0.08, r: 0.52, c1: 'rgba(254, 215, 170, 0.32)', c2: 'rgba(245, 158, 11, 0.16)' },
+          { x: 0.72 + Math.cos(t * 0.21) * 0.12, y: 0.58 + Math.sin(t * 0.17) * 0.1, r: 0.58, c1: 'rgba(253, 186, 116, 0.28)', c2: 'rgba(234, 88, 12, 0.14)' },
+          { x: 0.5 + Math.sin(t * 0.15 + 1.4) * 0.14, y: 0.5 + Math.cos(t * 0.16) * 0.08, r: 0.44, c1: 'rgba(252, 165, 165, 0.2)', c2: 'rgba(217, 119, 6, 0.1)' },
+        ];
+        for (const f of flares) {
+          const rad = Math.max(w, h) * f.r;
+          const g = ctx.createRadialGradient(f.x * w, f.y * h, 0, f.x * w, f.y * h, rad);
+          g.addColorStop(0, f.c1);
+          g.addColorStop(0.45, f.c2);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Diagonal frosted glass light streaks drifting slowly
+        for (let i = 0; i < 4; i++) {
+          const offset = Math.sin(t * 0.28 + i * 1.6) * w * 0.16;
+          const bx = w * (0.18 + i * 0.22) + offset;
+          const sGrad = ctx.createLinearGradient(bx - w * 0.12, 0, bx + w * 0.12, h);
+          sGrad.addColorStop(0, 'rgba(255, 237, 213, 0)');
+          sGrad.addColorStop(0.5, 'rgba(254, 215, 170, 0.11)');
+          sGrad.addColorStop(1, 'rgba(255, 237, 213, 0)');
+          ctx.fillStyle = sGrad;
+          ctx.beginPath();
+          ctx.moveTo(bx - w * 0.14, 0);
+          ctx.lineTo(bx + w * 0.04, 0);
+          ctx.lineTo(bx + w * 0.22, h);
+          ctx.lineTo(bx + w * 0.04, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Soft warm bokeh orbs
+        for (const orb of bokehOrbs) {
+          orb.x += orb.vx * 0.7;
+          orb.y += orb.vy * 0.6;
+          if (orb.x < -0.15) orb.x = 1.15;
+          if (orb.x > 1.15) orb.x = -0.15;
+          if (orb.y < -0.15) orb.y = 1.15;
+          if (orb.y > 1.15) orb.y = -0.15;
+          const radPx = orb.radius * Math.min(w, h) * 0.62;
+          const alpha = 0.06 + 0.05 * Math.sin(t * 1.1 + orb.phase);
+          const bGrad = ctx.createRadialGradient(orb.x * w, orb.y * h, 0, orb.x * w, orb.y * h, radPx);
+          bGrad.addColorStop(0, `rgba(255, 237, 213, ${alpha * 1.5})`);
+          bGrad.addColorStop(0.6, `rgba(251, 146, 60, ${alpha * 0.6})`);
+          bGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(orb.x * w, orb.y * h, Math.max(1, radPx), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else {
         // midnight-grace
         const bg = ctx.createLinearGradient(0, 0, w, h);
@@ -1382,6 +1579,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           muted
           playsInline
           preload="auto"
+          style={{ filter: 'brightness(0.999)' }}
           className="h-full w-full object-cover"
         />
       </div>
@@ -1397,6 +1595,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
         loop
         muted
         playsInline
+        style={{ filter: 'brightness(0.999)' }}
         className={`absolute inset-0 h-full w-full object-cover ${className}`}
       />
     );

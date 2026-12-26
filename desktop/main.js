@@ -5,6 +5,8 @@ const path = require('path');
 
 if (process.platform === 'win32') {
   app.setAppUserModelId('app.worshell.multimedia');
+  // Prevent Windows DirectComposition MPO hardware video overlay glitches/cropping on hybrid Intel+NVIDIA laptops
+  app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
 }
 
 const APP_ICON_PATH = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
