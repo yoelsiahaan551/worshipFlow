@@ -313,6 +313,9 @@ export const OperatorConsole: React.FC = () => {
   const lastHeartbeatRef = useRef<number>(0);
   const cloudInitialPullDoneRef = useRef<boolean>(false);
   const cloudAutoSavePausedRef = useRef<boolean>(false);
+  const cloudBootstrappedRef = useRef<boolean>(false);
+  const cloudUserRef = useRef<User | null>(null);
+  const lastCloudSyncHashRef = useRef<string>('');
   const cloudStateSnapshotRef = useRef({
     churchLabel: 'Gereja Saya',
     songs: [] as Song[],
@@ -569,6 +572,10 @@ export const OperatorConsole: React.FC = () => {
 
   // Keep latest local data accessible to cloud sync callbacks without stale closures
   useEffect(() => {
+    cloudUserRef.current = cloudUser;
+  }, [cloudUser]);
+
+  useEffect(() => {
     cloudStateSnapshotRef.current = {
       churchLabel,
       songs,
@@ -577,6 +584,16 @@ export const OperatorConsole: React.FC = () => {
       youtubeItems,
     };
   }, [churchLabel, songs, scheduleIds, announcements, youtubeItems]);
+
+  const setCloudUserStable = useCallback((nextUser: User | null) => {
+    cloudUserRef.current = nextUser;
+    setCloudUser((prev) => {
+      if (prev?.id === nextUser?.id && prev?.email === nextUser?.email) {
+        return prev;
+      }
+      return nextUser;
+    });
+  }, []);
 
   const handleChurchLabelChange = useCallback((label: string) => {
     setChurchLabel(label);
@@ -611,20 +628,23 @@ export const OperatorConsole: React.FC = () => {
 
   const handlePushToCloud = useCallback(
     async (targetUser?: User | null, silent = false) => {
-      const activeUser = targetUser ?? cloudUser;
+      const activeUser = targetUser ?? cloudUserRef.current;
       if (!activeUser) return;
       setSyncStatus('syncing');
       const snap = cloudStateSnapshotRef.current;
       const customSongs = snap.songs.filter((s) => s.source === 'custom');
-      const res = await saveUserWorkspace(activeUser.id, {
+      const payload = {
         church_label: snap.churchLabel.trim() || 'Gereja Saya',
         custom_songs: customSongs,
         schedule_ids: snap.scheduleIds,
         announcements: snap.announcements,
         youtube_items: snap.youtubeItems,
         typography: lockedTypographyRef.current,
-      });
+      };
+      const payloadHash = JSON.stringify(payload);
+      const res = await saveUserWorkspace(activeUser.id, payload);
       if (res.ok) {
+        lastCloudSyncHashRef.current = payloadHash;
         setSyncStatus('synced');
         setLastSyncedAt(Date.now());
         if (!silent) {
@@ -637,12 +657,12 @@ export const OperatorConsole: React.FC = () => {
         }
       }
     },
-    [cloudUser, showToast]
+    [showToast]
   );
 
   const handlePullFromCloud = useCallback(
     async (targetUser?: User | null, silent = false) => {
-      const activeUser = targetUser ?? cloudUser;
+      const activeUser = targetUser ?? cloudUserRef.current;
       if (!activeUser) return;
       setSyncStatus('syncing');
       const cloudData = await fetchUserWorkspace(activeUser.id);
@@ -700,6 +720,14 @@ export const OperatorConsole: React.FC = () => {
           });
         }
 
+        lastCloudSyncHashRef.current = JSON.stringify({
+          church_label: cloudData.church_label || cloudStateSnapshotRef.current.churchLabel || 'Gereja Saya',
+          custom_songs: Array.isArray(cloudData.custom_songs) ? cloudData.custom_songs : [],
+          schedule_ids: Array.isArray(cloudData.schedule_ids) ? cloudData.schedule_ids : [],
+          announcements: Array.isArray(cloudData.announcements) ? cloudData.announcements : [],
+          youtube_items: Array.isArray(cloudData.youtube_items) ? cloudData.youtube_items : [],
+          typography: lockedTypographyRef.current,
+        });
         setSyncStatus('synced');
         setLastSyncedAt(Date.now());
         if (!silent) {
@@ -708,37 +736,39 @@ export const OperatorConsole: React.FC = () => {
       } finally {
         setTimeout(() => {
           cloudAutoSavePausedRef.current = false;
-        }, 400);
+        }, 500);
       }
     },
-    [broadcastLiveState, cloudUser, handleChurchLabelChange, handlePushToCloud, showToast]
+    [broadcastLiveState, handleChurchLabelChange, handlePushToCloud, showToast]
   );
 
   const handleCloudSignedIn = useCallback(
     async (user: User) => {
-      setCloudUser(user);
+      setCloudUserStable(user);
       const admin = await checkIsCloudAdmin(user);
       setIsCloudAdmin(admin);
       await handlePullFromCloud(user, false);
       cloudInitialPullDoneRef.current = true;
     },
-    [handlePullFromCloud]
+    [handlePullFromCloud, setCloudUserStable]
   );
 
   const handleCloudSignedOut = useCallback(() => {
-    setCloudUser(null);
+    setCloudUserStable(null);
     setIsCloudAdmin(false);
     setSyncStatus('idle');
     setLastSyncedAt(null);
     cloudInitialPullDoneRef.current = false;
+    lastCloudSyncHashRef.current = '';
     showToast('Keluar dari akun Cloud. Data lokal tetap aman.');
-  }, [showToast]);
+  }, [setCloudUserStable, showToast]);
 
   const handlePublishSelectedToCentral = useCallback(async () => {
-    if (!cloudUser || !isCloudAdmin || !selectedSong) return;
+    const activeUser = cloudUserRef.current;
+    if (!activeUser || !isCloudAdmin || !selectedSong) return;
     setPublishingCentral(true);
     try {
-      const res = await publishSongToCentral(selectedSong, cloudUser.id);
+      const res = await publishSongToCentral(selectedSong, activeUser.id);
       if (res.ok) {
         await handleRefreshCentral(true);
         showToast(`"${selectedSong.title}" diterbitkan ke Katalog Pusat untuk semua gereja!`);
@@ -748,11 +778,12 @@ export const OperatorConsole: React.FC = () => {
     } finally {
       setPublishingCentral(false);
     }
-  }, [cloudUser, handleRefreshCentral, isCloudAdmin, selectedSong, showToast]);
+  }, [handleRefreshCentral, isCloudAdmin, selectedSong, showToast]);
 
-  // Cloud Bootstrapping: load central songs for all users + restore Supabase session if signed in
+  // Cloud Bootstrapping: runs ONCE after hydration to load central songs & restore Supabase session
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || cloudBootstrappedRef.current) return;
+    cloudBootstrappedRef.current = true;
 
     try {
       const savedLabel = localStorage.getItem(CHURCH_LABEL_STORAGE_KEY);
@@ -771,7 +802,7 @@ export const OperatorConsole: React.FC = () => {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       const user = data.session?.user ?? null;
-      setCloudUser(user);
+      setCloudUserStable(user);
       if (user) {
         const admin = await checkIsCloudAdmin(user);
         if (!active) return;
@@ -784,13 +815,16 @@ export const OperatorConsole: React.FC = () => {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
-      setCloudUser(user);
-      if (!user) {
+      if (event === 'SIGNED_OUT' || !user) {
+        setCloudUserStable(null);
         setIsCloudAdmin(false);
         setSyncStatus('idle');
         cloudInitialPullDoneRef.current = false;
+        lastCloudSyncHashRef.current = '';
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        setCloudUserStable(user);
       }
     });
 
@@ -798,20 +832,37 @@ export const OperatorConsole: React.FC = () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [hydrated, handlePullFromCloud, handleRefreshCentral]);
+  }, [hydrated, handlePullFromCloud, handleRefreshCentral, setCloudUserStable]);
 
-  // Debounced Auto-Sync to Supabase Cloud when signed in (offline-safe)
+  // Debounced Auto-Sync to Supabase Cloud ONLY when local workspace actually changes
+  const cloudUserId = cloudUser?.id ?? null;
   useEffect(() => {
-    if (!hydrated || !cloudUser || !cloudInitialPullDoneRef.current || cloudAutoSavePausedRef.current) {
+    if (
+      !hydrated ||
+      !cloudUserId ||
+      !cloudInitialPullDoneRef.current ||
+      cloudAutoSavePausedRef.current
+    ) {
+      return;
+    }
+    const currentHash = JSON.stringify({
+      church_label: churchLabel.trim() || 'Gereja Saya',
+      custom_songs: songs.filter((s) => s.source === 'custom'),
+      schedule_ids: scheduleIds,
+      announcements,
+      youtube_items: youtubeItems,
+      typography: liveState.typography,
+    });
+    if (currentHash === lastCloudSyncHashRef.current) {
       return;
     }
     const timer = setTimeout(() => {
-      void handlePushToCloud(cloudUser, true);
+      void handlePushToCloud(cloudUserRef.current, true);
     }, 2500);
     return () => clearTimeout(timer);
   }, [
     hydrated,
-    cloudUser,
+    cloudUserId,
     songs,
     scheduleIds,
     announcements,
