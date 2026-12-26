@@ -1494,6 +1494,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           key={activeYoutubeId}
           src={ytEmbedSrc}
           title="YouTube Worship Background"
+          sandbox="allow-scripts allow-same-origin allow-presentation"
           allow="autoplay; encrypted-media; picture-in-picture"
           referrerPolicy="strict-origin-when-cross-origin"
           className="absolute inset-0 h-full w-full scale-[1.38] origin-center pointer-events-none border-0"
@@ -1526,7 +1527,14 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     );
   }
 
-  if (presetId === 'custom-video' && customUrl) {
+  const isSafeCustomUrl = Boolean(
+    customUrl &&
+      (customUrl.startsWith('https://') ||
+        customUrl.startsWith('blob:') ||
+        /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(customUrl))
+  );
+
+  if (presetId === 'custom-video' && customUrl && isSafeCustomUrl) {
     return (
       <video
         key={customUrl}
@@ -1543,7 +1551,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     );
   }
 
-  if (presetId === 'custom-image' && customUrl) {
+  if (presetId === 'custom-image' && customUrl && isSafeCustomUrl) {
     return (
       <div className={`absolute inset-0 overflow-hidden bg-black ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

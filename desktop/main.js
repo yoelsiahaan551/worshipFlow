@@ -91,6 +91,9 @@ function startStaticServer() {
         res.writeHead(200, {
           'Content-Type': mime,
           'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
         });
         fs.createReadStream(filePath).pipe(res);
       } catch (err) {
@@ -220,11 +223,20 @@ function openNativeProjectorWindow(options = {}) {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       backgroundThrottling: false,
     },
   });
 
   projectorWindow.setMenuBarVisibility(false);
+
+  // Never allow popups or external navigation on the congregation projector screen
+  projectorWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  projectorWindow.webContents.on('will-navigate', (event, navUrl) => {
+    if (!navUrl.startsWith(serverOrigin)) {
+      event.preventDefault();
+    }
+  });
 
   const projectorUrl = isExternal
     ? `${serverOrigin}/projector/?desktop=1`
@@ -292,6 +304,7 @@ function createMainWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       backgroundThrottling: false,
     },
   });
@@ -301,13 +314,27 @@ function createMainWindow() {
   mainWindow.maximize();
   mainWindow.loadURL(`${serverOrigin}/`);
 
-  // Open external links (Google Search, Isaac Rees, Motion Bolt, etc.) in user's default browser
+  // Strictly block popups & only open safe https:/mailto: links in the user's default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http://127.0.0.1') || url.startsWith(serverOrigin)) {
+    if (url.startsWith(serverOrigin)) {
       return { action: 'allow' };
     }
-    void shell.openExternal(url);
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
+        void shell.openExternal(parsed.toString());
+      }
+    } catch {
+      // Reject malformed URLs
+    }
     return { action: 'deny' };
+  });
+
+  // Prevent main window from being hijacked/navigated to untrusted external pages
+  mainWindow.webContents.on('will-navigate', (event, navUrl) => {
+    if (!navUrl.startsWith(serverOrigin)) {
+      event.preventDefault();
+    }
   });
 
   mainWindow.on('closed', () => {

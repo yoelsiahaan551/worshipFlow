@@ -2798,10 +2798,20 @@ export const OperatorConsole: React.FC = () => {
       showToast('Video YouTube aktif sebagai background proyektor!');
       return;
     }
+    let parsedUrl: URL | null = null;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      parsedUrl = null;
+    }
+    if (!parsedUrl || parsedUrl.protocol !== 'https:') {
+      showToast('URL tidak valid. Gunakan link https:// yang aman.');
+      return;
+    }
     const isDirectVideo = customBgTypeInput === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(url);
     setBackground(
       isDirectVideo ? 'custom-video' : 'custom-image',
-      url,
+      parsedUrl.toString(),
       isDirectVideo ? 'video' : 'image'
     );
     showToast('Background custom aktif di proyektor!');
@@ -3986,7 +3996,7 @@ export const OperatorConsole: React.FC = () => {
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-                              Cloud &amp; Database
+                              Worshell Cloud
                             </p>
                           </div>
                           <button
@@ -6304,6 +6314,7 @@ export const OperatorConsole: React.FC = () => {
                       key={`yt-preview-${selectedYoutubeItem.videoId}`}
                       src={`https://www.youtube.com/embed/${selectedYoutubeItem.videoId}?rel=0&modestbranding=1&playsinline=1`}
                       title={selectedYoutubeItem.title}
+                      sandbox="allow-scripts allow-same-origin allow-presentation"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                       referrerPolicy="strict-origin-when-cross-origin"
@@ -6530,7 +6541,7 @@ export const OperatorConsole: React.FC = () => {
                       type="button"
                       disabled={publishingCentral}
                       onClick={() => void handlePublishSelectedToCentral()}
-                      title="Terbitkan lagu ini ke Katalog Pusat Supabase untuk semua pengguna Worshell"
+                      title="Terbitkan lagu ini ke Katalog Pusat untuk semua pengguna Worshell"
                       className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition cursor-pointer disabled:opacity-60"
                     >
                       {publishingCentral ? (

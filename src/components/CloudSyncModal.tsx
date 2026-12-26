@@ -59,9 +59,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number>(0);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const now = Date.now();
+    if (lockedUntil > now) {
+      const waitSec = Math.ceil((lockedUntil - now) / 1000);
+      setErrorMsg(`Terlalu banyak percobaan gagal. Coba lagi dalam ${waitSec} detik.`);
+      return;
+    }
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) return;
 
@@ -84,11 +92,15 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         if (error) {
           setErrorMsg(error.message);
         } else if (data.user && data.session) {
+          setFailedAttempts(0);
+          setLockedUntil(0);
           if (signupChurch.trim()) {
             onChurchLabelChange(signupChurch.trim());
           }
           await onSignedIn(data.user);
         } else {
+          setFailedAttempts(0);
+          setLockedUntil(0);
           setInfoMsg(
             'Pendaftaran berhasil! Silakan cek inbox email Anda untuk konfirmasi, lalu masuk kembali.'
           );
@@ -100,12 +112,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           password,
         });
         if (error) {
-          setErrorMsg(
-            error.message.includes('Invalid login')
-              ? 'Email atau kata sandi salah.'
-              : error.message
-          );
+          const nextFails = failedAttempts + 1;
+          setFailedAttempts(nextFails);
+          if (nextFails >= 5) {
+            setLockedUntil(Date.now() + 30000);
+            setFailedAttempts(0);
+            setErrorMsg('Terlalu banyak percobaan gagal. Coba lagi dalam 30 detik.');
+          } else {
+            setErrorMsg(
+              error.message.includes('Invalid login')
+                ? 'Email atau kata sandi salah.'
+                : error.message
+            );
+          }
         } else if (data.user) {
+          setFailedAttempts(0);
+          setLockedUntil(0);
           await onSignedIn(data.user);
         }
       }
@@ -141,7 +163,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Cloud className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
             <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-              Worshell Cloud &amp; Database
+              Worshell Cloud
             </span>
           </div>
           <button
@@ -301,7 +323,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                             hour: '2-digit',
                             minute: '2-digit',
                           })}`
-                        : 'Terhubung ke Supabase Cloud'}
+                        : 'Terhubung ke Worshell Cloud'}
                     </p>
                   </div>
                   {isAdmin && (

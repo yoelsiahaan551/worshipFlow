@@ -46,7 +46,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     try {
       ytIframeRef.current?.contentWindow?.postMessage(
         JSON.stringify({ event: 'command', func, args }),
-        '*'
+        'https://www.youtube.com'
       );
     } catch {
       // Ignore cross-origin postMessage errors
@@ -230,6 +230,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               ytLoadedRef.current = true;
             }}
             title={state.songTitle || 'Video YouTube'}
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
