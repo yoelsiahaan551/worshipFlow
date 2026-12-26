@@ -355,7 +355,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   // Logged-in state: Full-Width Interactive Cloud Workspace Dashboard
   if (user) {
-    const emailInitial = (user.email || 'W').charAt(0).toUpperCase();
     const authProvider =
       (user.app_metadata?.provider as string | undefined) === 'google' ? 'Google' : 'Email';
 
@@ -417,8 +416,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               />
               <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-500/20 to-sky-600/5 text-xl font-bold text-sky-600 dark:text-sky-400">
-                    {emailInitial}
+                  <div className="relative h-14 w-14 shrink-0">
+                    <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-slate-300 dark:border-neutral-700 bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                        className="h-full w-full"
+                      >
+                        <circle cx="12" cy="8.6" r="4" />
+                        <path d="M3 24c.7-5.6 4.2-9.4 9-9.4s8.3 3.8 9 9.4H3Z" />
+                      </svg>
+                    </span>
+                    <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0b0b0b]" />
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">

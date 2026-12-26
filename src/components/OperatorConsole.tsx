@@ -4256,33 +4256,6 @@ export const OperatorConsole: React.FC = () => {
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Cloud Sync Button */}
-          <button
-            type="button"
-            onClick={() => setCloudModalOpen(true)}
-            title={
-              cloudUser
-                ? `Worshell Cloud aktif (${cloudUser.email})`
-                : 'Masuk Worshell Cloud untuk sinkron data antar komputer'
-            }
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              cloudUser
-                ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20'
-                : 'border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-200 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400'
-            }`}
-          >
-            {syncStatus === 'syncing' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-500" />
-            ) : cloudUser ? (
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-            ) : (
-              <Cloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-            )}
-            <span className="hidden lg:inline max-w-[110px] truncate">
-              {cloudUser ? churchLabel || 'Cloud' : 'Cloud'}
-            </span>
-          </button>
-
           {/* Dark / Light Mode Toggle */}
           <button
             type="button"
@@ -4363,6 +4336,46 @@ export const OperatorConsole: React.FC = () => {
                 <span>Tayangkan ke Proyektor</span>
               </>
             )}
+          </button>
+
+          {/* Account / Worshell Cloud Profile Avatar Button */}
+          <button
+            type="button"
+            onClick={() => setCloudModalOpen(true)}
+            aria-label={
+              cloudUser
+                ? `Akun Cloud: ${churchLabel || 'Gereja Saya'}`
+                : 'Masuk / Akun Worshell Cloud'
+            }
+            title={
+              cloudUser
+                ? `${churchLabel || 'Gereja Saya'} (${cloudUser.email})`
+                : 'Masuk Worshell Cloud untuk sinkron data antar komputer'
+            }
+            className={`group relative ml-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition cursor-pointer ${
+              cloudUser
+                ? 'border-slate-300 dark:border-neutral-600 hover:border-sky-500 dark:hover:border-sky-400'
+                : 'border-slate-300 dark:border-neutral-700 hover:border-sky-500 dark:hover:border-sky-400'
+            }`}
+          >
+            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400 group-hover:text-slate-700 dark:group-hover:text-neutral-200 transition">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className="h-full w-full"
+              >
+                <circle cx="12" cy="8.6" r="4" />
+                <path d="M3 24c.7-5.6 4.2-9.4 9-9.4s8.3 3.8 9 9.4H3Z" />
+              </svg>
+            </span>
+            {syncStatus === 'syncing' ? (
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white dark:bg-[#0a0a0a]">
+                <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
+              </span>
+            ) : cloudUser ? (
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0a0a0a]" />
+            ) : null}
           </button>
         </div>
       </header>
