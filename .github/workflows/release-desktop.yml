@@ -24,17 +24,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install web dependencies & build static export
+        shell: pwsh
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Install desktop dependencies & build Windows installer (.exe)
         working-directory: desktop
+        shell: pwsh
         run: |
-          npm ci
+          npm install
           npm run dist
 
       - name: Publish installer to GitHub Releases
