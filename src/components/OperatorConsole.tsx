@@ -2935,9 +2935,9 @@ export const OperatorConsole: React.FC = () => {
 
           {projectorConnected && (
             <>
-              <div className="h-5 w-px bg-slate-200 dark:bg-neutral-800 hidden sm:block" />
+              <div className="h-5 w-px bg-slate-200 dark:bg-neutral-800 hidden 2xl:block" />
               <div
-                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold ${
+                className={`hidden 2xl:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-xs font-semibold ${
                   liveState.mode === 'live'
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : liveState.mode === 'clear'
@@ -2963,13 +2963,13 @@ export const OperatorConsole: React.FC = () => {
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Dark / Light Mode Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Ganti ke Mode Terang (Light)' : 'Ganti ke Mode Gelap (Dark)'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-slate-100 dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-slate-100 dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-200 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             {theme === 'dark' ? (
               <>
@@ -2990,7 +2990,7 @@ export const OperatorConsole: React.FC = () => {
               setEditingReferenceUrl(undefined);
               setEditingSong(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Tambah Lagu</span>
@@ -3018,7 +3018,7 @@ export const OperatorConsole: React.FC = () => {
             type="button"
             onClick={toggleSingleScreenFullscreen}
             title="Tampilkan Fullscreen di layar ini saja"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">1 Layar</span>
