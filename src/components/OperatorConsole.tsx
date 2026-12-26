@@ -3034,7 +3034,7 @@ export const OperatorConsole: React.FC = () => {
       </header>
 
       {/* MAIN 3-COLUMN MULTIMEDIA WORKSPACE */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[315px_1fr_345px] xl:grid-cols-[345px_1fr_395px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[315px_1fr_385px] xl:grid-cols-[385px_1fr_545px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-neutral-800/80 overflow-y-auto lg:overflow-hidden">
         {/* ================= KOLOM 1 (KIRI): PILIH & CARI LAGU ================= */}
         <section className="flex flex-col min-h-[380px] lg:min-h-0 bg-white dark:bg-[#060606]">
           {/* Section Label */}
@@ -4103,9 +4103,9 @@ export const OperatorConsole: React.FC = () => {
               )}
             </div>
 
-            {/* Full-Width Responsive Live Preview Canvas (pinned cleanly with room for scrollable dock below) */}
+            {/* True 16:9 Full-Width Live Preview Canvas (pinned cleanly, zero distortion) */}
             <div
-              className={`relative w-full h-[clamp(210px,36vh,340px)] rounded-xl overflow-hidden border shadow-md transition ${
+              className={`relative w-full aspect-video rounded-xl overflow-hidden border shadow-md transition ${
                 projectorConnected && liveState.mode === 'live'
                   ? 'border-emerald-500/70 ring-2 ring-emerald-500/25'
                   : 'border-slate-300 dark:border-neutral-700/80'
@@ -5148,7 +5148,7 @@ export const OperatorConsole: React.FC = () => {
               )}
 
               <div className="flex-1 overflow-y-auto p-4">
-                <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                   {selectedPptDeck.slides.map((slide, idx) => {
                     const isSelected =
                       liveState.contentType === 'ppt' &&
@@ -5380,7 +5380,7 @@ export const OperatorConsole: React.FC = () => {
 
               {/* Slide Cards Grid */}
               <div className="flex-1 overflow-y-auto p-4">
-                <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                   {selectedSlides.map((slide, idx) => {
                     const isThisSlideSelected =
                       liveState.songId === selectedSong.id && liveState.slideIndex === idx;
