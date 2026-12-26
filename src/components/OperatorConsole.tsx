@@ -52,6 +52,7 @@ import {
   Music,
   Zap,
   Eye,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -114,6 +115,10 @@ import {
   highlightSnippetParts,
   matchLyricFragment,
 } from '@/lib/lyricSearch';
+import {
+  containsInappropriateText,
+  isBlockedSearchQuery,
+} from '@/lib/contentSafety';
 import {
   createSyncChannel,
   loadLiveStateFromStorage,
@@ -1142,7 +1147,7 @@ export const OperatorConsole: React.FC = () => {
   // Debounced Online Lyrics & Kidung.co Full-Text Fragment Search inside the unified Daftar Lagu tab
   useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 2 || leftTab !== 'songs' || categoryFilter === 'saved') {
+    if (q.length < 2 || leftTab !== 'songs' || categoryFilter === 'saved' || isBlockedSearchQuery(q)) {
       setOnlineResults([]);
       setKidungFragmentResults([]);
       setOnlineLoading(false);
@@ -1424,10 +1429,18 @@ export const OperatorConsole: React.FC = () => {
     }
   };
 
+  const isSongQueryBlocked = useMemo(
+    () => isBlockedSearchQuery(searchQuery),
+    [searchQuery]
+  );
+
   const filteredLocalSongs = useMemo(() => {
     const q = searchQuery.trim();
     if (!q) {
       return songs.map((song) => ({ song, matchedSnippet: null as string | null }));
+    }
+    if (isSongQueryBlocked) {
+      return [];
     }
 
     // Search both saved Library AND recently viewed online songs cache so any viewed lyric line is always searchable!
@@ -1450,7 +1463,7 @@ export const OperatorConsole: React.FC = () => {
 
     scored.sort((a, b) => b.score - a.score);
     return scored.map(({ song, matchedSnippet }) => ({ song, matchedSnippet }));
-  }, [songs, onlineCacheSongs, searchQuery]);
+  }, [songs, onlineCacheSongs, searchQuery, isSongQueryBlocked]);
 
   const allCatalogEntries = useMemo(
     () => (extraCatalog.length > 0 ? [...WORSHIP_CATALOG, ...extraCatalog] : WORSHIP_CATALOG),
@@ -1459,7 +1472,7 @@ export const OperatorConsole: React.FC = () => {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim();
-    if (categoryFilter === 'saved') return [];
+    if (categoryFilter === 'saved' || isSongQueryBlocked) return [];
 
     const localById = new Map<string, Song>();
     for (const s of onlineCacheSongs) localById.set(s.id, s);
@@ -1514,7 +1527,7 @@ export const OperatorConsole: React.FC = () => {
     }
 
     return primaryResults;
-  }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, searchQuery, categoryFilter]);
+  }, [allCatalogEntries, extraSnippets, songs, onlineCacheSongs, searchQuery, categoryFilter, isSongQueryBlocked]);
 
   const findLocalMatchForCatalog = useCallback(
     (entry: CatalogSongEntry): Song | undefined => {
@@ -2191,6 +2204,13 @@ export const OperatorConsole: React.FC = () => {
     if (!raw) return;
 
     setYoutubeSearchError('');
+    if (isBlockedSearchQuery(raw)) {
+      setYoutubeSearchResults([]);
+      setYoutubeSearchError(
+        'Kata kunci dibatasi oleh Filter Gereja Worshell. Gunakan pencarian lagu rohani & media ibadah.'
+      );
+      return;
+    }
     const videoId = extractYouTubeId(raw);
 
     // 1) If user pasted a direct YouTube URL or 11-char ID -> load & open Preview Player immediately!
@@ -2222,6 +2242,13 @@ export const OperatorConsole: React.FC = () => {
         // Fallback title
       } finally {
         setLoadingYoutube(false);
+      }
+
+      if (containsInappropriateText(title) || containsInappropriateText(channel)) {
+        setYoutubeSearchError(
+          'Video ini dibatasi oleh Filter Gereja Worshell karena mengandung judul yang tidak sesuai.'
+        );
+        return;
       }
 
       openOrAddYouTubeById(videoId, title, channel);
@@ -2257,8 +2284,11 @@ export const OperatorConsole: React.FC = () => {
             duration: formatYtDuration(it.duration),
           };
         })
-        .filter((x): x is { videoId: string; title: string; channel: string; duration: string } =>
-          Boolean(x)
+        .filter(
+          (x): x is { videoId: string; title: string; channel: string; duration: string } =>
+            x !== null &&
+            !containsInappropriateText(x.title) &&
+            !containsInappropriateText(x.channel)
         )
         .slice(0, 12);
 
@@ -5322,6 +5352,20 @@ export const OperatorConsole: React.FC = () => {
                 {/* GOOGLE-STYLE LIVE AUTOCOMPLETE DROPDOWN (Updates live on every keystroke, closes on select/clear/blur) */}
                 {songSearchOpen && searchQuery.trim().length > 0 && (
                   <div className="absolute left-2 right-2 top-full mt-1 z-40 max-h-[340px] overflow-y-auto rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-[#0d0d0d] shadow-2xl divide-y divide-slate-100 dark:divide-neutral-800/80">
+                    {isSongQueryBlocked ? (
+                      <div className="p-3.5 text-center space-y-1.5">
+                        <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/15 text-rose-500">
+                          <ShieldAlert className="h-4 w-4" />
+                        </div>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">
+                          Pencarian Dibatasi (Filter Gereja)
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">
+                          Kata kunci tidak sesuai untuk layanan ibadah gereja. Silakan cari judul atau penggalan lirik lagu rohani.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
                     {filteredLocalSongs.length > 0 && (
                       <div className="p-1.5 space-y-0.5">
                         <div className="px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
@@ -5535,6 +5579,8 @@ export const OperatorConsole: React.FC = () => {
                             </div>
                           )}
                       </div>
+                    )}
+                      </>
                     )}
                   </div>
                 )}

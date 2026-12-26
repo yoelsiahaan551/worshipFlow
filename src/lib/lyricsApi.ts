@@ -1,6 +1,11 @@
 import { OnlineSongResult } from '@/types/worship';
 import { WORSHIP_CATALOG, getCatalogLyricHooks } from '@/data/worshipCatalog';
 import { matchLyricFragment } from '@/lib/lyricSearch';
+import {
+  containsInappropriateText,
+  isBlockedSearchQuery,
+  isSafeWorshipOnlineResult,
+} from '@/lib/contentSafety';
 
 interface LrcLibItem {
   id: number;
@@ -196,13 +201,24 @@ export async function fetchLrcLibById(
     const raw = chooseFullestLyrics(item);
     if (!raw || raw.length < 15) return null;
 
+    const title = (item.trackName || item.name || 'Tanpa Judul').trim();
+    const artist = (item.artistName || 'Unknown Artist').trim();
+    const normalizedLyrics = normalizeLyricsSpacing(raw);
+    if (
+      containsInappropriateText(title) ||
+      containsInappropriateText(artist) ||
+      containsInappropriateText(normalizedLyrics)
+    ) {
+      return null;
+    }
+
     return {
       id: `lrclib-${item.id}`,
-      title: (item.trackName || item.name || 'Tanpa Judul').trim(),
-      artist: (item.artistName || 'Unknown Artist').trim(),
+      title,
+      artist,
       album: item.albumName?.trim() || undefined,
       duration: item.duration,
-      rawLyrics: normalizeLyricsSpacing(raw),
+      rawLyrics: normalizedLyrics,
       provider: 'LRCLIB',
     };
   } catch (err) {
@@ -325,7 +341,7 @@ export async function searchKidungByLyricFragment(
   signal?: AbortSignal
 ): Promise<KidungFragmentResult[]> {
   const trimmed = query.trim();
-  if (trimmed.length < 3) return [];
+  if (trimmed.length < 3 || isBlockedSearchQuery(trimmed)) return [];
 
   try {
     const url = `https://www.kidung.co/api.php?action=query&list=search&srwhat=text&srlimit=15&srsearch=${encodeURIComponent(
@@ -536,7 +552,7 @@ export async function searchOnlineLyrics(
   signal?: AbortSignal
 ): Promise<OnlineSongResult[]> {
   const trimmed = query.trim();
-  if (trimmed.length < 2) return [];
+  if (trimmed.length < 2 || isBlockedSearchQuery(trimmed)) return [];
 
   const results: OnlineSongResult[] = [];
   const seen = new Set<string>();
@@ -549,6 +565,15 @@ export async function searchOnlineLyrics(
 
       const title = (item.trackName || item.name || 'Tanpa Judul').trim();
       const artist = (item.artistName || 'Unknown Artist').trim();
+      const album = item.albumName?.trim() || undefined;
+      const normalizedLyrics = normalizeLyricsSpacing(raw);
+
+      // Strict Church-Safe & Worship-Relevance Gate:
+      // Rejects any NSFW/vulgar/profane content AND non-worship secular songs from LRCLIB
+      if (!isSafeWorshipOnlineResult(title, artist, normalizedLyrics, album)) {
+        continue;
+      }
+
       const key = `${title.toLowerCase()}::${artist.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -557,9 +582,9 @@ export async function searchOnlineLyrics(
         id: `lrclib-${item.id}`,
         title,
         artist,
-        album: item.albumName?.trim() || undefined,
+        album,
         duration: item.duration,
-        rawLyrics: normalizeLyricsSpacing(raw),
+        rawLyrics: normalizedLyrics,
         provider: 'LRCLIB',
       });
     }
@@ -609,7 +634,7 @@ export async function searchOnlineLyrics(
           for (const s of topSuggestions) {
             if (signal?.aborted) break;
             const resolvedQuery = [s.title, s.artist?.name].filter(Boolean).join(' ').trim();
-            if (!resolvedQuery) continue;
+            if (!resolvedQuery || containsInappropriateText(resolvedQuery)) continue;
             const lrcData = await fetchLrcLib(resolvedQuery, signal);
             collectItems(lrcData);
             if (results.length >= 6) break;
