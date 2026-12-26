@@ -2913,10 +2913,10 @@ export const OperatorConsole: React.FC = () => {
         {/* Brand + Desktop Menu Bar + Live Status */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="flex items-center gap-2.5 shrink-0">
-            <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-orange-500/25 rounded-lg" />
+            <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-sky-500/25 rounded-lg" />
             <div className="font-bold text-[17px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
               Worshell
-              <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-orange-500 dark:text-[#FF6B00]">
+              <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
                 MULTIMEDIA
               </span>
             </div>
@@ -3934,7 +3934,7 @@ export const OperatorConsole: React.FC = () => {
                             ) : (
                               <span
                                 title="Klik untuk memuat lirik"
-                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-600 dark:text-sky-400"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-600 dark:text-amber-400"
                               >
                                 <CloudDownload className="h-3 w-3" />
                                 Muat
@@ -5107,12 +5107,12 @@ export const OperatorConsole: React.FC = () => {
                           }}
                           className={`text-left rounded-xl border border-l-4 border-l-indigo-500 dark:border-l-indigo-400 p-4 transition-all cursor-pointer flex flex-col justify-start ${
                             isLive
-                              ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                              ? 'border-sky-500 dark:border-sky-400/90 bg-sky-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-sky-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-sky-500/15 ring-2 ring-sky-400/60'
                               : isQueued
                               ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
                               : isHighlighted
                               ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35 ring-1 ring-indigo-400/50'
-                              : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-indigo-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
+                              : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-sky-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
@@ -5125,14 +5125,14 @@ export const OperatorConsole: React.FC = () => {
                                 className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
                                   projectorConnected
                                     ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-amber-600 dark:text-amber-400'
+                                    : 'text-sky-600 dark:text-sky-400'
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     projectorConnected
                                       ? 'bg-emerald-500 animate-pulse'
-                                      : 'bg-amber-500'
+                                      : 'bg-sky-500'
                                   }`}
                                 />
                                 {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
@@ -5254,16 +5254,16 @@ export const OperatorConsole: React.FC = () => {
                         key={slide.id}
                         type="button"
                         onClick={() => projectPptSlide(selectedPptDeck, idx)}
-                        className={`text-left rounded-xl border border-l-4 border-l-amber-500 p-3.5 transition-all cursor-pointer flex flex-col gap-2 min-h-[140px] ${
+                        className={`text-left rounded-xl border border-l-4 border-l-sky-500 p-3.5 transition-all cursor-pointer flex flex-col gap-2 min-h-[140px] ${
                           isLive
-                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            ? 'border-sky-500 dark:border-sky-400/90 bg-sky-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-sky-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-sky-500/15 ring-2 ring-sky-400/60'
                             : isQueued
                             ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
-                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-amber-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
+                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-sky-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                          <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600 dark:text-sky-400">
                             Slide {idx + 1}
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -5272,14 +5272,14 @@ export const OperatorConsole: React.FC = () => {
                                 className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
                                   projectorConnected
                                     ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-amber-600 dark:text-amber-400'
+                                    : 'text-sky-600 dark:text-sky-400'
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     projectorConnected
                                       ? 'bg-emerald-500 animate-pulse'
-                                      : 'bg-amber-500'
+                                      : 'bg-sky-500'
                                   }`}
                                 />
                                 {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
@@ -5484,14 +5484,12 @@ export const OperatorConsole: React.FC = () => {
                         key={slide.id}
                         type="button"
                         onClick={() => projectSlide(selectedSong, idx)}
-                        className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${getSectionAccentBorder(
-                          slide.type
-                        )} ${
+                        className={`group relative text-left rounded-xl border border-l-4 p-4 transition-all cursor-pointer flex flex-col justify-between min-h-[136px] ${
                           isThisSlideLive
-                            ? 'border-amber-500 dark:border-amber-400/90 bg-amber-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-amber-500/15 ring-2 ring-amber-400/60'
+                            ? 'border-sky-500 dark:border-sky-400/90 border-l-sky-500 dark:border-l-sky-400 bg-sky-50 dark:bg-[#141414] dark:bg-gradient-to-br dark:from-sky-500/15 dark:via-[#141414] dark:to-[#0e0e0e] shadow-md shadow-sky-500/15 ring-2 ring-sky-400/60'
                             : isThisSlideQueued
-                            ? 'border-sky-500 dark:border-sky-400/80 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
-                            : 'border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-amber-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]'
+                            ? 'border-sky-500 dark:border-sky-400/80 border-l-sky-500 dark:border-l-sky-400 bg-sky-50/80 dark:bg-[#111111] ring-2 ring-sky-400/40'
+                            : `${getSectionAccentBorder(slide.type)} border-slate-200 dark:border-neutral-800/90 bg-white dark:bg-[#0e0e0e] hover:border-sky-400 dark:hover:border-neutral-600 hover:shadow-sm dark:hover:bg-[#171717]`
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -5508,14 +5506,14 @@ export const OperatorConsole: React.FC = () => {
                                 className={`inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider ${
                                   projectorConnected
                                     ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-amber-600 dark:text-amber-400'
+                                    : 'text-sky-600 dark:text-sky-400'
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     projectorConnected
                                       ? 'bg-emerald-500 animate-pulse'
-                                      : 'bg-amber-500'
+                                      : 'bg-sky-500'
                                   }`}
                                 />
                                 {projectorConnected ? 'SEDANG TAYANG' : 'DIPILIH'}
