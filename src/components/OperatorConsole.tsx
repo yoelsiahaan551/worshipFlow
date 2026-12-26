@@ -312,6 +312,7 @@ export const OperatorConsole: React.FC = () => {
   const lockedTypographyRef = useRef<TypographySettings>(DEFAULT_TYPOGRAPHY);
   const lastHeartbeatRef = useRef<number>(0);
   const cloudInitialPullDoneRef = useRef<boolean>(false);
+  const cloudPullInFlightRef = useRef<boolean>(false);
   const cloudAutoSavePausedRef = useRef<boolean>(false);
   const cloudBootstrappedRef = useRef<boolean>(false);
   const cloudUserRef = useRef<User | null>(null);
@@ -745,10 +746,16 @@ export const OperatorConsole: React.FC = () => {
   const handleCloudSignedIn = useCallback(
     async (user: User) => {
       setCloudUserStable(user);
-      const admin = await checkIsCloudAdmin(user);
-      setIsCloudAdmin(admin);
-      await handlePullFromCloud(user, false);
-      cloudInitialPullDoneRef.current = true;
+      if (cloudPullInFlightRef.current) return;
+      cloudPullInFlightRef.current = true;
+      try {
+        const admin = await checkIsCloudAdmin(user);
+        setIsCloudAdmin(admin);
+        await handlePullFromCloud(user, false);
+        cloudInitialPullDoneRef.current = true;
+      } finally {
+        cloudPullInFlightRef.current = false;
+      }
     },
     [handlePullFromCloud, setCloudUserStable]
   );
@@ -803,13 +810,18 @@ export const OperatorConsole: React.FC = () => {
       if (!active) return;
       const user = data.session?.user ?? null;
       setCloudUserStable(user);
-      if (user) {
-        const admin = await checkIsCloudAdmin(user);
-        if (!active) return;
-        setIsCloudAdmin(admin);
-        await handlePullFromCloud(user, true);
-        if (!active) return;
-        cloudInitialPullDoneRef.current = true;
+      if (user && !cloudInitialPullDoneRef.current && !cloudPullInFlightRef.current) {
+        cloudPullInFlightRef.current = true;
+        try {
+          const admin = await checkIsCloudAdmin(user);
+          if (!active) return;
+          setIsCloudAdmin(admin);
+          await handlePullFromCloud(user, true);
+          if (!active) return;
+          cloudInitialPullDoneRef.current = true;
+        } finally {
+          cloudPullInFlightRef.current = false;
+        }
       }
     });
 
@@ -822,8 +834,35 @@ export const OperatorConsole: React.FC = () => {
         setIsCloudAdmin(false);
         setSyncStatus('idle');
         cloudInitialPullDoneRef.current = false;
+        cloudPullInFlightRef.current = false;
         lastCloudSyncHashRef.current = '';
-      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      } else if (event === 'SIGNED_IN') {
+        setCloudUserStable(user);
+        // Clean OAuth tokens from URL bar after returning from Google Sign-In
+        if (
+          typeof window !== 'undefined' &&
+          (window.location.hash.includes('access_token') ||
+            window.location.search.includes('code='))
+        ) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+        if (!cloudInitialPullDoneRef.current && !cloudPullInFlightRef.current) {
+          cloudPullInFlightRef.current = true;
+          void (async () => {
+            try {
+              const admin = await checkIsCloudAdmin(user);
+              if (!active) return;
+              setIsCloudAdmin(admin);
+              await handlePullFromCloud(user, true);
+              if (!active) return;
+              cloudInitialPullDoneRef.current = true;
+              showToast(`Masuk ke Worshell Cloud (${user.email})`);
+            } finally {
+              cloudPullInFlightRef.current = false;
+            }
+          })();
+        }
+      } else if (event === 'TOKEN_REFRESHED') {
         setCloudUserStable(user);
       }
     });
@@ -832,7 +871,7 @@ export const OperatorConsole: React.FC = () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [hydrated, handlePullFromCloud, handleRefreshCentral, setCloudUserStable]);
+  }, [hydrated, handlePullFromCloud, handleRefreshCentral, setCloudUserStable, showToast]);
 
   // Debounced Auto-Sync to Supabase Cloud ONLY when local workspace actually changes
   const cloudUserId = cloudUser?.id ?? null;

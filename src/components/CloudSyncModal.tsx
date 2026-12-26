@@ -73,6 +73,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [otpCode, setOtpCode] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [unconfirmedLoginEmail, setUnconfirmedLoginEmail] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -265,6 +266,39 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setErrorMsg('');
+    setInfoMsg('');
+    try {
+      const supabase = getSupabaseClient();
+      const redirectOrigin =
+        typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+          ? window.location.origin
+          : 'https://worshell.vercel.app';
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${redirectOrigin}/`,
+          queryParams: {
+            prompt: 'select_account',
+          },
+        },
+      });
+      if (error) {
+        setErrorMsg(
+          error.message.toLowerCase().includes('provider')
+            ? 'Login dengan Google sedang dalam pengaturan admin. Gunakan email & kata sandi terlebih dahulu.'
+            : error.message
+        );
+        setGoogleLoading(false);
+      }
+    } catch {
+      setErrorMsg('Gagal membuka halaman login Google. Periksa koneksi internet Anda.');
+      setGoogleLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     setSubmitting(true);
     try {
@@ -396,6 +430,46 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </strong>{' '}
                 antar laptop rumah dan komputer gereja. Tetap 100% bisa dipakai offline.
               </p>
+
+              {/* Google One-Click Sign-In (works for ANY Gmail — 0% Spam, no OTP needed) */}
+              <button
+                type="button"
+                disabled={googleLoading || submitting}
+                onClick={() => void handleGoogleLogin()}
+                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 py-2.5 px-4 text-xs font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60 shadow-xs"
+              >
+                {googleLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                ) : (
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                    />
+                  </svg>
+                )}
+                <span>Lanjutkan dengan Google</span>
+              </button>
+
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
+                <span className="mx-3 shrink-0 text-[10.5px] text-slate-400 dark:text-neutral-500">
+                  atau dengan email
+                </span>
+                <div className="flex-grow border-t border-slate-200 dark:border-neutral-800" />
+              </div>
 
               {/* Auth Mode Switcher */}
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
