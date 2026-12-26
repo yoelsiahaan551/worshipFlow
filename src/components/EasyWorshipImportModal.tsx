@@ -103,7 +103,9 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden text-xs"
+        className={`w-full ${
+          parsedSongs.length > 0 ? 'max-w-3xl' : 'max-w-lg'
+        } max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0a0a0a] shadow-2xl overflow-hidden text-xs transition-all`}
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 px-4 py-3 bg-slate-50 dark:bg-[#0e0e0e]">
@@ -158,7 +160,9 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
                 void handleFiles(e.dataTransfer.files);
               }
             }}
-            className={`rounded-xl border-2 border-dashed p-5 text-center transition ${
+            className={`rounded-xl border-2 border-dashed ${
+              parsedSongs.length > 0 ? 'p-5' : 'px-6 py-10'
+            } text-center transition ${
               isDragging
                 ? 'border-sky-500 bg-sky-500/10'
                 : 'border-slate-300 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/60 hover:border-sky-500/60'
