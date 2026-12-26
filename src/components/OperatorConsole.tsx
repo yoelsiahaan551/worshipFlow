@@ -240,6 +240,7 @@ export const OperatorConsole: React.FC = () => {
     'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
   >(null);
   const topMenuRef = useRef<HTMLDivElement | null>(null);
+  const topMenuCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementSlide[]>([]);
   const [editingAnnId, setEditingAnnId] = useState<string | null>(null);
   const [customBgUrlInput, setCustomBgUrlInput] = useState('');
@@ -2412,15 +2413,28 @@ export const OperatorConsole: React.FC = () => {
             ).map((menu) => {
               const isOpen = openTopMenu === menu.id;
               return (
-                <div key={menu.id} className="relative">
+                <div
+                  key={menu.id}
+                  className="relative"
+                  onMouseEnter={() => {
+                    if (topMenuCloseTimerRef.current) {
+                      clearTimeout(topMenuCloseTimerRef.current);
+                      topMenuCloseTimerRef.current = null;
+                    }
+                    setOpenTopMenu(menu.id);
+                  }}
+                  onMouseLeave={() => {
+                    if (topMenuCloseTimerRef.current) {
+                      clearTimeout(topMenuCloseTimerRef.current);
+                    }
+                    topMenuCloseTimerRef.current = setTimeout(() => {
+                      setOpenTopMenu((prev) => (prev === menu.id ? null : prev));
+                    }, 160);
+                  }}
+                >
                   <button
                     type="button"
                     onClick={() => setOpenTopMenu(isOpen ? null : menu.id)}
-                    onMouseEnter={() => {
-                      if (openTopMenu !== null && openTopMenu !== menu.id) {
-                        setOpenTopMenu(menu.id);
-                      }
-                    }}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                       isOpen
                         ? 'bg-slate-200 dark:bg-neutral-800 text-slate-950 dark:text-white'
@@ -2431,7 +2445,8 @@ export const OperatorConsole: React.FC = () => {
                   </button>
 
                   {isOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-[#121212] p-1.5 shadow-2xl z-50 text-xs">
+                    <div className="absolute left-0 top-full pt-1.5 z-50">
+                      <div className="w-64 rounded-xl border border-slate-200 dark:border-neutral-700/90 bg-white dark:bg-[#121212] p-1.5 shadow-2xl text-xs">
                       {menu.id === 'file' && (
                         <>
                           <button
@@ -2905,6 +2920,7 @@ export const OperatorConsole: React.FC = () => {
                           </div>
                         </>
                       )}
+                      </div>
                     </div>
                   )}
                 </div>
