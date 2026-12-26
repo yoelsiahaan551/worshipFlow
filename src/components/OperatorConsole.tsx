@@ -3540,13 +3540,13 @@ export const OperatorConsole: React.FC = () => {
             onClick={openProjectorWindow}
             className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md transition cursor-pointer ${
               projectorConnected
-                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-neutral-950 shadow-emerald-500/20 hover:bg-emerald-500 dark:hover:bg-emerald-400'
-                : 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow-amber-500/20 hover:from-amber-400 hover:to-amber-300'
+                ? 'bg-emerald-600 text-white shadow-emerald-600/20 hover:bg-emerald-500'
+                : 'bg-red-600 text-white shadow-red-600/20 hover:bg-red-500'
             }`}
           >
             {projectorConnected ? (
               <>
-                <span className="h-2 w-2 rounded-full bg-white dark:bg-neutral-950 animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                 <span>Proyektor Sedang Tayang</span>
               </>
             ) : (
