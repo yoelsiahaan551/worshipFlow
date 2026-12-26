@@ -4,7 +4,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
-  Copy,
   FileUp,
   FolderOpen,
   Loader2,
@@ -23,19 +22,6 @@ interface EasyWorshipImportModalProps {
   onClose: () => void;
 }
 
-const EW_PATHS = [
-  {
-    version: 'EasyWorship 6 / 7',
-    filesHint: 'Pilih Songs.db + SongWords.db sekaligus (atau file jadwal .ewsx)',
-    path: 'C:\\Users\\Public\\Documents\\Softouch\\Easyworship\\Default\\v6.1\\Databases\\Data',
-  },
-  {
-    version: 'EasyWorship 2009',
-    filesHint: 'Pilih Songs.DB + Songs.MB sekaligus (atau file jadwal .ews)',
-    path: 'C:\\Users\\Public\\Documents\\Softouch\\EasyWorship\\Default\\Databases\\Data',
-  },
-];
-
 export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
   existingSongTitles,
   isCloudSignedIn,
@@ -52,7 +38,6 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [previewQuery, setPreviewQuery] = useState('');
   const [previewSongId, setPreviewSongId] = useState<string | null>(null);
-  const [copiedPath, setCopiedPath] = useState<string | null>(null);
 
   const handleFiles = async (fileList: FileList | File[]) => {
     const files = Array.from(fileList);
@@ -111,12 +96,6 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
     return parsedSongs.find((s) => s.id === previewSongId) || filteredPreviewSongs[0] || null;
   }, [parsedSongs, filteredPreviewSongs, previewSongId]);
 
-  const copyPath = (p: string) => {
-    void navigator.clipboard?.writeText(p);
-    setCopiedPath(p);
-    setTimeout(() => setCopiedPath((prev) => (prev === p ? null : prev)), 2000);
-  };
-
   return (
     <div
       onClick={onClose}
@@ -132,10 +111,10 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
             <FileUp className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                Import Lagu dari EasyWorship
+                Import Lagu &amp; File
               </h2>
               <p className="text-[10.5px] text-slate-500 dark:text-neutral-400 truncate">
-                Mendukung EasyWorship 6 / 7 (Songs.db + SongWords.db, .ewsx), EasyWorship 2009 (Songs.DB + Songs.MB, .ews), .rtf, .xml, &amp; .txt
+                Mendukung .db, .mb, .ewsx, .ews, .rtf, .xml, .txt, .lrc, &amp; .json
               </p>
             </div>
           </div>
@@ -189,7 +168,7 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
               <div className="py-3 flex flex-col items-center gap-2">
                 <Loader2 className="h-6 w-6 animate-spin text-sky-500" />
                 <p className="text-xs font-semibold text-slate-800 dark:text-neutral-200">
-                  Sedang membaca lagu dari file EasyWorship...
+                  Sedang membaca lagu dari file...
                 </p>
               </div>
             ) : (
@@ -199,11 +178,11 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
                 </div>
                 <div className="space-y-0.5">
                   <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Seret file EasyWorship ke sini, atau klik tombol di bawah
+                    Seret file lagu ke sini, atau klik tombol di bawah
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Bisa pilih 2 file sekaligus (<strong>Songs.db + SongWords.db</strong> atau{' '}
-                    <strong>Songs.DB + Songs.MB</strong>) — diproses 100% langsung di perangkat Anda
+                    Bisa pilih banyak file sekaligus (termasuk pasangan <strong>Songs.db + SongWords.db</strong> atau{' '}
+                    <strong>Songs.DB + Songs.MB</strong>)
                   </p>
                 </div>
                 <button
@@ -212,7 +191,7 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 px-4 py-2 text-xs font-semibold text-white transition cursor-pointer"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
-                  Pilih File EasyWorship
+                  Pilih File
                 </button>
                 {selectedFileNames.length > 0 && (
                   <p className="text-[10.5px] text-slate-500 dark:text-neutral-400">
@@ -342,50 +321,6 @@ export const EasyWorshipImportModal: React.FC<EasyWorshipImportModalProps> = ({
               </div>
             </div>
           )}
-
-          {/* Helpful Windows Folder Guide */}
-          <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-neutral-950/60 p-3 space-y-2.5">
-            <p className="text-[11px] font-semibold text-slate-800 dark:text-neutral-200">
-              Di mana letak file lagu EasyWorship di komputer gereja?
-            </p>
-            <div className="space-y-2">
-              {EW_PATHS.map((item) => (
-                <div
-                  key={item.version}
-                  className="rounded-lg border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3 py-2 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-slate-900 dark:text-white">
-                      {item.version}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => copyPath(item.path)}
-                      className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-neutral-700 px-2 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                    >
-                      {copiedPath === item.path ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-500" />
-                          Tersalin
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          Salin Alamat Folder
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p className="font-mono text-[10px] text-slate-500 dark:text-neutral-400 break-all">
-                    {item.path}
-                  </p>
-                  <p className="text-[10.5px] text-slate-600 dark:text-neutral-400">
-                    {item.filesHint}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Footer */}

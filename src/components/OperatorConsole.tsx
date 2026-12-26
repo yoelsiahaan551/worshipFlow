@@ -2497,7 +2497,7 @@ export const OperatorConsole: React.FC = () => {
         if (k === 'o') {
           e.preventDefault();
           setOpenTopMenu(null);
-          importInputRef.current?.click();
+          setEasyWorshipModalOpen(true);
           return;
         }
         if (k === 's') {
@@ -3711,27 +3711,14 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
-                              importInputRef.current?.click();
+                              setEasyWorshipModalOpen(true);
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span>Buka Jadwal / Import...</span>
+                            <span>Import Lagu &amp; File...</span>
                             <kbd className="rounded bg-slate-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                               Ctrl+O
                             </kbd>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTopMenu(null);
-                              setEasyWorshipModalOpen(true);
-                            }}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span className="font-medium">Import dari EasyWorship...</span>
-                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-600 dark:text-sky-400">
-                              EW
-                            </span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
@@ -3880,12 +3867,9 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               setEasyWorshipModalOpen(true);
                             }}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
-                            <span className="font-medium">Import dari EasyWorship...</span>
-                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-600 dark:text-sky-400">
-                              EW
-                            </span>
+                            <span>Import Lagu &amp; File...</span>
                           </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
@@ -4343,7 +4327,7 @@ export const OperatorConsole: React.FC = () => {
           <button
             type="button"
             onClick={() => setEasyWorshipModalOpen(true)}
-            title="Import lagu dari EasyWorship (Songs.db, SongWords.db, .ewsx, Songs.DB+MB) atau .json / .txt"
+            title="Import lagu & file (.db, .mb, .ewsx, .rtf, .xml, .txt, .json)"
             className="hidden xl:inline-flex items-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-1.5 text-slate-600 dark:text-neutral-300 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 transition cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
@@ -6947,8 +6931,8 @@ export const OperatorConsole: React.FC = () => {
             setCenterView('song');
             showToast(
               cloudUser
-                ? `Berhasil mengimpor ${importedSongs.length} lagu EasyWorship (otomatis sinkron ke Cloud)!`
-                : `Berhasil mengimpor ${importedSongs.length} lagu dari EasyWorship!`
+                ? `Berhasil mengimpor ${importedSongs.length} lagu (otomatis sinkron ke Cloud)!`
+                : `Berhasil mengimpor ${importedSongs.length} lagu baru!`
             );
           }}
           onClose={() => setEasyWorshipModalOpen(false)}
