@@ -131,3 +131,162 @@ input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
 }
+
+/* ================= WORSHELL CLOUD CINEMATIC ANIMATIONS ================= */
+@keyframes worshellWingLeft {
+  0% {
+    opacity: 0;
+    transform: translate(-18px, 14px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes worshellWingRight {
+  0% {
+    opacity: 0;
+    transform: translate(18px, 14px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes worshellStarBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-32deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes worshellStarTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.85));
+  }
+  50% {
+    opacity: 0.88;
+    filter: drop-shadow(0 0 16px rgba(186, 230, 253, 1));
+  }
+}
+
+@keyframes worshellRingExpand {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+@keyframes worshellAuraPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes worshellOrbFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.08);
+  }
+}
+
+@keyframes worshellRevealUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes worshellStepIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.worshell-wing-left {
+  animation: worshellWingLeft 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.worshell-wing-right {
+  animation: worshellWingRight 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.worshell-star-bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    worshellStarBloom 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both,
+    worshellStarTwinkle 2.8s ease-in-out 0.85s infinite;
+}
+
+.worshell-ring-1 {
+  animation: worshellRingExpand 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.worshell-ring-2 {
+  animation: worshellRingExpand 1.55s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+.worshell-aura-pulse {
+  animation: worshellAuraPulse 3.2s ease-in-out infinite;
+}
+
+.worshell-orb-float {
+  animation: worshellOrbFloat 11s ease-in-out infinite;
+}
+
+.worshell-reveal-up {
+  animation: worshellRevealUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.worshell-step-in {
+  animation: worshellStepIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worshell-wing-left,
+  .worshell-wing-right,
+  .worshell-star-bloom,
+  .worshell-ring-1,
+  .worshell-ring-2,
+  .worshell-aura-pulse,
+  .worshell-orb-float,
+  .worshell-reveal-up,
+  .worshell-step-in {
+    animation: none !important;
+  }
+}

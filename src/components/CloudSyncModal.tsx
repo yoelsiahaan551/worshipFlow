@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabaseCloud';
-import { WorshellLogo } from '@/components/WorshellLogo';
+import { WorshellAnimatedMark, WorshellLogo } from '@/components/WorshellLogo';
 import { AnnouncementSlide, Song, YouTubeMediaItem } from '@/types/worship';
 
 interface CloudSyncModalProps {
@@ -105,6 +105,24 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<'songs' | 'schedule' | 'announcements' | 'youtube'>('songs');
   const [dashboardSearch, setDashboardSearch] = useState('');
+  const [splashMode, setSplashMode] = useState<'none' | 'enter' | 'logout'>(() =>
+    user ? 'none' : 'enter'
+  );
+  const [splashFading, setSplashFading] = useState(false);
+  const [justLoggedOut, setJustLoggedOut] = useState(false);
+
+  useEffect(() => {
+    if (splashMode !== 'enter') return;
+    const fadeTimer = window.setTimeout(() => setSplashFading(true), 820);
+    const doneTimer = window.setTimeout(() => {
+      setSplashMode('none');
+      setSplashFading(false);
+    }, 1140);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [splashMode]);
 
   const filteredCustomSongs = useMemo(() => {
     const q = dashboardSearch.trim().toLowerCase();
@@ -343,13 +361,81 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleLogout = async () => {
     setSubmitting(true);
+    setSplashMode('logout');
+    setSplashFading(false);
+    setJustLoggedOut(true);
     try {
       const supabase = getSupabaseClient();
-      await supabase.auth.signOut();
+      await Promise.all([
+        supabase.auth.signOut(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 980)),
+      ]);
       onSignedOut();
+      setSplashFading(true);
+      window.setTimeout(() => {
+        setSplashMode('none');
+        setSplashFading(false);
+      }, 320);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const renderSplashOverlay = () => {
+    if (splashMode === 'none') return null;
+    const isLogout = splashMode === 'logout';
+    return (
+      <div
+        onClick={
+          !isLogout
+            ? () => {
+                setSplashFading(true);
+                window.setTimeout(() => {
+                  setSplashMode('none');
+                  setSplashFading(false);
+                }, 180);
+              }
+            : undefined
+        }
+        className={`fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#03050a] px-6 text-center transition-all duration-300 ${
+          splashFading ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
+        } ${!isLogout ? 'cursor-pointer' : ''}`}
+      >
+        {/* Ambient radial cyan glow */}
+        <div
+          aria-hidden="true"
+          className="worshell-aura-pulse pointer-events-none absolute h-72 w-72 rounded-full bg-sky-500/20 blur-3xl"
+        />
+
+        {/* Animated emblem stage */}
+        <div className="relative flex items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="worshell-ring-1 pointer-events-none absolute h-36 w-36 rounded-full border border-sky-400/35"
+          />
+          <span
+            aria-hidden="true"
+            className="worshell-ring-2 pointer-events-none absolute h-36 w-36 rounded-full border border-cyan-300/25"
+          />
+          <WorshellAnimatedMark className="relative h-28 w-28 sm:h-32 sm:w-32" />
+        </div>
+
+        <div
+          className="worshell-reveal-up mt-5 space-y-1.5"
+          style={{ animationDelay: '180ms' }}
+        >
+          <div className="flex items-baseline justify-center gap-2">
+            <span className="text-xl font-bold tracking-tight text-white">Worshell</span>
+            <span className="text-xs font-extrabold tracking-[0.22em] text-sky-400">CLOUD</span>
+          </div>
+          <p className="text-xs text-neutral-400">
+            {isLogout
+              ? 'Keluar dari akun Cloud dengan aman...'
+              : 'Menyiapkan ruang kerja Cloud gereja Anda...'}
+          </p>
+        </div>
+      </div>
+    );
   };
 
   // Logged-in state: Full-Width Interactive Cloud Workspace Dashboard
@@ -359,6 +445,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
     return (
       <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-neutral-100 overflow-hidden">
+        {renderSplashOverlay()}
         {/* Top Navigation Bar */}
         <header className="shrink-0 h-14 border-b border-slate-200 dark:border-neutral-900 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -904,12 +991,18 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col lg:flex-row bg-slate-50 dark:bg-black text-slate-900 dark:text-neutral-100 overflow-hidden">
+      {renderSplashOverlay()}
+
       {/* LEFT BRAND PANEL (Desktop Split-Screen) */}
       <aside className="relative hidden lg:flex lg:w-[50%] xl:w-[52%] shrink-0 flex-col justify-between border-r border-slate-200 dark:border-neutral-900 bg-white dark:bg-[#050505] p-10 xl:p-14 overflow-hidden">
-        {/* Subtle refined top-left radial glow */}
+        {/* Subtle refined animated ambient cyan/blue glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/12 dark:bg-sky-500/10 blur-3xl"
+          className="worshell-orb-float pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/14 dark:bg-sky-500/12 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="worshell-aura-pulse pointer-events-none absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-blue-600/10 dark:bg-cyan-500/8 blur-3xl"
         />
 
         {/* Top-Left Back Link (Borderless) & Brand Mark */}
@@ -938,7 +1031,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
 
         {/* Center Hero Copy & Capabilities */}
-        <div className="relative space-y-8 my-auto py-8 max-w-lg">
+        <div
+          className="worshell-reveal-up relative space-y-8 my-auto py-8 max-w-lg"
+          style={{ animationDelay: '80ms' }}
+        >
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
               <Cloud className="h-3.5 w-3.5" />
@@ -1035,9 +1131,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
         {/* Centered Main Form Container (Full, Well-Proportioned Open Layout) */}
         <div className="flex-1 flex items-center justify-center px-6 sm:px-10 lg:px-12 xl:px-16 py-6 sm:py-10">
-          <div className="w-full max-w-[520px] space-y-6 text-xs">
+          <div
+            className="worshell-reveal-up w-full max-w-[520px] space-y-6 text-xs"
+            style={{ animationDelay: '120ms' }}
+          >
           {otpStep ? (
-            <div className="space-y-6">
+            <div key="otp" className="worshell-step-in space-y-6">
               <div className="space-y-2">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
                   <MailCheck className="h-5 w-5" />
@@ -1119,7 +1218,20 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div key={authMode} className="worshell-step-in space-y-6">
+              {justLoggedOut && (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-900 dark:text-sky-200 space-y-1">
+                  <p className="font-semibold text-sky-800 dark:text-sky-300">
+                    Anda telah keluar dari akun Cloud.
+                  </p>
+                  <p className="text-[11.5px] text-sky-700/90 dark:text-sky-200/80 leading-relaxed">
+                    Masuk ke akun lain, atau pilih{' '}
+                    <strong className="font-semibold">Tetap Gunakan Tanpa Akun</strong> di bawah
+                    — semua data lokal Anda tetap aman.
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-950 dark:text-white">
                   {authMode === 'signup' ? 'Buat Akun Gereja' : 'Masuk ke Worshell Cloud'}
@@ -1338,36 +1450,56 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
 
               {/* Google One-Click Sign-In (below email/password form — standard web auth layout) */}
-              <button
-                type="button"
-                disabled={googleLoading || submitting}
-                onClick={() => void handleGoogleLogin()}
-                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] hover:bg-slate-50 dark:hover:bg-neutral-900 py-3 px-4 text-[13px] font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60"
-              >
-                {googleLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                ) : (
-                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                    />
-                  </svg>
-                )}
-                <span>Lanjutkan dengan Google</span>
-              </button>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  disabled={googleLoading || submitting}
+                  onClick={() => void handleGoogleLogin()}
+                  className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-slate-300 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] hover:bg-slate-50 dark:hover:bg-neutral-900 py-3 px-4 text-[13px] font-semibold text-slate-800 dark:text-white transition cursor-pointer disabled:opacity-60"
+                >
+                  {googleLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                  ) : (
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                      />
+                    </svg>
+                  )}
+                  <span>Lanjutkan dengan Google</span>
+                </button>
+
+                {/* Continue Without Account (Local / Offline Mode) */}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className={`w-full inline-flex items-center justify-center gap-2 rounded-lg border py-2.5 px-4 text-xs font-semibold transition cursor-pointer ${
+                    justLoggedOut
+                      ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/15'
+                      : 'border-slate-200 dark:border-neutral-800/80 bg-transparent text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Monitor className="h-3.5 w-3.5" />
+                  <span>
+                    {justLoggedOut
+                      ? 'Tetap Gunakan Tanpa Akun'
+                      : 'Lanjutkan Tanpa Akun (Mode Lokal)'}
+                  </span>
+                </button>
+              </div>
 
               <div className="pt-2 flex items-center justify-between text-xs text-slate-500 dark:text-neutral-500">
                 <span>Katalog Lagu Pusat: {centralSongCount} lagu cloud</span>
