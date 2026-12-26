@@ -237,7 +237,7 @@ export const OperatorConsole: React.FC = () => {
   // Right Studio Tabs, Custom BG & Pengumuman (Warta Jemaat / Persembahan)
   const [studioTab, setStudioTab] = useState<'backgrounds' | 'typography' | 'announcements'>('backgrounds');
   const [openTopMenu, setOpenTopMenu] = useState<
-    'file' | 'schedule' | 'songs' | 'live' | 'settings' | 'help' | null
+    'file' | 'schedule' | 'songs' | 'live' | 'settings' | null
   >(null);
   const topMenuRef = useRef<HTMLDivElement | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementSlide[]>([]);
@@ -2395,7 +2395,7 @@ export const OperatorConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan, Bantuan) */}
+          {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan) */}
           <nav
             ref={topMenuRef}
             aria-label="Menu Utama"
@@ -2408,7 +2408,6 @@ export const OperatorConsole: React.FC = () => {
                 { id: 'songs', label: 'Lagu' },
                 { id: 'live', label: 'Live' },
                 { id: 'settings', label: 'Pengaturan' },
-                { id: 'help', label: 'Bantuan' },
               ] as const
             ).map((menu) => {
               const isOpen = openTopMenu === menu.id;
@@ -2874,20 +2873,12 @@ export const OperatorConsole: React.FC = () => {
                           >
                             <span>Reset Tampilan Teks Default</span>
                           </button>
-                        </>
-                      )}
-
-                      {menu.id === 'help' && (
-                        <>
-                          <div className="px-3 py-2">
+                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
+                          <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              Pembuat Worshell
-                            </p>
-                            <p className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">
-                              Yoel Siahaan
+                              Bantuan &amp; Kontak
                             </p>
                           </div>
-                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <a
                             href="mailto:yoelsiahaan111@gmail.com"
                             onClick={() => {
@@ -2895,7 +2886,7 @@ export const OperatorConsole: React.FC = () => {
                               setOpenTopMenu(null);
                               showToast('Email yoelsiahaan111@gmail.com disalin!');
                             }}
-                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
                           >
                             <Mail className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                             <span className="truncate">yoelsiahaan111@gmail.com</span>
@@ -2905,24 +2896,13 @@ export const OperatorConsole: React.FC = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setOpenTopMenu(null)}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
                           >
                             <span className="inline-flex items-center gap-2 min-w-0">
                               <Instagram className="h-3.5 w-3.5 text-pink-500 shrink-0" />
                               <span className="truncate">@shn_yoel</span>
                             </span>
                             <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" />
-                          </a>
-                          <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
-                          <a
-                            href="https://worshell.vercel.app"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setOpenTopMenu(null)}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-white transition"
-                          >
-                            <span>worshell.vercel.app</span>
-                            <ExternalLink className="h-3 w-3 opacity-70 shrink-0" />
                           </a>
                         </>
                       )}
