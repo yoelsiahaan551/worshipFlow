@@ -189,3 +189,90 @@ export async function saveUserWorkspace(
     return { ok: false, error: err instanceof Error ? err.message : 'Gagal sinkronisasi' };
   }
 }
+
+export interface PublicUsageStats {
+  registeredUsers: number;
+  exeDownloads: number;
+  totalUsers: number;
+}
+
+const PUBLIC_STATS_CACHE_KEY = 'worshell-public-stats-v1';
+
+export function loadCachedPublicUsageStats(): PublicUsageStats {
+  if (typeof window === 'undefined') {
+    return { registeredUsers: 0, exeDownloads: 0, totalUsers: 0 };
+  }
+  try {
+    const raw = localStorage.getItem(PUBLIC_STATS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PublicUsageStats>;
+      const reg = typeof parsed.registeredUsers === 'number' ? parsed.registeredUsers : 0;
+      const dl = typeof parsed.exeDownloads === 'number' ? parsed.exeDownloads : 0;
+      return { registeredUsers: reg, exeDownloads: dl, totalUsers: reg + dl };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { registeredUsers: 0, exeDownloads: 0, totalUsers: 0 };
+}
+
+/**
+ * Fetches live aggregate usage statistics directly from Supabase (registered accounts
+ * synced via Postgres trigger into public.app_metrics) + GitHub Releases (.exe downloads).
+ */
+export async function fetchPublicUsageStats(): Promise<PublicUsageStats | null> {
+  try {
+    const supabase = getSupabaseClient();
+    const [metricsRes, ghRes] = await Promise.all([
+      supabase.from('app_metrics').select('key, count').in('key', ['registered_users', 'exe_downloads']),
+      fetch('https://api.github.com/repos/yoelsiahaan551/worshipFlow/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      }).catch(() => null),
+    ]);
+
+    let registeredUsers = 0;
+    let dbDownloads = 0;
+    if (!metricsRes.error && Array.isArray(metricsRes.data)) {
+      for (const row of metricsRes.data as Array<{ key: string; count: number }>) {
+        if (row.key === 'registered_users') registeredUsers = Number(row.count) || 0;
+        if (row.key === 'exe_downloads') dbDownloads = Number(row.count) || 0;
+      }
+    }
+
+    let ghDownloads = 0;
+    if (ghRes && ghRes.ok) {
+      try {
+        const rel = (await ghRes.json()) as {
+          assets?: Array<{ name?: string; download_count?: number }>;
+        };
+        if (Array.isArray(rel.assets)) {
+          ghDownloads = rel.assets.reduce(
+            (sum, asset) => sum + (typeof asset.download_count === 'number' ? asset.download_count : 0),
+            0
+          );
+        }
+      } catch {
+        // Ignore GitHub parse errors
+      }
+    }
+
+    const exeDownloads = Math.max(dbDownloads, ghDownloads);
+    const stats: PublicUsageStats = {
+      registeredUsers,
+      exeDownloads,
+      totalUsers: registeredUsers + exeDownloads,
+    };
+
+    if (typeof window !== 'undefined' && stats.totalUsers > 0) {
+      try {
+        localStorage.setItem(PUBLIC_STATS_CACHE_KEY, JSON.stringify(stats));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    return stats;
+  } catch {
+    return null;
+  }
+}

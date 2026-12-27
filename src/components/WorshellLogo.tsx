@@ -114,15 +114,18 @@ export const WorshellLogo: React.FC<WorshellLogoProps> = ({ className = 'h-9 w-9
 
 interface WorshellAnimatedMarkProps {
   className?: string;
+  variant?: 'default' | 'shatter';
 }
 
 /**
  * Unboxed luminous cyan-to-royal-blue animated Worshell W + 4-pointed star emblem
- * used for Cloud intro & logout transitions.
+ * used for Cloud intro, logout transitions, and Landing Page shatter-assemble splash.
  */
 export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
   className = 'h-24 w-24',
+  variant = 'default',
 }) => {
+  const isShatter = variant === 'shatter';
   const uid = useId().replace(/:/g, '');
   const wingGradId = `ws-anim-wing-${uid}`;
   const wingInnerId = `ws-anim-inner-${uid}`;
@@ -160,8 +163,9 @@ export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
 
       <g transform="translate(4, 6)" filter={`url(#${glowId})`}>
         {/* Left W Wings */}
-        <g className="worshell-wing-left">
+        <g className={isShatter ? undefined : 'worshell-wing-left'}>
           <polygon
+            className={isShatter ? 'ws-shard-lo' : undefined}
             points="7,31 18,31 41,79 54,55 59,66 44,93 36,93"
             fill={`url(#${wingGradId})`}
             stroke="#7DD3FC"
@@ -170,6 +174,7 @@ export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
             strokeLinejoin="round"
           />
           <polygon
+            className={isShatter ? 'ws-shard-li' : undefined}
             points="19,21 30,21 47,57 42,67"
             fill={`url(#${wingInnerId})`}
             stroke="#BAE6FD"
@@ -180,8 +185,9 @@ export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
         </g>
 
         {/* Right W Wings */}
-        <g className="worshell-wing-right">
+        <g className={isShatter ? undefined : 'worshell-wing-right'}>
           <polygon
+            className={isShatter ? 'ws-shard-ro' : undefined}
             points="113,31 102,31 79,79 66,55 61,66 76,93 84,93"
             fill={`url(#${wingGradId})`}
             stroke="#7DD3FC"
@@ -190,6 +196,7 @@ export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
             strokeLinejoin="round"
           />
           <polygon
+            className={isShatter ? 'ws-shard-ri' : undefined}
             points="101,21 90,21 73,57 78,67"
             fill={`url(#${wingInnerId})`}
             stroke="#BAE6FD"
@@ -201,7 +208,7 @@ export const WorshellAnimatedMark: React.FC<WorshellAnimatedMarkProps> = ({
 
         {/* Radiant 4-Pointed Star Crown */}
         <path
-          className="worshell-star-bloom"
+          className={isShatter ? 'ws-shard-star' : 'worshell-star-bloom'}
           d="M60 4 C62 21 66 28 83 32 C66 36 62 43 60 60 C58 43 54 36 37 32 C54 28 58 21 60 4 Z"
           fill={`url(#${starGradId})`}
           stroke="#7DD3FC"

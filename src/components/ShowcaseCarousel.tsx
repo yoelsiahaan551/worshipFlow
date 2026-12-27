@@ -119,15 +119,19 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* Clean Auto-Sliding 16:9 Real Screenshot Reel with Minimal Left/Right Arrows */}
-      <div className="relative group">
+      {/* Clean Auto-Sliding 16:9 Real Screenshot Reel with Luminous Studio Bezel & Left/Right Arrows */}
+      <div className="relative group rounded-2xl p-1.5 sm:p-2 bg-gradient-to-b from-white/[0.11] via-white/[0.04] to-white/[0.02] ring-1 ring-white/[0.09] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/65 to-transparent"
+        />
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           style={{ touchAction: 'pan-y' }}
-          className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 select-none cursor-grab active:cursor-grabbing"
+          className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.08] select-none cursor-grab active:cursor-grabbing"
         >
           <div
             className={`flex h-full w-full ${

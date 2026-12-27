@@ -2,45 +2,98 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Download, Menu, X } from 'lucide-react';
-import { WorshellLogo } from '@/components/WorshellLogo';
+import {
+  ArrowRight,
+  Download,
+  Menu,
+  X,
+} from 'lucide-react';
+import { WorshellAnimatedMark, WorshellLogo } from '@/components/WorshellLogo';
 import { ShowcaseCarousel } from '@/components/ShowcaseCarousel';
 import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
 import { AppLanguage, LANG_STORAGE_KEY } from '@/lib/i18n';
 
+let hasPlayedLandingSplash = false;
+
 const COPY = {
   id: {
     navPreview: 'Pratinjau',
+    navWhy: 'Kenapa Worshell',
     navFeatures: 'Kemampuan',
     navInstall: 'Install (.exe)',
     navLogin: 'Masuk',
     navSignup: 'Daftar',
-    heroKicker: 'WORSHELL MULTIMEDIA · WEB & WINDOWS',
-    heroTitleLead: 'Presentasi ibadah yang',
-    heroPhrases: [
-      'tenang, presisi, dan langsung tayang.',
-      'rapi di proyektor, mudah dikontrol.',
-      'siap pakai, online maupun offline.',
-    ],
+    heroTitleLead: 'Kendalikan layar',
+    heroTitleAccent: 'ibadah gereja',
+    heroTitleEnd: 'dengan tenang dan presisi.',
     heroBody:
-      'Kelola lirik pujian, ayat Alkitab, jadwal ibadah, dan layar proyektor terpisah dari browser atau aplikasi Windows. Dibuat khusus untuk kenyamanan operator multimedia gereja.',
+      'Lirik pujian, Alkitab 66 kitab, jadwal ibadah, dan proyektor 2 layar — gratis di browser maupun aplikasi Windows (.exe).',
     ctaSignup: 'Daftar Akun Cloud',
-    ctaGuest: 'Masuk Tanpa Akun',
-    ctaExeLink: 'Unduh versi Windows (.exe)',
-    metrics: [
-      { target: 4283, suffix: '', sep: '.', label: 'Lagu Rohani Siap Cari' },
-      { target: 5, suffix: ' Versi', sep: '', label: 'Alkitab TB, BIS, FAYH, NIV, KJV' },
-      { target: 2, suffix: ' Layar', sep: '', label: 'Operator & Proyektor Terpisah' },
-      { target: 100, suffix: '%', sep: '', label: 'Bisa Offline & Sinkron Cloud' },
+    ctaGuest: 'Coba Tanpa Akun',
+    ctaExeLink: 'Unduh Windows (.exe)',
+    heroSteps: [
+      {
+        num: '01',
+        title: 'Susun Tata Ibadah',
+        desc: 'Siapkan urutan lagu, ayat Alkitab, dan media dari satu katalog terpadu yang tersinkron ke Cloud.',
+      },
+      {
+        num: '02',
+        title: 'Pisahkan Layar Proyektor',
+        desc: 'Kelola daftar lagu dan pencarian di layar operator tanpa mengganggu tampilan ibadah di layar jemaat.',
+      },
+      {
+        num: '03',
+        title: 'Tayangkan dengan Lancar',
+        desc: 'Atur perpindahan lirik, latar visual, dan sambutan dengan transisi halus — tetap stabil tanpa internet.',
+      },
     ],
-    demoKicker: 'TUTORIAL SINGKAT & GAMBARAN ASLI',
+    demoKicker: 'PRATINJAU ASLI STUDIO',
     demoHeading: 'Lihat tampilan asli Worshell sebelum masuk.',
     demoDesc:
-      'Geser gambar di bawah untuk melihat alur pemakaian dari memilih lagu, membuka Alkitab, mengatur sambutan, hingga tampilan bersih di proyektor.',
+      'Bergeser otomatis memperlihatkan konsol 3 kolom, pencarian Alkitab, layar sambutan, hingga hasil tayang bersih di proyektor.',
+    whyKicker: 'MENGAPA WORSHELL ADA',
+    whyHeadingLead: 'Dibuat karena tim multimedia gereja berhak punya alat yang ',
+    whyHeadingAccent: 'cepat, rapi, dan tidak bikin panik.',
+    whyPara1:
+      'Banyak gereja masih bergulat dengan slide PowerPoint yang sulit diubah mendadak ketika WL mengganti urutan lagu, aplikasi lama yang mahal atau rumit dipasang ulang di laptop baru, hingga kepanikan setiap kali kabel proyektor dipasang menjelang ibadah.',
+    whyPara2:
+      'Worshell hadir sebagai solusi gratis dan modern — menggabungkan kemudahan akses lewat browser dengan kestabilan aplikasi Windows. Susun ibadah dari rumah lewat Cloud, lalu tayangkan dengan tenang di gereja meski tanpa internet.',
+    advKicker: 'KELEBIHAN UTAMA',
+    advColOld: 'CARA LAMA',
+    advColWorshell: 'DENGAN WORSHELL',
+    advantages: [
+      {
+        num: '01',
+        topic: 'Akses & Biaya',
+        old: 'Lisensi mahal per komputer atau hanya terikat di satu laptop gereja saja.',
+        worshell:
+          'Gratis selamanya — langsung buka dari browser laptop mana saja, plus tersedia installer Windows (.exe).',
+      },
+      {
+        num: '02',
+        topic: 'Lagu Berubah Mendadak',
+        old: 'Harus keluar fullscreen, mengetik ulang slide, atau layar desktop ikut terlihat jemaat.',
+        worshell:
+          'Cari dari 4.283 katalog lagu & Alkitab 66 kitab secara privat di layar operator tanpa mengganggu proyektor.',
+      },
+      {
+        num: '03',
+        topic: 'Persiapan Rumah → Gereja',
+        old: 'Kirim file PPT lewat flashdisk atau WhatsApp, sering berantakan ukuran huruf dan layout-nya.',
+        worshell:
+          'Susun jadwal di rumah via Worshell Cloud, buka di gereja langsung rapi — dan tetap jalan 100% offline.',
+      },
+      {
+        num: '04',
+        topic: 'Visual & Keamanan Konten',
+        old: 'Transisi slide kaku, latar seadanya, serta pencarian lagu online rawan memunculkan hasil tidak pantas.',
+        worshell:
+          'Transisi latar & teks halus sinematik, sambutan & countdown bawaan, serta filter konten aman gereja.',
+      },
+    ],
     specLabel: 'KEMAMPUAN UTAMA',
     specHeading: 'Dirancang untuk alur ibadah yang sesungguhnya.',
-    specSub:
-      'Bukan sekadar penampil slide biasa — setiap kontrol ditata agar operator baru sekalipun bisa melayani tanpa panik.',
     featuredDualTitle: 'Layar Operator & Proyektor Terpisah',
     featuredDualDesc:
       'Susun jadwal, cari lagu berikutnya, atau perbaiki lirik secara privat di layar laptop sambil jemaat tetap melihat tampilan pujian yang bersih dengan transisi crossfade halus.',
@@ -108,42 +161,86 @@ const COPY = {
     closingSub:
       'Daftar gratis untuk menyimpan data di Cloud gereja, atau langsung masuk tanpa akun.',
     footerAuthor: 'Yoel Siahaan',
-    footerStudio: 'Studio Web',
-    footerProjector: 'Proyektor',
     footerExe: 'Windows (.exe)',
   },
   en: {
     navPreview: 'Preview',
+    navWhy: 'Why Worshell',
     navFeatures: 'Capabilities',
     navInstall: 'Install (.exe)',
     navLogin: 'Log In',
     navSignup: 'Sign Up',
-    heroKicker: 'WORSHELL MULTIMEDIA · WEB & WINDOWS',
-    heroTitleLead: 'Worship presentation built for',
-    heroPhrases: [
-      'clarity, calm, and zero friction.',
-      'crisp projection, effortless control.',
-      'instant setup, online or offline.',
-    ],
+    heroTitleLead: 'Run every',
+    heroTitleAccent: 'church worship',
+    heroTitleEnd: 'screen with calm precision.',
     heroBody:
-      'Manage worship lyrics, Bible passages, service schedules, and a clean dual-screen projector output directly from your browser or the Windows desktop app.',
+      'Worship lyrics, 66 Bible books, service schedules, and dual-screen projection — free on web & Windows (.exe).',
     ctaSignup: 'Create Cloud Account',
-    ctaGuest: 'Continue Without Account',
-    ctaExeLink: 'Download for Windows (.exe)',
-    metrics: [
-      { target: 4283, suffix: '', sep: ',', label: 'Ready Worship Songs' },
-      { target: 5, suffix: ' Versions', sep: '', label: 'TB, BIS, FAYH, NIV, KJV Bible' },
-      { target: 2, suffix: ' Displays', sep: '', label: 'Separate Operator & Projector' },
-      { target: 100, suffix: '%', sep: '', label: 'Offline Ready & Cloud Synced' },
+    ctaGuest: 'Try Without Account',
+    ctaExeLink: 'Download Windows (.exe)',
+    heroSteps: [
+      {
+        num: '01',
+        title: 'Build the Service Flow',
+        desc: 'Organize worship songs, scripture, and stage media from one unified catalog with Cloud sync.',
+      },
+      {
+        num: '02',
+        title: 'Independent Dual-Output',
+        desc: 'Keep your operator console completely isolated from the full-screen congregation display.',
+      },
+      {
+        num: '03',
+        title: 'Seamless Live Execution',
+        desc: 'Drive lyrics, backdrops, and stage cues with smooth crossfade transitions — reliable offline.',
+      },
     ],
-    demoKicker: 'QUICK WALKTHROUGH',
+    demoKicker: 'REAL STUDIO PREVIEW',
     demoHeading: 'See the real Worshell workspace before signing in.',
     demoDesc:
-      'Swipe through real screenshots to see how Worshell handles worship songs, Bible verses, welcome screens, and the clean projector display.',
+      'Auto-playing walkthrough of the 3-column console, Bible lookup, welcome screen controls, and live projector output.',
+    whyKicker: 'WHY WORSHELL EXISTS',
+    whyHeadingLead: 'Built because church media teams deserve a tool that feels ',
+    whyHeadingAccent: 'fast, calm, and dependable.',
+    whyPara1:
+      'Too many churches still wrestle with static PowerPoint decks whenever worship leaders change songs spontaneously, costly legacy software locked to one computer, or stressful projector setups right before Sunday service.',
+    whyPara2:
+      'Worshell was created as a free, modern answer — pairing instant browser accessibility with native Windows desktop reliability. Prepare your setlist from home via Cloud, then project smoothly at church even without Wi-Fi.',
+    advKicker: 'KEY ADVANTAGES',
+    advColOld: 'TRADITIONAL WORKFLOW',
+    advColWorshell: 'WITH WORSHELL',
+    advantages: [
+      {
+        num: '01',
+        topic: 'Cost & Accessibility',
+        old: 'Expensive per-seat licenses or software locked to a single church booth computer.',
+        worshell:
+          'Free to use — open straight in any browser on any laptop, plus an official Windows (.exe) app.',
+      },
+      {
+        num: '02',
+        topic: 'Spontaneous Song Changes',
+        old: 'Exiting fullscreen to edit slides while the congregation sees your cursor and desktop.',
+        worshell:
+          'Search 4,283 songs & 66 Bible books privately on your monitor without disturbing the live projector.',
+      },
+      {
+        num: '03',
+        topic: 'Home Prep → Church Booth',
+        old: 'Passing PPT files on USB drives or chat apps where fonts and margins break on another PC.',
+        worshell:
+          'Build your schedule at home with Worshell Cloud, open it ready at church — and stay 100% offline-capable.',
+      },
+      {
+        num: '04',
+        topic: 'Stage Polish & Safety',
+        old: 'Abrupt slide cuts, basic static slides, and unfiltered online song searches.',
+        worshell:
+          'Cinematic background & text dissolves, built-in welcome & countdown screens, and church-safe filtering.',
+      },
+    ],
     specLabel: 'CORE CAPABILITIES',
     specHeading: 'Designed around real Sunday production workflows.',
-    specSub:
-      'More than a basic slide viewer — every control is arranged so even first-time volunteers can run live visuals calmly.',
     featuredDualTitle: 'Separate Operator & Congregation Screens',
     featuredDualDesc:
       'Queue the next song, search scripture, or edit a lyric privately on your laptop while the congregation sees only clean full-screen slides with smooth dissolve transitions.',
@@ -211,13 +308,9 @@ const COPY = {
     closingSub:
       'Create a free Cloud account to sync across church devices, or jump in without an account.',
     footerAuthor: 'Yoel Siahaan',
-    footerStudio: 'Web Studio',
-    footerProjector: 'Projector',
     footerExe: 'Windows (.exe)',
   },
 } as const;
-
-/** Minimal open-canvas editorial layout — zero boxed card wrappers */
 
 export const WorshellLandingPage: React.FC = () => {
   const [lang, setLang] = useState<AppLanguage>('id');
@@ -226,13 +319,9 @@ export const WorshellLandingPage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('');
   const [forwarding, setForwarding] = useState(false);
 
-  // Looping Typewriter State for Hero Blue Accent Phrase
-  const [phraseIdx, setPhraseIdx] = useState(0);
-  const [typedText, setTypedText] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Kinetic Fast Count-Up Progress (0 -> 1 over ~1.35s on mount)
-  const [countProgress, setCountProgress] = useState(0);
+  // Cinematic Opening Splash Screen (plays on fresh load/refresh, skipped on SPA back navigation)
+  const [splashVisible, setSplashVisible] = useState<boolean>(() => !hasPlayedLandingSplash);
+  const [splashFading, setSplashFading] = useState<boolean>(false);
 
   // Auto-forward Desktop .exe & Supabase OAuth/Email callbacks directly into /studio/
   useEffect(() => {
@@ -261,74 +350,24 @@ export const WorshellLandingPage: React.FC = () => {
     }
   }, []);
 
-  // Looping typewriter effect for Hero blue editorial headline
+  // Choreographed shatter-assemble + staggered wordmark + curved oval upward curtain (~2.45s total)
   useEffect(() => {
-    if (forwarding) return;
-    const phrases = COPY[lang].heroPhrases;
-    const fullText = phrases[phraseIdx % phrases.length];
-
-    let delay = isDeleting ? 26 : 52;
-    if (!isDeleting && typedText === fullText) {
-      delay = 2200;
-    } else if (isDeleting && typedText === '') {
-      delay = 260;
-    }
-
-    const timer = window.setTimeout(() => {
-      if (!isDeleting) {
-        if (typedText.length < fullText.length) {
-          setTypedText(fullText.slice(0, typedText.length + 1));
-        } else {
-          setIsDeleting(true);
-        }
-      } else {
-        if (typedText.length > 0) {
-          setTypedText(fullText.slice(0, typedText.length - 1));
-        } else {
-          setIsDeleting(false);
-          setPhraseIdx((prev) => (prev + 1) % phrases.length);
-        }
-      }
-    }, delay);
-
-    return () => window.clearTimeout(timer);
-  }, [lang, phraseIdx, typedText, isDeleting, forwarding]);
-
-  // Reset typewriter cleanly when switching ID / EN
-  useEffect(() => {
-    setPhraseIdx(0);
-    setTypedText('');
-    setIsDeleting(false);
-  }, [lang]);
-
-  // Fast kinetic count-up animation for the 4 Hero metrics
-  useEffect(() => {
-    if (typeof window === 'undefined' || forwarding) return;
-    const duration = 1350;
-    let rafId = 0;
-    let start: number | null = null;
-
-    const tick = (now: number) => {
-      if (start === null) start = now;
-      const tNorm = Math.min(1, (now - start) / duration);
-      // Fast start, smooth landing (easeOutExpo-like)
-      const eased = 1 - Math.pow(1 - tNorm, 3.2);
-      setCountProgress(eased);
-      if (tNorm < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      }
+    if (forwarding || !splashVisible) return;
+    hasPlayedLandingSplash = true;
+    const liftTimer = window.setTimeout(() => setSplashFading(true), 1520);
+    const hideTimer = window.setTimeout(() => setSplashVisible(false), 2480);
+    return () => {
+      window.clearTimeout(liftTimer);
+      window.clearTimeout(hideTimer);
     };
+  }, [forwarding, splashVisible]);
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [forwarding]);
-
-  // Scroll-Spy to illuminate active navbar link while scrolling
+  // Scroll-Spy for navbar active link
   useEffect(() => {
     if (typeof window === 'undefined' || forwarding) return;
-    const ids = ['preview', 'features', 'install-exe'];
+    const ids = ['preview', 'why', 'features', 'install-exe'];
     const handleScroll = () => {
-      const scrollY = window.scrollY + 140;
+      const scrollY = window.scrollY + 150;
       let current = '';
       for (const id of ids) {
         const el = document.getElementById(id);
@@ -343,14 +382,14 @@ export const WorshellLandingPage: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [forwarding]);
 
-  // Instant-start native GPU-composited smooth scroll (no rAF/CSS conflict or delay)
+  // Native GPU smooth scroll
   const smoothScrollTo = useCallback((e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
     const target = document.getElementById(sectionId);
     if (!target) return;
 
-    const headerOffset = 72;
+    const headerOffset = 92;
     const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerOffset);
     window.scrollTo({ top: targetY, behavior: 'smooth' });
     window.history.replaceState(null, '', `#${sectionId}`);
@@ -370,7 +409,7 @@ export const WorshellLandingPage: React.FC = () => {
 
   if (forwarding) {
     return (
-      <div className="min-h-screen bg-[#08090b] text-white flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#07090f] text-white flex flex-col items-center justify-center gap-3">
         <WorshellLogo className="h-11 w-11 animate-pulse" />
         <p className="text-xs font-mono tracking-wider uppercase text-neutral-500">
           Opening Worshell Studio...
@@ -380,22 +419,101 @@ export const WorshellLandingPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#08090b] text-neutral-100 selection:bg-white selection:text-black relative overflow-x-clip">
-      {/* Subtle Architectural Micro-Dot Grid & Soft Top Backlight (scroll-friendly, non-fixed) */}
+    <div className="min-h-screen bg-[#07090f] text-neutral-100 selection:bg-sky-500/30 selection:text-white relative overflow-x-clip">
+      {/* Subtle Studio Dot Matrix + Top Atmospheric Halo (Non-Fixed for Smooth 60fps Scroll) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[780px] z-0"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[980px] z-0"
         style={{
           backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), radial-gradient(ellipse 75% 55% at 50% 0%, rgba(56,189,248,0.08), transparent 72%)',
-          backgroundSize: '28px 28px, 100% 100%',
-          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%)',
+            'radial-gradient(ellipse 65% 42% at 50% -4%, rgba(56,189,248,0.16), transparent 72%), radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
+          backgroundSize: '100% 100%, 28px 28px',
         }}
       />
 
-      {/* ARCHITECTURAL STICKY NAVBAR */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#08090b]/85 backdrop-blur-xl">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+      {/* CINEMATIC OPENING SPLASH SCREEN — SHATTERED LOGO + KINETIC WORDMARK + CURVED OVAL CURTAIN LIFT */}
+      {splashVisible && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050608] will-change-transform ${
+            splashFading ? 'pointer-events-none' : ''
+          }`}
+          style={{
+            transform: splashFading ? 'translate3d(0, -118%, 0)' : 'translate3d(0, 0, 0)',
+            transition: 'transform 920ms cubic-bezier(0.76, 0, 0.24, 1)',
+          }}
+        >
+          <div
+            className="pointer-events-none absolute h-80 w-80 sm:h-[440px] sm:w-[440px] rounded-full blur-3xl worshell-aura-pulse"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(56,189,248,0.30) 0%, rgba(37,99,235,0.13) 48%, transparent 72%)',
+            }}
+          />
+
+          <div
+            className="relative flex flex-col items-center transition-all duration-500 ease-out"
+            style={{
+              opacity: splashFading ? 0 : 1,
+              transform: splashFading
+                ? 'translate3d(0, -34px, 0) scale(0.95)'
+                : 'translate3d(0, 0, 0) scale(1)',
+            }}
+          >
+            <div className="relative flex items-center justify-center">
+              <div
+                className="ws-lock-ring pointer-events-none absolute h-28 w-28 sm:h-32 sm:w-32 rounded-full border border-sky-400/50"
+                style={{ boxShadow: '0 0 36px rgba(56,189,248,0.35)' }}
+              />
+              <WorshellAnimatedMark
+                variant="shatter"
+                className="h-28 w-28 sm:h-32 sm:w-32 overflow-visible"
+              />
+            </div>
+
+            <div className="mt-5 flex flex-col items-center">
+              <div className="overflow-hidden py-0.5">
+                <div className="text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center">
+                  {'Worshell'.split('').map((ch, i) => (
+                    <span
+                      key={i}
+                      className="ws-char-rise"
+                      style={{ animationDelay: `${0.46 + i * 0.045}s` }}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <span className="ws-sub-spread mt-1.5 text-[11px] sm:text-xs font-extrabold text-sky-400 uppercase pl-[0.28em]">
+                MULTIMEDIA
+              </span>
+            </div>
+          </div>
+
+          <svg
+            viewBox="0 0 1440 160"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute left-0 right-0 top-[99.5%] w-full overflow-visible"
+            style={{
+              height: splashFading ? '145px' : '0px',
+              transition: 'height 640ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            <path d="M0,0 L1440,0 L1440,0 Q720,160 0,0 Z" fill="#050608" />
+            <path
+              d="M0,0 Q720,158 1440,0"
+              fill="none"
+              stroke="rgba(56, 189, 248, 0.55)"
+              strokeWidth="2"
+            />
+          </svg>
+        </div>
+      )}
+
+      {/* FLOATING GLASS CAPSULE NAVBAR */}
+      <div className="sticky top-3.5 sm:top-5 z-40 px-4 sm:px-6">
+        <header className="mx-auto max-w-[1060px] rounded-full border border-white/[0.11] bg-[#0c101a]/80 backdrop-blur-xl shadow-[0_14px_40px_-10px_rgba(0,0,0,0.75)] px-3.5 sm:px-5 h-14 flex items-center justify-between gap-3">
           <Link
             href="/"
             onClick={(e) => {
@@ -404,12 +522,12 @@ export const WorshellLandingPage: React.FC = () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2.5 shrink-0 group"
+            className="flex items-center gap-2.5 shrink-0 group pl-0.5"
           >
-            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 transition-transform group-hover:scale-105" />
-            <div className="font-bold text-[16.5px] tracking-tight text-white flex items-baseline gap-1.5">
+            <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/25 transition-transform group-hover:scale-105" />
+            <div className="font-bold text-[15.5px] tracking-tight text-white flex items-baseline gap-1.5">
               <span>Worshell</span>
-              <span className="text-[10.5px] font-extrabold tracking-widest text-sky-400">
+              <span className="text-[10px] font-extrabold tracking-widest text-sky-400">
                 MULTIMEDIA
               </span>
             </div>
@@ -417,11 +535,12 @@ export const WorshellLandingPage: React.FC = () => {
 
           <nav
             aria-label="Navigasi"
-            className="hidden md:flex items-center gap-8 text-[13.5px] h-full"
+            className="hidden md:flex items-center gap-1 text-[13px]"
           >
             {(
               [
                 { id: 'preview', label: t.navPreview },
+                { id: 'why', label: t.navWhy },
                 { id: 'features', label: t.navFeatures },
                 { id: 'install-exe', label: t.navInstall },
               ] as const
@@ -432,32 +551,29 @@ export const WorshellLandingPage: React.FC = () => {
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={(e) => smoothScrollTo(e, item.id)}
-                  className={`relative h-full inline-flex items-center transition-colors ${
-                    isActive ? 'text-white font-medium' : 'text-neutral-400 hover:text-white'
+                  className={`px-3.5 py-1.5 rounded-full transition-colors ${
+                    isActive
+                      ? 'bg-white/[0.1] text-white font-medium'
+                      : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <span>{item.label}</span>
-                  <span
-                    className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-white transition-transform duration-300 origin-left ${
-                      isActive ? 'scale-x-100' : 'scale-x-0'
-                    }`}
-                  />
+                  {item.label}
                 </a>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <div
               role="group"
               aria-label="Language"
-              className="hidden sm:inline-flex items-center border border-white/[0.1] rounded-md text-[11px] font-mono overflow-hidden"
+              className="hidden sm:inline-flex items-center rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5 text-[10.5px] font-mono"
             >
               <button
                 type="button"
                 onClick={() => switchLang('id')}
-                className={`px-2 py-1 transition-colors cursor-pointer ${
-                  lang === 'id' ? 'bg-white/[0.12] text-white' : 'text-neutral-500 hover:text-neutral-200'
+                className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+                  lang === 'id' ? 'bg-white/[0.14] text-white' : 'text-neutral-500 hover:text-neutral-200'
                 }`}
               >
                 ID
@@ -465,8 +581,8 @@ export const WorshellLandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchLang('en')}
-                className={`px-2 py-1 transition-colors cursor-pointer ${
-                  lang === 'en' ? 'bg-white/[0.12] text-white' : 'text-neutral-500 hover:text-neutral-200'
+                className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+                  lang === 'en' ? 'bg-white/[0.14] text-white' : 'text-neutral-500 hover:text-neutral-200'
                 }`}
               >
                 EN
@@ -475,14 +591,14 @@ export const WorshellLandingPage: React.FC = () => {
 
             <Link
               href="/studio/?auth=login"
-              className="inline-flex items-center justify-center rounded-md border border-white/[0.14] hover:border-white/35 px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-medium text-neutral-200 hover:text-white transition-colors"
+              className="inline-flex items-center justify-center rounded-full border border-white/[0.14] hover:border-white/35 px-3.5 py-1.5 text-[12.5px] font-medium text-neutral-200 hover:text-white transition-colors"
             >
               {t.navLogin}
             </Link>
 
             <Link
               href="/studio/?auth=signup"
-              className="inline-flex items-center justify-center rounded-md bg-white hover:bg-neutral-200 px-3.5 sm:px-4 py-1.5 text-[12.5px] sm:text-[13px] font-semibold text-black transition-colors"
+              className="inline-flex items-center justify-center rounded-full bg-white hover:bg-neutral-200 px-4 py-1.5 text-[12.5px] font-semibold text-black transition-colors"
             >
               {t.navSignup}
             </Link>
@@ -491,36 +607,27 @@ export const WorshellLandingPage: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Menu"
-              className="md:hidden inline-flex items-center justify-center h-8 w-8 rounded-md border border-white/[0.12] text-neutral-300 hover:text-white cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center h-8 w-8 rounded-full border border-white/[0.12] text-neutral-300 hover:text-white cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Floating Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/[0.08] bg-[#0b0c10] px-5 py-4 space-y-3">
-            <div className="flex flex-col space-y-2.5 text-[14px] text-neutral-300">
-              <a
-                href="#preview"
-                onClick={(e) => smoothScrollTo(e, 'preview')}
-                className="py-1.5 hover:text-white"
-              >
+          <div className="md:hidden mx-auto max-w-[1060px] mt-2 rounded-2xl border border-white/[0.1] bg-[#0e1320]/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-2xl">
+            <div className="flex flex-col space-y-2 text-[14px] text-neutral-300">
+              <a href="#preview" onClick={(e) => smoothScrollTo(e, 'preview')} className="py-1.5 hover:text-white">
                 {t.navPreview}
               </a>
-              <a
-                href="#features"
-                onClick={(e) => smoothScrollTo(e, 'features')}
-                className="py-1.5 hover:text-white"
-              >
+              <a href="#why" onClick={(e) => smoothScrollTo(e, 'why')} className="py-1.5 hover:text-white">
+                {t.navWhy}
+              </a>
+              <a href="#features" onClick={(e) => smoothScrollTo(e, 'features')} className="py-1.5 hover:text-white">
                 {t.navFeatures}
               </a>
-              <a
-                href="#install-exe"
-                onClick={(e) => smoothScrollTo(e, 'install-exe')}
-                className="py-1.5 hover:text-white"
-              >
+              <a href="#install-exe" onClick={(e) => smoothScrollTo(e, 'install-exe')} className="py-1.5 hover:text-white">
                 {t.navInstall}
               </a>
             </div>
@@ -528,22 +635,18 @@ export const WorshellLandingPage: React.FC = () => {
               <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">
                 Bahasa / Language
               </span>
-              <div className="inline-flex items-center border border-white/[0.12] rounded-md text-[11px] font-mono overflow-hidden">
+              <div className="inline-flex items-center rounded-full border border-white/[0.12] p-0.5 text-[11px] font-mono">
                 <button
                   type="button"
                   onClick={() => switchLang('id')}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    lang === 'id' ? 'bg-white/[0.14] text-white' : 'text-neutral-400'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full cursor-pointer ${lang === 'id' ? 'bg-white/[0.14] text-white' : 'text-neutral-400'}`}
                 >
                   ID
                 </button>
                 <button
                   type="button"
                   onClick={() => switchLang('en')}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    lang === 'en' ? 'bg-white/[0.14] text-white' : 'text-neutral-400'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full cursor-pointer ${lang === 'en' ? 'bg-white/[0.14] text-white' : 'text-neutral-400'}`}
                 >
                   EN
                 </button>
@@ -551,100 +654,81 @@ export const WorshellLandingPage: React.FC = () => {
             </div>
           </div>
         )}
-      </header>
+      </div>
 
-      {/* OPEN EDGE-TO-EDGE EDITORIAL CANVAS (NO OUTER CARD BOXES) */}
       <main className="relative z-10">
-        {/* HERO SECTION — OPEN, SPACIOUS, UNBOXED */}
-        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 pt-16 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
-          <div className="flex items-center gap-3 mb-7">
-            <span className="h-px w-6 bg-sky-400/75" />
-            <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-400">
-              {t.heroKicker}
+        {/* CENTERED HERO + CLEAN 3-STEP HORIZONTAL WORKFLOW (NO EXTRA SCREEN, NO BOXES) */}
+        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 pt-16 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
+          <div className="mx-auto max-w-4xl text-center">
+            <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-bold tracking-[-0.035em] leading-[1.12] text-white">
+              <span className="block">
+                {t.heroTitleLead}{' '}
+                <span className="text-sky-400">{t.heroTitleAccent}</span>
+              </span>
+              <span className="block mt-1">{t.heroTitleEnd}</span>
+            </h1>
+
+            <p className="mt-5 mx-auto max-w-xl text-[15px] sm:text-[16px] leading-[1.68] text-neutral-400">
+              {t.heroBody}
             </p>
-          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-end">
-            <div className="lg:col-span-7">
-              <h1 className="text-[36px] sm:text-5xl lg:text-[60px] font-semibold tracking-[-0.035em] leading-[1.08] text-white">
-                <span className="block">{t.heroTitleLead}</span>
-                <span className="block mt-1 min-h-[2.3em] font-brush italic font-medium text-sky-400 tracking-[-0.01em] text-[1.08em]">
-                  {typedText}
-                  <span
-                    aria-hidden
-                    className="inline-block w-[2.5px] h-[0.82em] bg-sky-400 ml-1 align-[-0.06em] animate-pulse"
-                  />
-                </span>
-              </h1>
-            </div>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/studio/"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-6 py-2.5 text-[13.5px] sm:text-[14px] font-semibold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all"
+              >
+                <span>{t.ctaGuest}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
 
-            <div className="lg:col-span-5 flex flex-col gap-6 lg:pb-1">
-              <p className="text-[15px] sm:text-[16px] leading-[1.7] text-neutral-400">
-                {t.heroBody}
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <Link
-                  href="/studio/?auth=signup"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors"
-                >
-                  <span>{t.ctaSignup}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-
-                <Link
-                  href="/studio/"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-white/[0.16] hover:border-white/35 bg-white/[0.02] hover:bg-white/[0.05] px-5 py-3 text-[13.5px] font-medium text-neutral-200 hover:text-white transition-colors"
-                >
-                  <span>{t.ctaGuest}</span>
-                </Link>
-              </div>
-
-              <div>
-                <a
-                  href="#install-exe"
-                  onClick={(e) => smoothScrollTo(e, 'install-exe')}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 hover:text-white underline underline-offset-4 decoration-white/25 hover:decoration-white transition-colors"
-                >
-                  <span>{t.ctaExeLink}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
+              <a
+                href="#install-exe"
+                onClick={(e) => smoothScrollTo(e, 'install-exe')}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.16] hover:border-white/35 bg-white/[0.03] hover:bg-white/[0.08] px-5 py-2.5 text-[13.5px] sm:text-[14px] font-medium text-white transition-colors"
+              >
+                <Download className="h-3.5 w-3.5 text-sky-400" />
+                <span>{t.ctaExeLink}</span>
+              </a>
             </div>
           </div>
 
-          {/* Open Typographic Metric Strip — Fast Kinetic Count-Up */}
-          <div className="mt-16 sm:mt-24 pt-10 border-t border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
-            {t.metrics.map((m) => {
-              const rawVal = Math.round(m.target * countProgress);
-              const formattedNum = m.sep
-                ? String(rawVal).replace(/\B(?=(\d{3})+(?!\d))/g, m.sep)
-                : String(rawVal);
-              return (
-                <div key={m.label}>
-                  <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                    <span>{formattedNum}</span>
-                    {m.suffix && <span className="text-sky-400">{m.suffix}</span>}
+          {/* 3-Step Horizontal Flow — Clean Connecting Line */}
+          <div className="mx-auto max-w-[1040px] mt-16 sm:mt-24">
+            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+              <div
+                aria-hidden
+                className="hidden md:block absolute top-4 left-[16.666%] right-[16.666%] h-px bg-gradient-to-r from-sky-400/20 via-sky-400/35 to-sky-400/20 pointer-events-none"
+              />
+
+              {t.heroSteps.map((step) => (
+                <div
+                  key={step.num}
+                  className="relative flex flex-col items-center text-center px-3"
+                >
+                  <div className="relative z-10 h-8 w-8 rounded-full border border-sky-400/40 bg-[#091120] flex items-center justify-center font-mono text-[11px] font-semibold text-sky-400">
+                    {step.num}
                   </div>
-                  <div className="mt-2 text-[13px] text-neutral-400 leading-snug">{m.label}</div>
+                  <h2 className="mt-4 text-[15.5px] font-semibold tracking-tight text-white">
+                    {step.title}
+                  </h2>
+                  <p className="mt-2 max-w-[280px] text-[13px] leading-[1.65] text-neutral-400">
+                    {step.desc}
+                  </p>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* INTERACTIVE 3-COLUMN WORSHELL STUDIO DEMO */}
-        <section
-          id="preview"
-          className="border-t border-white/[0.07] py-16 sm:py-24 lg:py-28"
-        >
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+        {/* AUTO-SLIDING 2K STUDIO WALKTHROUGH (CLEANLY SPACED BELOW HERO) */}
+        <section id="preview" className="pt-16 sm:pt-24 pb-16 sm:pb-24">
+          <div className="mx-auto max-w-[1220px] px-5 sm:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end mb-10 sm:mb-12">
               <div className="lg:col-span-7">
-                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+                <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-sky-400">
                   {t.demoKicker}
                 </p>
-                <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.12] text-white">
+                <h2 className="mt-2.5 text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.12] text-white">
                   {t.demoHeading}
                 </h2>
               </div>
@@ -657,48 +741,101 @@ export const WorshellLandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* CAPABILITIES SECTION — OPEN EDITORIAL FLOW (NO WRAPPING CARDS) */}
-        <section
-          id="features"
-          className="border-t border-white/[0.07] py-20 sm:py-28 lg:py-32"
-        >
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-            <div className="max-w-2xl mb-16 sm:mb-20">
-              <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+        {/* WHY WORSHELL EXISTS & KEY ADVANTAGES */}
+        <section id="why" className="py-16 sm:py-24">
+          <div className="mx-auto max-w-[1220px] px-5 sm:px-8 space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="lg:col-span-6">
+                <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-sky-400">
+                  {t.whyKicker}
+                </p>
+                <h2 className="mt-2.5 text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-[-0.03em] leading-[1.14] text-white">
+                  {t.whyHeadingLead}
+                  <span className="text-sky-400">{t.whyHeadingAccent}</span>
+                </h2>
+              </div>
+
+              <div className="lg:col-span-6 space-y-5 text-[15px] leading-[1.78] text-neutral-300 lg:pt-6">
+                <p>{t.whyPara1}</p>
+                <p className="text-neutral-400">{t.whyPara2}</p>
+              </div>
+            </div>
+
+            {/* 4-Row Advantage Comparison: Traditional vs Worshell (Open Editorial Layout) */}
+            <div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-4 border-b border-white/[0.08] font-mono text-[10.5px] tracking-[0.16em] uppercase">
+                <div className="lg:col-span-3 text-neutral-500">{t.advKicker}</div>
+                <div className="hidden lg:block lg:col-span-4 text-neutral-500">{t.advColOld}</div>
+                <div className="hidden lg:block lg:col-span-5 text-sky-400">{t.advColWorshell}</div>
+              </div>
+
+              <div className="divide-y divide-white/[0.07]">
+                {t.advantages.map((adv) => (
+                  <div
+                    key={adv.num}
+                    className="py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-baseline"
+                  >
+                    <div className="lg:col-span-3 flex items-baseline gap-3">
+                      <span className="font-mono text-[12px] text-sky-400">{adv.num}</span>
+                      <h3 className="text-[15.5px] font-semibold text-white">{adv.topic}</h3>
+                    </div>
+
+                    <div className="lg:col-span-4">
+                      <span className="lg:hidden block font-mono text-[10px] uppercase tracking-wider text-neutral-500 mb-1">
+                        {t.advColOld}
+                      </span>
+                      <p className="text-[14px] leading-relaxed text-neutral-500">{adv.old}</p>
+                    </div>
+
+                    <div className="lg:col-span-5">
+                      <span className="lg:hidden block font-mono text-[10px] uppercase tracking-wider text-sky-400 mb-1">
+                        {t.advColWorshell}
+                      </span>
+                      <p className="text-[14px] leading-relaxed text-neutral-200">{adv.worshell}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CAPABILITIES SECTION */}
+        <section id="features" className="py-16 sm:py-24">
+          <div className="mx-auto max-w-[1220px] px-5 sm:px-8">
+            <div className="max-w-2xl mb-12 sm:mb-14">
+              <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-sky-400">
                 {t.specLabel}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
+              <h2 className="mt-2.5 text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
                 {t.specHeading}
               </h2>
             </div>
 
-            {/* Top 2 Featured Highlights — Open Two-Column Split */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 pb-16 sm:pb-20">
-              {/* Featured 01: Dual-Screen Signal Schematic */}
-              <div className="flex flex-col justify-between gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 pb-12">
+              <div className="flex flex-col justify-between gap-7">
                 <div>
                   <span className="font-mono text-[11px] text-sky-400">01</span>
-                  <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                  <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-white">
                     {t.featuredDualTitle}
                   </h3>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-neutral-400">
                     {t.featuredDualDesc}
                   </p>
                 </div>
 
-                {/* Clean Technical Dual-Monitor Diagram */}
-                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 pt-2">
-                  <div className="rounded-lg border border-white/[0.1] bg-white/[0.02] p-3.5 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.02] p-3.5 space-y-2.5">
                     <div className="font-mono text-[9.5px] tracking-wider text-neutral-500">
                       {t.featuredDualMon1}
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 h-16">
-                      <div className="rounded-xs border border-white/[0.08] bg-white/[0.03] p-1.5 space-y-1">
+                      <div className="rounded-sm border border-white/[0.08] bg-white/[0.03] p-1.5 space-y-1">
                         <div className="h-1 w-4/5 bg-white/25" />
                         <div className="h-1 w-3/5 bg-white/15" />
                         <div className="h-1 w-4/5 bg-white/15" />
                       </div>
-                      <div className="col-span-2 rounded-xs border border-sky-400/35 bg-sky-500/[0.08] flex items-center justify-center">
+                      <div className="col-span-2 rounded-sm border border-sky-400/35 bg-sky-500/[0.08] flex items-center justify-center">
                         <span className="font-mono text-[9px] text-sky-300">LIVE</span>
                       </div>
                     </div>
@@ -712,12 +849,12 @@ export const WorshellLandingPage: React.FC = () => {
                     <span className="h-px w-6 sm:w-px sm:h-4 bg-white/20" />
                   </div>
 
-                  <div className="rounded-lg border border-emerald-500/35 bg-white/[0.02] p-3.5 space-y-2.5">
+                  <div className="rounded-xl border border-emerald-500/35 bg-white/[0.02] p-3.5 space-y-2.5">
                     <div className="font-mono text-[9.5px] tracking-wider text-emerald-400">
                       {t.featuredDualMon2}
                     </div>
                     <div
-                      className="h-16 rounded-xs border border-white/[0.08] flex flex-col items-center justify-center px-2 text-center"
+                      className="h-16 rounded-sm border border-white/[0.08] flex flex-col items-center justify-center px-2 text-center"
                       style={{
                         background:
                           'radial-gradient(ellipse 80% 70% at 50% 0%, rgba(56,189,248,0.28), transparent 70%), #071020',
@@ -734,20 +871,18 @@ export const WorshellLandingPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Featured 02: Instant Search & Scripture Lookup Visual */}
-              <div className="flex flex-col justify-between gap-8">
+              <div className="flex flex-col justify-between gap-7">
                 <div>
                   <span className="font-mono text-[11px] text-sky-400">02</span>
-                  <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                  <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-white">
                     {t.featuredSearchTitle}
                   </h3>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-neutral-400">
                     {t.featuredSearchDesc}
                   </p>
                 </div>
 
-                {/* Clean Minimal Search Preview */}
-                <div className="rounded-lg border border-white/[0.1] bg-white/[0.02] divide-y divide-white/[0.07]">
+                <div className="rounded-xl border border-white/[0.1] bg-white/[0.02] divide-y divide-white/[0.07] overflow-hidden">
                   <div className="px-4 py-2.5 flex items-center justify-between text-[12px]">
                     <span className="font-mono text-white">
                       {t.featuredSearchPlaceholder}
@@ -771,42 +906,34 @@ export const WorshellLandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Bottom 4 Capabilities — Open Borderless Columns */}
-            <div className="pt-14 sm:pt-16 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-10">
+            <div className="pt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-10">
               {t.capabilities.map((cap) => (
                 <div key={cap.num}>
-                  <span className="font-mono text-[11px] text-neutral-500">{cap.num}</span>
-                  <h3 className="mt-3 text-[16px] font-semibold tracking-tight text-white">
+                  <span className="font-mono text-[11px] text-sky-400">{cap.num}</span>
+                  <h3 className="mt-2.5 text-[15.5px] font-semibold tracking-tight text-white">
                     {cap.title}
                   </h3>
-                  <p className="mt-2.5 text-[13.5px] leading-[1.7] text-neutral-400">
-                    {cap.desc}
-                  </p>
+                  <p className="mt-2 text-[13.5px] leading-[1.68] text-neutral-400">{cap.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* WINDOWS DESKTOP (.EXE) & INSTALLATION GUIDE — OPEN EDITORIAL SPLIT */}
-        <section
-          id="install-exe"
-          className="border-t border-white/[0.07] py-20 sm:py-28 lg:py-32"
-        >
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            {/* Left Column: Overview + Open Spec Lines + Download */}
-            <div className="lg:col-span-5 space-y-8">
+        {/* WINDOWS DESKTOP (.EXE) & INSTALLATION GUIDE */}
+        <section id="install-exe" className="py-16 sm:py-24">
+          <div className="mx-auto max-w-[1220px] px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div className="lg:col-span-5 space-y-7">
               <div>
-                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+                <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-sky-400">
                   {t.installKicker}
                 </p>
-                <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-white leading-[1.12]">
+                <h2 className="mt-2.5 text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-white leading-[1.12]">
                   {t.installHeading}
                 </h2>
                 <p className="mt-4 text-[15px] leading-[1.7] text-neutral-400">{t.installIntro}</p>
               </div>
 
-              {/* Open Spec Rows (No Outer Box) */}
               <dl className="border-y border-white/[0.08] divide-y divide-white/[0.07] text-[13px]">
                 {t.installSpecs.map((row) => (
                   <div key={row.key} className="py-3 flex items-center justify-between gap-4">
@@ -822,7 +949,7 @@ export const WorshellLandingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInstallConfirmOpen(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
                   <span>{t.installBtn}</span>
@@ -830,9 +957,8 @@ export const WorshellLandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Open Numbered Steps (No Outer Card Box) */}
             <div className="lg:col-span-7 lg:pl-6">
-              <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500 pb-5 border-b border-white/[0.08]">
+              <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-400 pb-5 border-b border-white/[0.08]">
                 {t.installStepsLabel}
               </p>
 
@@ -840,7 +966,7 @@ export const WorshellLandingPage: React.FC = () => {
                 {t.installSteps.map((step) => (
                   <li
                     key={step.num}
-                    className="py-6 sm:py-7 grid grid-cols-[2.5rem_1fr] gap-4 items-baseline"
+                    className="py-6 grid grid-cols-[2.25rem_1fr] gap-4 items-baseline"
                   >
                     <span className="font-mono text-[12px] text-sky-400">{step.num}</span>
                     <div>
@@ -858,11 +984,11 @@ export const WorshellLandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* QUIET EDITORIAL CLOSING BAND */}
-        <section className="border-t border-white/[0.07] py-20 sm:py-24">
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        {/* CLOSING BAND */}
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-[1220px] px-5 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
             <div className="max-w-xl">
-              <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.03em] text-white">
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-white">
                 {t.closingTitle}
               </h2>
               <p className="mt-3 text-[15px] text-neutral-400">{t.closingSub}</p>
@@ -871,14 +997,14 @@ export const WorshellLandingPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
                 href="/studio/?auth=signup"
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-6 py-3 text-[13.5px] font-semibold text-slate-950 transition-colors"
               >
                 <span>{t.ctaSignup}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/studio/"
-                className="inline-flex items-center justify-center rounded-md border border-white/[0.16] hover:border-white/35 px-5 py-3 text-[13.5px] font-medium text-neutral-200 hover:text-white transition-colors"
+                className="inline-flex items-center justify-center rounded-full border border-white/[0.16] hover:border-white/35 px-5 py-3 text-[13.5px] font-medium text-neutral-200 hover:text-white transition-colors"
               >
                 {t.ctaGuest}
               </Link>
@@ -889,7 +1015,7 @@ export const WorshellLandingPage: React.FC = () => {
 
       {/* MINIMALIST FOOTER */}
       <footer className="relative z-10 border-t border-white/[0.08]">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-neutral-500">
+        <div className="mx-auto max-w-[1220px] px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-neutral-500">
           <div className="flex items-center gap-2.5">
             <WorshellLogo className="h-6 w-6 rounded" />
             <span className="text-neutral-200 font-semibold">Worshell</span>

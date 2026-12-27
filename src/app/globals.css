@@ -158,6 +158,156 @@
   }
 }
 
+/* Shattered-to-assembled Worshell Splash Emblem Keyframes */
+@keyframes wsShardLeftOuter {
+  0% {
+    opacity: 0;
+    transform: translate(-68px, -34px) rotate(-26deg) scale(0.68);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes wsShardLeftInner {
+  0% {
+    opacity: 0;
+    transform: translate(-42px, 52px) rotate(22deg) scale(0.7);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes wsShardRightOuter {
+  0% {
+    opacity: 0;
+    transform: translate(68px, -34px) rotate(26deg) scale(0.68);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes wsShardRightInner {
+  0% {
+    opacity: 0;
+    transform: translate(42px, 52px) rotate(-22deg) scale(0.7);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes wsShardStar {
+  0% {
+    opacity: 0;
+    transform: translate(0, -54px) rotate(-45deg) scale(0.25);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(0, 2px) rotate(6deg) scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes wsLockRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.ws-shard-lo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wsShardLeftOuter 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+.ws-shard-li {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wsShardLeftInner 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.ws-shard-ro {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wsShardRightOuter 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+.ws-shard-ri {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wsShardRightInner 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.ws-shard-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wsShardStar 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+.ws-lock-ring {
+  animation: wsLockRing 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.62s both;
+}
+
+@keyframes wsCharRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 115%, 0) rotate(4deg);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes wsSubSpread {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.6em;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.28em;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ws-char-rise {
+  display: inline-block;
+  animation: wsCharRise 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ws-sub-spread {
+  animation: wsSubSpread 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.86s both;
+}
+
 /* Clean adaptive scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
