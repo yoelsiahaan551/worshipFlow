@@ -17,7 +17,7 @@ interface ShowcaseSlide {
 const SLIDES: ShowcaseSlide[] = [
   {
     num: '01',
-    src: '/showcase/step-1-studio.jpg',
+    src: '/showcase/step-1-studio.png',
     titleId: 'Pilih Lagu & Kontrol Live',
     descId:
       'Cari dari 4.283 katalog lagu di panel kiri, klik bait di panel kanan untuk langsung menayangkan, dan pantau Slide Berikutnya secara bersamaan.',
@@ -29,7 +29,7 @@ const SLIDES: ShowcaseSlide[] = [
   },
   {
     num: '02',
-    src: '/showcase/step-2-bible.jpg',
+    src: '/showcase/step-2-bible.png',
     titleId: 'Buka & Tayangkan Alkitab',
     descId:
       'Pindah ke tab Alkitab (66 kitab lengkap TB, BIS, FAYH, NIV, KJV), pilih kitab dan pasal, lalu klik ayat untuk langsung tampil di proyektor.',
@@ -41,7 +41,7 @@ const SLIDES: ShowcaseSlide[] = [
   },
   {
     num: '03',
-    src: '/showcase/step-3-welcome.jpg',
+    src: '/showcase/step-3-welcome.png',
     titleId: 'Layar Sambutan, Countdown & Tipografi',
     descId:
       'Tampilkan layar sambutan ibadah, atur ukuran teks, tingkat gelap background, atau nyalakan hitung mundur pra-ibadah dari panel tengah.',
@@ -53,7 +53,7 @@ const SLIDES: ShowcaseSlide[] = [
   },
   {
     num: '04',
-    src: '/showcase/step-4-projector.jpg',
+    src: '/showcase/step-4-projector.png',
     titleId: 'Tampilan Bersih di Proyektor Jemaat',
     descId:
       'Layar jemaat tampil penuh 16:9 dengan teks tajam dan latar halus — terpisah sepenuhnya dari tampilan kontrol operator di laptop.',
@@ -143,7 +143,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
                 loading={i === 0 ? 'eager' : 'lazy'}
                 decoding="async"
                 draggable={false}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </div>
           ))}
