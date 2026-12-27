@@ -187,51 +187,6 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
           {isEn ? current.descEn : current.descId}
         </p>
       </div>
-
-      {/* 4-Step Animated Progress Indicators */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-3">
-        {SLIDES.map((slide, idx) => {
-          const active = idx === index;
-          return (
-            <button
-              key={slide.num}
-              type="button"
-              onClick={() => setIndex(idx)}
-              className="text-left group cursor-pointer pt-3 relative"
-            >
-              <span className="absolute top-0 left-0 right-0 h-[2px] bg-white/[0.1] overflow-hidden">
-                {active && (
-                  <span
-                    key={`${index}-${paused ? 'p' : 'r'}`}
-                    className="block h-full w-full bg-white origin-left"
-                    style={
-                      paused
-                        ? { transform: 'scaleX(1)' }
-                        : {
-                            animation: `showcaseProgress ${AUTO_SLIDE_MS}ms linear forwards`,
-                          }
-                    }
-                  />
-                )}
-              </span>
-              <span
-                className={`font-mono text-[10.5px] ${
-                  active ? 'text-sky-400' : 'text-neutral-500'
-                }`}
-              >
-                {slide.num}
-              </span>
-              <div
-                className={`mt-1 text-[13px] font-medium leading-snug transition-colors ${
-                  active ? 'text-white' : 'text-neutral-400 group-hover:text-neutral-200'
-                }`}
-              >
-                {isEn ? slide.titleEn : slide.titleId}
-              </div>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 };

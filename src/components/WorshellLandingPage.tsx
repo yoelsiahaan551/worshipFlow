@@ -16,18 +16,22 @@ const COPY = {
     navLogin: 'Masuk',
     navSignup: 'Daftar',
     heroKicker: 'WORSHELL MULTIMEDIA · WEB & WINDOWS',
-    heroTitleLead: 'Presentasi ibadah yang tenang,',
-    heroTitleAccent: 'presisi, dan langsung tayang.',
+    heroTitleLead: 'Presentasi ibadah yang',
+    heroPhrases: [
+      'tenang, presisi, dan langsung tayang.',
+      'rapi di proyektor, mudah dikontrol.',
+      'siap pakai, online maupun offline.',
+    ],
     heroBody:
       'Kelola lirik pujian, ayat Alkitab, jadwal ibadah, dan layar proyektor terpisah dari browser atau aplikasi Windows. Dibuat khusus untuk kenyamanan operator multimedia gereja.',
     ctaSignup: 'Daftar Akun Cloud',
     ctaGuest: 'Masuk Tanpa Akun',
     ctaExeLink: 'Unduh versi Windows (.exe)',
     metrics: [
-      { value: '4.283', label: 'Lagu Rohani Siap Cari' },
-      { value: '5 Versi', label: 'Alkitab TB, BIS, FAYH, NIV, KJV' },
-      { value: '2 Layar', label: 'Operator & Proyektor Terpisah' },
-      { value: '100%', label: 'Bisa Offline & Sinkron Cloud' },
+      { target: 4283, suffix: '', sep: '.', label: 'Lagu Rohani Siap Cari' },
+      { target: 5, suffix: ' Versi', sep: '', label: 'Alkitab TB, BIS, FAYH, NIV, KJV' },
+      { target: 2, suffix: ' Layar', sep: '', label: 'Operator & Proyektor Terpisah' },
+      { target: 100, suffix: '%', sep: '', label: 'Bisa Offline & Sinkron Cloud' },
     ],
     demoKicker: 'TUTORIAL SINGKAT & GAMBARAN ASLI',
     demoHeading: 'Lihat tampilan asli Worshell sebelum masuk.',
@@ -116,17 +120,21 @@ const COPY = {
     navSignup: 'Sign Up',
     heroKicker: 'WORSHELL MULTIMEDIA · WEB & WINDOWS',
     heroTitleLead: 'Worship presentation built for',
-    heroTitleAccent: 'clarity, calm, and zero friction.',
+    heroPhrases: [
+      'clarity, calm, and zero friction.',
+      'crisp projection, effortless control.',
+      'instant setup, online or offline.',
+    ],
     heroBody:
       'Manage worship lyrics, Bible passages, service schedules, and a clean dual-screen projector output directly from your browser or the Windows desktop app.',
     ctaSignup: 'Create Cloud Account',
     ctaGuest: 'Continue Without Account',
     ctaExeLink: 'Download for Windows (.exe)',
     metrics: [
-      { value: '4,283', label: 'Ready Worship Songs' },
-      { value: '5 Versions', label: 'TB, BIS, FAYH, NIV, KJV Bible' },
-      { value: '2 Displays', label: 'Separate Operator & Projector' },
-      { value: '100%', label: 'Offline Ready & Cloud Synced' },
+      { target: 4283, suffix: '', sep: ',', label: 'Ready Worship Songs' },
+      { target: 5, suffix: ' Versions', sep: '', label: 'TB, BIS, FAYH, NIV, KJV Bible' },
+      { target: 2, suffix: ' Displays', sep: '', label: 'Separate Operator & Projector' },
+      { target: 100, suffix: '%', sep: '', label: 'Offline Ready & Cloud Synced' },
     ],
     demoKicker: 'QUICK WALKTHROUGH',
     demoHeading: 'See the real Worshell workspace before signing in.',
@@ -218,6 +226,14 @@ export const WorshellLandingPage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('');
   const [forwarding, setForwarding] = useState(false);
 
+  // Looping Typewriter State for Hero Blue Accent Phrase
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [typedText, setTypedText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Kinetic Fast Count-Up Progress (0 -> 1 over ~1.35s on mount)
+  const [countProgress, setCountProgress] = useState(0);
+
   // Auto-forward Desktop .exe & Supabase OAuth/Email callbacks directly into /studio/
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -244,6 +260,68 @@ export const WorshellLandingPage: React.FC = () => {
       // Ignore storage errors
     }
   }, []);
+
+  // Looping typewriter effect for Hero blue editorial headline
+  useEffect(() => {
+    if (forwarding) return;
+    const phrases = COPY[lang].heroPhrases;
+    const fullText = phrases[phraseIdx % phrases.length];
+
+    let delay = isDeleting ? 26 : 52;
+    if (!isDeleting && typedText === fullText) {
+      delay = 2200;
+    } else if (isDeleting && typedText === '') {
+      delay = 260;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!isDeleting) {
+        if (typedText.length < fullText.length) {
+          setTypedText(fullText.slice(0, typedText.length + 1));
+        } else {
+          setIsDeleting(true);
+        }
+      } else {
+        if (typedText.length > 0) {
+          setTypedText(fullText.slice(0, typedText.length - 1));
+        } else {
+          setIsDeleting(false);
+          setPhraseIdx((prev) => (prev + 1) % phrases.length);
+        }
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [lang, phraseIdx, typedText, isDeleting, forwarding]);
+
+  // Reset typewriter cleanly when switching ID / EN
+  useEffect(() => {
+    setPhraseIdx(0);
+    setTypedText('');
+    setIsDeleting(false);
+  }, [lang]);
+
+  // Fast kinetic count-up animation for the 4 Hero metrics
+  useEffect(() => {
+    if (typeof window === 'undefined' || forwarding) return;
+    const duration = 1350;
+    let rafId = 0;
+    let start: number | null = null;
+
+    const tick = (now: number) => {
+      if (start === null) start = now;
+      const tNorm = Math.min(1, (now - start) / duration);
+      // Fast start, smooth landing (easeOutExpo-like)
+      const eased = 1 - Math.pow(1 - tNorm, 3.2);
+      setCountProgress(eased);
+      if (tNorm < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [forwarding]);
 
   // Scroll-Spy to illuminate active navbar link while scrolling
   useEffect(() => {
@@ -488,10 +566,14 @@ export const WorshellLandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-end">
             <div className="lg:col-span-7">
-              <h1 className="text-[36px] sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
-                {t.heroTitleLead}{' '}
-                <span className="font-brush italic font-medium text-neutral-200 tracking-[-0.01em] text-[1.07em]">
-                  {t.heroTitleAccent}
+              <h1 className="text-[36px] sm:text-5xl lg:text-[60px] font-semibold tracking-[-0.035em] leading-[1.08] text-white">
+                <span className="block">{t.heroTitleLead}</span>
+                <span className="block mt-1 min-h-[2.3em] font-brush italic font-medium text-sky-400 tracking-[-0.01em] text-[1.08em]">
+                  {typedText}
+                  <span
+                    aria-hidden
+                    className="inline-block w-[2.5px] h-[0.82em] bg-sky-400 ml-1 align-[-0.06em] animate-pulse"
+                  />
                 </span>
               </h1>
             </div>
@@ -531,16 +613,23 @@ export const WorshellLandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Open Typographic Metric Strip — No Card Box */}
+          {/* Open Typographic Metric Strip — Fast Kinetic Count-Up */}
           <div className="mt-16 sm:mt-24 pt-10 border-t border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
-            {t.metrics.map((m) => (
-              <div key={m.label}>
-                <div className="font-mono text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                  {m.value}
+            {t.metrics.map((m) => {
+              const rawVal = Math.round(m.target * countProgress);
+              const formattedNum = m.sep
+                ? String(rawVal).replace(/\B(?=(\d{3})+(?!\d))/g, m.sep)
+                : String(rawVal);
+              return (
+                <div key={m.label}>
+                  <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                    <span>{formattedNum}</span>
+                    {m.suffix && <span className="text-sky-400">{m.suffix}</span>}
+                  </div>
+                  <div className="mt-2 text-[13px] text-neutral-400 leading-snug">{m.label}</div>
                 </div>
-                <div className="mt-2 text-[13px] text-neutral-400 leading-snug">{m.label}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -574,18 +663,13 @@ export const WorshellLandingPage: React.FC = () => {
           className="border-t border-white/[0.07] py-20 sm:py-28 lg:py-32"
         >
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end mb-16 sm:mb-20">
-              <div className="lg:col-span-7">
-                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
-                  {t.specLabel}
-                </p>
-                <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
-                  {t.specHeading}
-                </h2>
-              </div>
-              <div className="lg:col-span-5">
-                <p className="text-[15px] leading-relaxed text-neutral-400">{t.specSub}</p>
-              </div>
+            <div className="max-w-2xl mb-16 sm:mb-20">
+              <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+                {t.specLabel}
+              </p>
+              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
+                {t.specHeading}
+              </h2>
             </div>
 
             {/* Top 2 Featured Highlights — Open Two-Column Split */}
