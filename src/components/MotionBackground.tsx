@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BACKGROUND_PRESETS, BackgroundPresetId, extractYouTubeId } from '@/types/worship';
 
 interface MotionBackgroundProps {
@@ -47,6 +47,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [videoReadyUrl, setVideoReadyUrl] = useState<string>('');
   const presetMeta = useMemo(
     () => BACKGROUND_PRESETS.find((b) => b.id === presetId),
     [presetId]
@@ -1703,10 +1704,18 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
   }
 
   if (builtinVideoUrl) {
+    const isVideoLoaded = videoReadyUrl === builtinVideoUrl;
     return (
       <div
         className={`absolute inset-0 overflow-hidden bg-black ${className}`}
-        style={{ background: presetMeta?.previewGradient }}
+        style={{
+          background: presetMeta?.previewGradient,
+          backgroundImage: presetMeta?.thumbnailUrl
+            ? `url(${presetMeta.thumbnailUrl}), ${presetMeta.previewGradient}`
+            : undefined,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
       >
         <video
           key={builtinVideoUrl}
@@ -1719,8 +1728,12 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           preload="auto"
           disablePictureInPicture
           controlsList="nodownload noplaybackrate nofullscreen"
+          onLoadedData={() => setVideoReadyUrl(builtinVideoUrl)}
+          onCanPlay={() => setVideoReadyUrl(builtinVideoUrl)}
           style={{ filter: 'brightness(0.98) contrast(1.02)' }}
-          className="h-full w-full object-cover pointer-events-none"
+          className={`h-full w-full object-cover pointer-events-none transition-opacity duration-500 ease-out ${
+            isVideoLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       </div>
     );

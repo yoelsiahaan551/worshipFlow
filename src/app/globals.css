@@ -46,12 +46,12 @@
 }
 
 @keyframes fadeIn {
-  from {
+  0% {
     opacity: 0;
-    transform: translate3d(0, 0.85cqw, 0) scale(0.986);
-    filter: blur(2px);
+    transform: translate3d(0, 2.4cqw, 0) scale(0.962);
+    filter: blur(5px);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0);
@@ -59,34 +59,36 @@
 }
 
 @keyframes slideOutFade {
-  from {
+  0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0);
   }
-  to {
+  100% {
     opacity: 0;
-    transform: translate3d(0, -0.55cqw, 0) scale(0.99);
-    filter: blur(2px);
+    transform: translate3d(0, -1.8cqw, 0) scale(0.972);
+    filter: blur(5px);
   }
 }
 
 @keyframes bgCrossfadeIn {
-  from {
+  0% {
     opacity: 0;
+    transform: scale(1.035);
   }
-  to {
+  100% {
     opacity: 1;
+    transform: scale(1);
   }
 }
 
 @keyframes slideUpIn {
-  from {
+  0% {
     opacity: 0;
-    transform: translate3d(0, 2cqw, 0);
-    filter: blur(1.5px);
+    transform: translate3d(0, 3.6cqw, 0);
+    filter: blur(3px);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
     filter: blur(0);
@@ -94,12 +96,12 @@
 }
 
 @keyframes zoomIn {
-  from {
+  0% {
     opacity: 0;
-    transform: scale(0.955);
-    filter: blur(2px);
+    transform: scale(0.92);
+    filter: blur(4px);
   }
-  to {
+  100% {
     opacity: 1;
     transform: scale(1);
     filter: blur(0);
@@ -119,27 +121,27 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform, filter;
 }
 
 .animate-slide-out-fade {
-  animation: slideOutFade 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: slideOutFade 0.36s cubic-bezier(0.4, 0, 0.2, 1) both;
   will-change: opacity, transform, filter;
 }
 
 .animate-bg-crossfade-in {
-  animation: bgCrossfadeIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: opacity;
+  animation: bgCrossfadeIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
 }
 
 .animate-slide-up-in {
-  animation: slideUpIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUpIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform, filter;
 }
 
 .animate-zoom-in {
-  animation: zoomIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: zoomIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform, filter;
 }
 

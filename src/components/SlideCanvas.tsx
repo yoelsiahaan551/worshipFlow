@@ -234,47 +234,50 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
   const fitCqw = (val: number) => `min(${val}cqw, ${(val * 1.78).toFixed(2)}cqh)`;
 
-  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${state.mediaUrl ?? ''}-${state.pptTitle ?? ''}-${state.pptImageUrl ? 'pimg' : 'nopimg'}-${mode}`;
+  const slideKey = `${state.songId ?? 'none'}-${slideIndex}-${slideLines.join('|')}-${state.announcementTitle ?? ''}-${state.announcementImageUrl ? 'img' : 'noimg'}-${state.mediaUrl ?? ''}-${state.pptTitle ?? ''}-${state.pptImageUrl ? 'pimg' : 'nopimg'}-${mode}-${typography.fontFamily}-${activeTextColor}-${typography.textAlign}-${typography.uppercase ? 'U' : 'n'}`;
 
-  // ================= 1. SILKY BACKGROUND CROSSFADE STACK (ZERO HARD-CUT FLASH) =================
+  // ================= 1. ZERO-FLICKER FRAME-0 BACKGROUND CROSSFADE STACK =================
   const bgKey = `${state.backgroundId}::${state.customBackgroundUrl ?? ''}::${state.customBackgroundType ?? ''}`;
-  const [prevBg, setPrevBg] = useState<{
+  type BgSnapshot = {
     key: string;
     presetId: LiveProjectionState['backgroundId'];
     customUrl?: string;
     customType?: 'image' | 'video';
-  } | null>(null);
-  const lastBgRef = useRef<{
-    key: string;
-    presetId: LiveProjectionState['backgroundId'];
-    customUrl?: string;
-    customType?: 'image' | 'video';
-  }>({
+  };
+  const currentBgSnapshot: BgSnapshot = {
     key: bgKey,
     presetId: state.backgroundId,
     customUrl: state.customBackgroundUrl,
     customType: state.customBackgroundType,
-  });
+  };
+  const [bgStack, setBgStack] = useState<{ active: BgSnapshot; prev: BgSnapshot | null }>(() => ({
+    active: currentBgSnapshot,
+    prev: null,
+  }));
+
+  // Render-phase transition trigger: holds previous background underneath BEFORE Frame-0 paint (zero flash!)
+  if (bgStack.active.key !== bgKey) {
+    setBgStack({
+      active: currentBgSnapshot,
+      prev: bgStack.active,
+    });
+  }
 
   useEffect(() => {
-    if (lastBgRef.current.key === bgKey) return;
-    const outgoing = lastBgRef.current;
-    lastBgRef.current = {
-      key: bgKey,
-      presetId: state.backgroundId,
-      customUrl: state.customBackgroundUrl,
-      customType: state.customBackgroundType,
-    };
-    setPrevBg(outgoing);
+    if (!bgStack.prev) return;
+    const outgoingKey = bgStack.prev.key;
     const timer = window.setTimeout(() => {
-      setPrevBg((cur) => (cur?.key === outgoing.key ? null : cur));
-    }, 520);
+      setBgStack((cur) => (cur.prev?.key === outgoingKey ? { ...cur, prev: null } : cur));
+    }, 720);
     return () => window.clearTimeout(timer);
-  }, [bgKey, state.backgroundId, state.customBackgroundUrl, state.customBackgroundType]);
+  }, [bgStack.prev]);
 
-  // ================= 2. PRECISION TEXT / LOGO EXIT TRANSITION LAYER (SMOOTH CLOSE & SLIDE DISSOLVE) =================
-  const [exitingLayer, setExitingLayer] = useState<{
+  const prevBg = bgStack.prev;
+
+  // ================= 2. ZERO-FLICKER FRAME-0 TEXT / LOGO EXIT TRANSITION LAYER =================
+  type FgSnapshot = {
     key: string;
+    hasVisibleContent: boolean;
     mode: LiveProjectionState['mode'];
     contentType: LiveProjectionState['contentType'];
     slideLines: string[];
@@ -290,13 +293,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     uppercase: boolean;
     textColor: string;
     textShadow: React.CSSProperties;
-  } | null>(null);
-
-  const lastForegroundRef = useRef<{
-    key: string;
-    hasVisibleContent: boolean;
-    snapshot: NonNullable<typeof exitingLayer>;
-  } | null>(null);
+  };
 
   const hasVisibleTextualContent =
     (mode === 'live' &&
@@ -308,65 +305,52 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         Boolean(state.pptTitle))) ||
     mode === 'logo';
 
-  useEffect(() => {
-    const currentSnapshot: NonNullable<typeof exitingLayer> = {
-      key: slideKey,
-      mode,
-      contentType: state.contentType,
-      slideLines: [...slideLines],
-      scriptureReference: state.scriptureReference,
-      announcementTitle: state.announcementTitle,
-      announcementFooter: state.announcementFooter,
-      pptTitle: state.pptTitle,
-      churchName: typography.churchName,
-      welcomeMessage: typography.welcomeMessage,
-      fontClass,
-      fontSizeCqw: effectiveFontSizeCqw,
-      textAlign: typography.textAlign,
-      uppercase: typography.uppercase,
-      textColor: activeTextColor,
-      textShadow: textShadowStyle,
-    };
-
-    const prev = lastForegroundRef.current;
-    lastForegroundRef.current = {
-      key: slideKey,
-      hasVisibleContent: hasVisibleTextualContent,
-      snapshot: currentSnapshot,
-    };
-
-    if (
-      prev &&
-      prev.key !== slideKey &&
-      prev.hasVisibleContent &&
-      typography.transition !== 'none'
-    ) {
-      setExitingLayer(prev.snapshot);
-      const timer = window.setTimeout(() => {
-        setExitingLayer((cur) => (cur?.key === prev.key ? null : cur));
-      }, 260);
-      return () => window.clearTimeout(timer);
-    }
-  }, [
-    slideKey,
+  const currentFgSnapshot: FgSnapshot = {
+    key: slideKey,
+    hasVisibleContent: hasVisibleTextualContent,
     mode,
-    state.contentType,
-    slideLines,
-    state.scriptureReference,
-    state.announcementTitle,
-    state.announcementFooter,
-    state.pptTitle,
-    typography.churchName,
-    typography.welcomeMessage,
-    typography.textAlign,
-    typography.uppercase,
-    typography.transition,
+    contentType: state.contentType,
+    slideLines: [...slideLines],
+    scriptureReference: state.scriptureReference,
+    announcementTitle: state.announcementTitle,
+    announcementFooter: state.announcementFooter,
+    pptTitle: state.pptTitle,
+    churchName: typography.churchName,
+    welcomeMessage: typography.welcomeMessage,
     fontClass,
-    effectiveFontSizeCqw,
-    activeTextColor,
-    textShadowStyle,
-    hasVisibleTextualContent,
-  ]);
+    fontSizeCqw: effectiveFontSizeCqw,
+    textAlign: typography.textAlign,
+    uppercase: typography.uppercase,
+    textColor: activeTextColor,
+    textShadow: textShadowStyle,
+  };
+
+  const [fgStack, setFgStack] = useState<{ active: FgSnapshot; exiting: FgSnapshot | null }>(() => ({
+    active: currentFgSnapshot,
+    exiting: null,
+  }));
+
+  // Render-phase transition trigger: keeps outgoing slide visible on Frame-0 while smoothly fading out!
+  if (fgStack.active.key !== slideKey) {
+    setFgStack({
+      active: currentFgSnapshot,
+      exiting:
+        fgStack.active.hasVisibleContent && typography.transition !== 'none'
+          ? fgStack.active
+          : null,
+    });
+  }
+
+  useEffect(() => {
+    if (!fgStack.exiting) return;
+    const outgoingKey = fgStack.exiting.key;
+    const timer = window.setTimeout(() => {
+      setFgStack((cur) => (cur.exiting?.key === outgoingKey ? { ...cur, exiting: null } : cur));
+    }, 390);
+    return () => window.clearTimeout(timer);
+  }, [fgStack.exiting]);
+
+  const exitingLayer = fgStack.exiting;
 
   return (
     <div
