@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppLanguage } from '@/lib/i18n';
 
 interface ShowcaseSlide {
@@ -66,42 +65,28 @@ const SLIDES: ShowcaseSlide[] = [
   },
 ];
 
+const AUTO_SLIDE_MS = 4500;
+
 interface ShowcaseCarouselProps {
   lang: AppLanguage;
 }
 
 export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef<number | null>(null);
   const isEn = lang === 'en';
 
-  const goTo = useCallback((next: number) => {
-    setIndex((next + SLIDES.length) % SLIDES.length);
-  }, []);
-
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-
-  // Keyboard arrow navigation
+  // Automatic smooth carousel advance (like a sleek product reel)
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') next();
-      else if (e.key === 'ArrowLeft') prev();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [next, prev]);
+    if (paused || isDragging) return;
+    const timer = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % SLIDES.length);
+    }, AUTO_SLIDE_MS);
+    return () => window.clearInterval(timer);
+  }, [paused, isDragging, index]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     startXRef.current = e.clientX;
@@ -118,8 +103,8 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
   const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging || startXRef.current === null) return;
     const delta = e.clientX - startXRef.current;
-    if (delta <= -45) next();
-    else if (delta >= 45) prev();
+    if (delta <= -45) setIndex((prev) => (prev + 1) % SLIDES.length);
+    else if (delta >= 45) setIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
     startXRef.current = null;
     setIsDragging(false);
     setDragOffsetPx(0);
@@ -128,99 +113,62 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
   const current = SLIDES[index];
 
   return (
-    <div className="space-y-6">
-      {/* Swipeable 16:9 Real Screenshot Viewport */}
-      <div className="relative group">
+    <div
+      className="space-y-6"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Clean Auto-Sliding 16:9 Real Screenshot Reel (Swipeable, Zero Overlay Buttons) */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        style={{ touchAction: 'pan-y' }}
+        className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 select-none cursor-grab active:cursor-grabbing"
+      >
         <div
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-          style={{ touchAction: 'pan-y' }}
-          className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 select-none cursor-grab active:cursor-grabbing"
+          className={`flex h-full w-full ${
+            isDragging ? '' : 'transition-transform duration-700 ease-out'
+          }`}
+          style={{
+            transform: `translate3d(calc(-${index * 100}% + ${dragOffsetPx}px), 0, 0)`,
+          }}
         >
-          <div
-            className={`flex h-full w-full ${
-              isDragging ? '' : 'transition-transform duration-500 ease-out'
-            }`}
-            style={{
-              transform: `translate3d(calc(-${index * 100}% + ${dragOffsetPx}px), 0, 0)`,
-            }}
-          >
-            {SLIDES.map((slide, i) => (
-              <div key={slide.num} className="w-full h-full shrink-0 relative">
-                <img
-                  src={slide.src}
-                  alt={isEn ? slide.altEn : slide.altId}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  draggable={false}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Minimal Left / Right Overlay Controls */}
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={isEn ? 'Previous screenshot' : 'Gambar sebelumnya'}
-          className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center backdrop-blur-sm transition-opacity sm:opacity-80 sm:group-hover:opacity-100 cursor-pointer"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={isEn ? 'Next screenshot' : 'Gambar berikutnya'}
-          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center backdrop-blur-sm transition-opacity sm:opacity-80 sm:group-hover:opacity-100 cursor-pointer"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* Caption & Step Controls (Open Layout, Zero Card Boxes) */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pt-1">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-3 font-mono text-[11px] text-neutral-500">
-            <span className="text-sky-400">
-              {current.num} / 0{SLIDES.length}
-            </span>
-            <span>·</span>
-            <span>{isEn ? 'SWIPE OR CLICK TO BROWSE' : 'GESER ATAU KLIK LANGKAH DI BAWAH'}</span>
-          </div>
-          <h3 className="mt-2 text-lg sm:text-xl font-semibold text-white">
-            {isEn ? current.titleEn : current.titleId}
-          </h3>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-400">
-            {isEn ? current.descEn : current.descId}
-          </p>
-        </div>
-
-        {/* Clean Step Indicator Dots / Prev-Next */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={prev}
-            className="h-9 px-3 rounded-md border border-white/[0.14] hover:border-white/35 text-[12.5px] font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer"
-          >
-            ← {isEn ? 'Prev' : 'Sebelumnya'}
-          </button>
-          <button
-            type="button"
-            onClick={next}
-            className="h-9 px-3.5 rounded-md bg-white hover:bg-neutral-200 text-[12.5px] font-semibold text-black transition-colors cursor-pointer"
-          >
-            {isEn ? 'Next' : 'Berikutnya'} →
-          </button>
+          {SLIDES.map((slide, i) => (
+            <div key={slide.num} className="w-full h-full shrink-0 relative">
+              <img
+                src={slide.src}
+                alt={isEn ? slide.altEn : slide.altId}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 4-Step Quick Strip (Open Hairline Tabs) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/[0.08]">
+      {/* Clean Auto-Updating Caption */}
+      <div className="max-w-2xl pt-1">
+        <div className="flex items-center gap-3 font-mono text-[11px] text-neutral-500">
+          <span className="text-sky-400">
+            {current.num} / 0{SLIDES.length}
+          </span>
+          <span>·</span>
+          <span>{isEn ? 'AUTO PREVIEW' : 'PRATINJAU OTOMATIS'}</span>
+        </div>
+        <h3 className="mt-2 text-lg sm:text-xl font-semibold text-white">
+          {isEn ? current.titleEn : current.titleId}
+        </h3>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-400">
+          {isEn ? current.descEn : current.descId}
+        </p>
+      </div>
+
+      {/* 4-Step Animated Progress Indicators */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-3">
         {SLIDES.map((slide, idx) => {
           const active = idx === index;
           return (
@@ -228,13 +176,23 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
               key={slide.num}
               type="button"
               onClick={() => setIndex(idx)}
-              className="text-left group cursor-pointer pt-2 relative"
+              className="text-left group cursor-pointer pt-3 relative"
             >
-              <span
-                className={`absolute top-0 left-0 right-0 h-[1.5px] transition-colors ${
-                  active ? 'bg-white' : 'bg-transparent group-hover:bg-white/25'
-                }`}
-              />
+              <span className="absolute top-0 left-0 right-0 h-[2px] bg-white/[0.1] overflow-hidden">
+                {active && (
+                  <span
+                    key={`${index}-${paused ? 'p' : 'r'}`}
+                    className="block h-full w-full bg-white origin-left"
+                    style={
+                      paused
+                        ? { transform: 'scaleX(1)' }
+                        : {
+                            animation: `showcaseProgress ${AUTO_SLIDE_MS}ms linear forwards`,
+                          }
+                    }
+                  />
+                )}
+              </span>
               <span
                 className={`font-mono text-[10.5px] ${
                   active ? 'text-sky-400' : 'text-neutral-500'

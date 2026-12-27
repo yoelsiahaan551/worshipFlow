@@ -149,6 +149,15 @@
   animation: kenBurns 28s ease-in-out infinite;
 }
 
+@keyframes showcaseProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Clean adaptive scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
