@@ -7,16 +7,12 @@ import { MotionBackground } from '@/components/MotionBackground';
 interface SlideCanvasProps {
   state: LiveProjectionState;
   isPreview?: boolean;
-  staticBackground?: boolean;
-  liteMode?: boolean;
   className?: string;
 }
 
 export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   state,
   isPreview = false,
-  staticBackground = false,
-  liteMode = false,
   className = '',
 }) => {
   const { typography, mode, slideLines, songTitle, songArtist, slideIndex } = state;
@@ -263,7 +259,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   if (bgStack.active.key !== bgKey) {
     setBgStack({
       active: currentBgSnapshot,
-      prev: staticBackground ? null : bgStack.active,
+      prev: bgStack.active,
     });
   }
 
@@ -362,14 +358,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       style={{ containerType: 'size' }}
     >
       {/* Previous Background Layer held briefly underneath for silky zero-flash crossfade */}
-      {prevBg && !staticBackground && (
+      {prevBg && (
         <div key={`prev-bg-${prevBg.key}`} className="absolute inset-0 pointer-events-none">
           <MotionBackground
             presetId={prevBg.presetId}
             customUrl={prevBg.customUrl}
             customType={prevBg.customType}
             isPreview={isPreview}
-            liteMode={liteMode}
           />
         </div>
       )}
@@ -377,15 +372,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       {/* Active Animated Worship Background (smoothly dissolves in when changed) */}
       <div
         key={`active-bg-${bgKey}`}
-        className={`absolute inset-0 ${prevBg && !staticBackground ? 'animate-bg-crossfade-in' : ''}`}
+        className={`absolute inset-0 ${prevBg ? 'animate-bg-crossfade-in' : ''}`}
       >
         <MotionBackground
           presetId={state.backgroundId}
           customUrl={state.customBackgroundUrl}
           customType={state.customBackgroundType}
           isPreview={isPreview}
-          staticMode={staticBackground}
-          liteMode={liteMode}
         />
       </div>
 

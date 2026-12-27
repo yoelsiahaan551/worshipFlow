@@ -10,13 +10,6 @@ import {
   SyncMessage,
 } from '@/lib/syncChannel';
 import { DEFAULT_PROJECTION_STATE, LiveProjectionState } from '@/types/worship';
-import {
-  PERF_STORAGE_KEY,
-  ResolvedPerformanceTier,
-  applyPerformanceClassToDocument,
-  loadPerformancePreference,
-  resolvePerformanceTier,
-} from '@/lib/performanceMode';
 
 export default function ProjectorPage() {
   const [liveState, setLiveState] = useState<LiveProjectionState>(DEFAULT_PROJECTION_STATE);
@@ -24,25 +17,9 @@ export default function ProjectorPage() {
   const localMediaUrlsRef = useRef<Record<string, string>>({});
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDesktopNativeFullscreen, setIsDesktopNativeFullscreen] = useState(false);
-  const [perfTier, setPerfTier] = useState<ResolvedPerformanceTier>('full');
   const [showHint, setShowHint] = useState(true);
   const [cursorHidden, setCursorHidden] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Auto-Performance detection & live sync with Operator Console preference
-  useEffect(() => {
-    const syncPerf = () => {
-      const resolved = resolvePerformanceTier(loadPerformancePreference());
-      setPerfTier(resolved);
-      applyPerformanceClassToDocument(resolved);
-    };
-    syncPerf();
-    const onPerfStorage = (e: StorageEvent) => {
-      if (e.key === PERF_STORAGE_KEY) syncPerf();
-    };
-    window.addEventListener('storage', onPerfStorage);
-    return () => window.removeEventListener('storage', onPerfStorage);
-  }, []);
 
   // Sync real-time state from Operator Console via BroadcastChannel + localStorage
   useEffect(() => {
@@ -252,11 +229,7 @@ export default function ProjectorPage() {
       }`}
     >
       {/* 100% Clean Congregation View — ZERO operator UI */}
-      <SlideCanvas
-        state={resolvedState}
-        liteMode={perfTier === 'lite'}
-        className="h-full w-full"
-      />
+      <SlideCanvas state={resolvedState} className="h-full w-full" />
 
       {/* Subtle setup pill ONLY shown briefly before entering Fullscreen in browser mode, never on native Desktop Monitor 2 */}
       {!isDesktopNativeFullscreen && !isFullscreen && showHint && (

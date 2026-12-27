@@ -8,8 +8,6 @@ interface MotionBackgroundProps {
   customUrl?: string;
   customType?: 'image' | 'video';
   isPreview?: boolean;
-  staticMode?: boolean;
-  liteMode?: boolean;
   className?: string;
 }
 
@@ -46,8 +44,6 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
   customUrl,
   customType,
   isPreview = false,
-  staticMode = false,
-  liteMode = false,
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -66,14 +62,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
   }, [presetMeta?.youtubeId, presetId, customUrl]);
 
   useEffect(() => {
-    if (
-      staticMode ||
-      presetId === 'custom-image' ||
-      presetId === 'custom-video' ||
-      builtinVideoUrl ||
-      activeYoutubeId
-    )
-      return;
+    if (presetId === 'custom-image' || presetId === 'custom-video' || builtinVideoUrl || activeYoutubeId) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -85,13 +74,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = liteMode
-        ? isPreview
-          ? 0.65
-          : 0.8
-        : isPreview
-        ? 0.9
-        : Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = isPreview ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       width = Math.max(160, Math.floor(rect.width * dpr));
       height = Math.max(90, Math.floor(rect.height * dpr));
       if (canvas.width !== width || canvas.height !== height) {
@@ -104,50 +87,37 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const particleCount = liteMode ? (isPreview ? 14 : 32) : isPreview ? 24 : 75;
+    const particleCount = isPreview ? 28 : 75;
     const particles = createParticles(
-      presetId === 'celestial-nebula'
-        ? liteMode
-          ? 45
-          : isPreview
-          ? 40
-          : 130
-        : particleCount,
+      presetId === 'celestial-nebula' ? (isPreview ? 45 : 130) : particleCount,
       presetId === 'sacred-embers' ? 24 : presetId === 'golden-rays' ? 40 : 205
     );
 
-    const bokehOrbs = Array.from(
-      { length: liteMode ? (isPreview ? 6 : 11) : isPreview ? 10 : 22 },
-      () => ({
-        x: Math.random(),
-        y: Math.random(),
-        vx: (Math.random() - 0.5) * 0.00022,
-        vy: (Math.random() - 0.5) * 0.00018,
-        radius: 0.05 + Math.random() * 0.13,
-        phase: Math.random() * Math.PI * 2,
-        colorIndex: Math.floor(Math.random() * 4),
-      })
-    );
+    const bokehOrbs = Array.from({ length: isPreview ? 10 : 22 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.00022,
+      vy: (Math.random() - 0.5) * 0.00018,
+      radius: 0.05 + Math.random() * 0.13,
+      phase: Math.random() * Math.PI * 2,
+      colorIndex: Math.floor(Math.random() * 4),
+    }));
 
     // 3D depth particles for semi-3D church backgrounds
-    const stars3D = Array.from(
-      { length: liteMode ? (isPreview ? 22 : 48) : isPreview ? 42 : 110 },
-      () => ({
-        x: (Math.random() - 0.5) * 2.4,
-        y: (Math.random() - 0.5) * 1.6,
-        z: 0.2 + Math.random() * 2.8,
-        hue: Math.random() > 0.45 ? 40 : 198,
-        size: 0.8 + Math.random() * 2.2,
-        phase: Math.random() * Math.PI * 2,
-      })
-    );
+    const stars3D = Array.from({ length: isPreview ? 42 : 110 }, () => ({
+      x: (Math.random() - 0.5) * 2.4,
+      y: (Math.random() - 0.5) * 1.6,
+      z: 0.2 + Math.random() * 2.8,
+      hue: Math.random() > 0.45 ? 40 : 198,
+      size: 0.8 + Math.random() * 2.2,
+      phase: Math.random() * Math.PI * 2,
+    }));
 
     // 3D prism shards for 3d-sacred-prism
-    const prismCount = liteMode ? 6 : isPreview ? 7 : 14;
-    const prisms3D = Array.from({ length: prismCount }, (_, i) => ({
+    const prisms3D = Array.from({ length: isPreview ? 7 : 14 }, (_, i) => ({
       x: (Math.random() - 0.5) * 1.8,
       y: (Math.random() - 0.5) * 1.1,
-      z: 0.9 + (i / prismCount) * 2.1,
+      z: 0.9 + (i / (isPreview ? 7 : 14)) * 2.1,
       rotSpeedX: (Math.random() - 0.5) * 0.35,
       rotSpeedY: (Math.random() - 0.5) * 0.45,
       scale: 0.12 + Math.random() * 0.16,
@@ -156,16 +126,8 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
     }));
 
     const startTime = performance.now();
-    // Cap preview to 30fps and Lite mode to 24fps so old church PCs stay cool & lag-free!
-    const minFrameGapMs = liteMode ? 42 : isPreview ? 33 : 0;
-    let lastDrawAt = 0;
 
     const draw = (now: number) => {
-      if (minFrameGapMs > 0 && now - lastDrawAt < minFrameGapMs) {
-        animId = requestAnimationFrame(draw);
-        return;
-      }
-      lastDrawAt = now;
       const t = Math.max(0, (now - startTime) * 0.001);
       const w = width;
       const h = height;
@@ -1715,49 +1677,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [presetId, isPreview, staticMode, liteMode, builtinVideoUrl, activeYoutubeId]);
-
-  // EasyWorship-style zero-CPU static render for secondary monitors & Lite operator previews
-  if (staticMode) {
-    const isSafeStaticImage = Boolean(
-      presetId === 'custom-image' &&
-        customUrl &&
-        (customUrl.startsWith('https://') ||
-          customUrl.startsWith('blob:') ||
-          /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(customUrl))
-    );
-    if (isSafeStaticImage && customUrl) {
-      return (
-        <div className={`absolute inset-0 overflow-hidden bg-black ${className}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={customUrl} alt="Worship background" className="h-full w-full object-cover" />
-        </div>
-      );
-    }
-    const ytThumb = activeYoutubeId
-      ? `url(https://i.ytimg.com/vi/${activeYoutubeId}/hqdefault.jpg)`
-      : null;
-    const bgStyle: React.CSSProperties = ytThumb
-      ? {
-          backgroundColor: '#050814',
-          backgroundImage: ytThumb,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }
-      : presetMeta?.thumbnailUrl
-      ? {
-          backgroundColor: '#050814',
-          backgroundImage: `url(${presetMeta.thumbnailUrl}), ${presetMeta.previewGradient}`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }
-      : {
-          background:
-            presetMeta?.previewGradient ||
-            'linear-gradient(135deg, #090d16 0%, #152238 50%, #1e3a5f 100%)',
-        };
-    return <div className={`absolute inset-0 ${className}`} style={bgStyle} />;
-  }
+  }, [presetId, isPreview, builtinVideoUrl, activeYoutubeId]);
 
   if (activeYoutubeId) {
     const ytEmbedSrc = `https://www.youtube-nocookie.com/embed/${activeYoutubeId}?autoplay=1&mute=1&loop=1&playlist=${activeYoutubeId}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&playsinline=1`;

@@ -145,63 +145,6 @@
   will-change: opacity, transform, filter;
 }
 
-/* ================= EASYWORSHIP-GRADE LITE MODE (AUTO FOR OLD/LOW-SPEC CHURCH PCs) ================= */
-/* Pure GPU opacity + transform alpha-blend: zero expensive filter:blur or backdrop-filter! */
-@keyframes liteFadeIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 1.2cqw, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes liteFadeOut {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes liteBgCrossfade {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.worshell-lite .animate-fade-in,
-.worshell-lite .animate-slide-up-in,
-.worshell-lite .animate-zoom-in {
-  animation: liteFadeIn 0.34s ease-out both;
-  filter: none !important;
-  will-change: opacity, transform;
-}
-
-.worshell-lite .animate-slide-out-fade {
-  animation: liteFadeOut 0.24s ease-out both;
-  filter: none !important;
-  will-change: opacity;
-}
-
-.worshell-lite .animate-bg-crossfade-in {
-  animation: liteBgCrossfade 1.1s ease-in-out both;
-  transform: none !important;
-  will-change: opacity;
-}
-
-.worshell-lite .backdrop-blur-sm,
-.worshell-lite .backdrop-blur-md,
-.worshell-lite .backdrop-blur-xs {
-  backdrop-filter: none !important;
-}
-
 .animate-ken-burns {
   animation: kenBurns 28s ease-in-out infinite;
 }

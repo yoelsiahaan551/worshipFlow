@@ -29,12 +29,6 @@ export const UI_TEXT = {
 
     // Settings Menu
     languageLabel: 'Bahasa / Language',
-    performanceLabel: 'Performa / Mode PC',
-    perfAuto: 'Otomatis',
-    perfFull: 'Penuh',
-    perfLite: 'Ringan',
-    perfDetectedLite: 'Auto: Mode Ringan (PC Hemat)',
-    perfDetectedFull: 'Auto: Mode Penuh (60fps)',
     appearanceTheme: 'Tema Tampilan',
     themeBlackValue: 'Hitam',
     themeLightValue: 'Terang',
@@ -163,12 +157,6 @@ export const UI_TEXT = {
 
     // Settings Menu
     languageLabel: 'Language / Bahasa',
-    performanceLabel: 'Performance Mode',
-    perfAuto: 'Auto',
-    perfFull: 'Full',
-    perfLite: 'Lite',
-    perfDetectedLite: 'Auto: Lite Mode (Low-Spec PC)',
-    perfDetectedFull: 'Auto: Full Mode (60fps)',
     appearanceTheme: 'Appearance Theme',
     themeBlackValue: 'Dark',
     themeLightValue: 'Light',
