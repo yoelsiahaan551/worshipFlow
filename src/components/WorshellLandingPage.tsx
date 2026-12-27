@@ -4,91 +4,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Download, Menu, X } from 'lucide-react';
 import { WorshellLogo } from '@/components/WorshellLogo';
+import { InteractiveStudioDemo } from '@/components/InteractiveStudioDemo';
 import { AppLanguage, LANG_STORAGE_KEY } from '@/lib/i18n';
 
 const DESKTOP_DOWNLOAD_URL =
   'https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe';
-
-interface DemoSlide {
-  id: string;
-  num: string;
-  label: string;
-  title: string;
-  meta: string;
-  lines: string[];
-  italic?: boolean;
-}
-
-const DEMO_SLIDES: DemoSlide[] = [
-  {
-    id: 'bapa',
-    num: '01',
-    label: 'BAIT 1',
-    title: 'Bapa Engkau Sungguh Baik',
-    meta: 'Nikita • Key G',
-    lines: [
-      'Bapa Engkau sungguh baik',
-      'Kasih-Mu melimpah di hidupku',
-      'Bapa ku berterima kasih',
-      'Berkat-Mu hari ini yang Kau sediakan bagiku',
-    ],
-  },
-  {
-    id: 'kasih',
-    num: '02',
-    label: 'REFF',
-    title: 'Kasih Setia-Mu',
-    meta: 'Pujian Rohani • Key D',
-    lines: [
-      'Kasih setia-Mu yang kurasakan',
-      'Lebih tinggi dari langit biru',
-      'Kebaikan-Mu yang t’lah Kau nyatakan',
-      'Lebih dalam dari lautan',
-    ],
-    italic: true,
-  },
-  {
-    id: 'mazmur',
-    num: '03',
-    label: 'ALKITAB',
-    title: 'Mazmur 23:1–2 (TB)',
-    meta: 'Terjemahan Baru',
-    lines: [
-      'TUHAN adalah gembalaku,',
-      'takkan kekurangan aku.',
-      'Ia membaringkan aku di padang',
-      'yang berumput hijau.',
-    ],
-    italic: true,
-  },
-];
-
-interface DemoBackdrop {
-  id: string;
-  name: string;
-  background: string;
-}
-
-const DEMO_BACKDROPS: DemoBackdrop[] = [
-  {
-    id: 'cathedral',
-    name: 'Cathedral',
-    background:
-      'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(56,189,248,0.34), transparent 65%), radial-gradient(ellipse 65% 55% at 85% 95%, rgba(217,119,6,0.22), transparent 65%), linear-gradient(160deg, #060d1b 0%, #0b162c 52%, #11111e 100%)',
-  },
-  {
-    id: 'midnight',
-    name: 'Midnight',
-    background:
-      'radial-gradient(ellipse 80% 70% at 22% 15%, rgba(79,70,229,0.36), transparent 65%), radial-gradient(ellipse 70% 60% at 82% 85%, rgba(2,132,199,0.32), transparent 65%), linear-gradient(160deg, #050712 0%, #0c122d 55%, #061526 100%)',
-  },
-  {
-    id: 'amber',
-    name: 'Warm Dusk',
-    background:
-      'radial-gradient(ellipse 85% 65% at 50% 8%, rgba(217,119,6,0.32), transparent 65%), radial-gradient(ellipse 65% 55% at 15% 92%, rgba(190,18,60,0.2), transparent 65%), linear-gradient(160deg, #120905 0%, #1d100a 52%, #0c090e 100%)',
-  },
-];
 
 const COPY = {
   id: {
@@ -111,12 +31,10 @@ const COPY = {
       { value: '2 Layar', label: 'Operator & Proyektor Terpisah' },
       { value: '100%', label: 'Bisa Offline & Sinkron Cloud' },
     ],
-    stageLive: 'LIVE OUTPUT',
-    stageCleared: 'Layar Bersih',
-    stageBtnLyrics: 'Lirik',
-    stageBtnClear: 'Clear',
-    stagePrompt: 'Klik slide, ganti latar, atau gunakan tombol panah keyboard.',
-    stageNextUp: 'BERIKUTNYA',
+    demoKicker: 'GAMBARAN & DEMO INTERAKTIF',
+    demoHeading: 'Coba langsung tampilan Worshell sebelum masuk.',
+    demoDesc:
+      'Pilih lagu atau ayat Alkitab di kiri, klik slide di kanan, ganti background, atau uji tombol Clear, Sambutan, dan Gelap secara langsung di bawah ini.',
     specLabel: 'KEMAMPUAN UTAMA',
     specHeading: 'Dirancang untuk alur ibadah yang sesungguhnya.',
     specSub:
@@ -212,12 +130,10 @@ const COPY = {
       { value: '2 Displays', label: 'Separate Operator & Projector' },
       { value: '100%', label: 'Offline Ready & Cloud Synced' },
     ],
-    stageLive: 'LIVE OUTPUT',
-    stageCleared: 'Screen Cleared',
-    stageBtnLyrics: 'Lyrics',
-    stageBtnClear: 'Clear',
-    stagePrompt: 'Select slides, switch backdrops, or use arrow keys to preview.',
-    stageNextUp: 'NEXT SLIDE',
+    demoKicker: 'LIVE STUDIO PREVIEW',
+    demoHeading: 'Try the real Worshell workspace before signing in.',
+    demoDesc:
+      'Switch songs or Bible passages on the left, click slides on the right, dissolve backgrounds, or test Clear, Welcome, and Blackout right here.',
     specLabel: 'CORE CAPABILITIES',
     specHeading: 'Designed around real Sunday production workflows.',
     specSub:
@@ -299,9 +215,6 @@ const COPY = {
 
 export const WorshellLandingPage: React.FC = () => {
   const [lang, setLang] = useState<AppLanguage>('id');
-  const [activeSlideIdx, setActiveSlideIdx] = useState<number>(0);
-  const [activeBackdropId, setActiveBackdropId] = useState<string>(DEMO_BACKDROPS[0].id);
-  const [clearText, setClearText] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
   const [forwarding, setForwarding] = useState(false);
@@ -353,32 +266,6 @@ export const WorshellLandingPage: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [forwarding]);
 
-  // Tactile keyboard shortcut support right inside the landing page demo (ArrowLeft/Right & C)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        setClearText(false);
-        setActiveSlideIdx((prev) => (prev + 1) % DEMO_SLIDES.length);
-      } else if (e.key === 'ArrowLeft') {
-        setClearText(false);
-        setActiveSlideIdx((prev) => (prev - 1 + DEMO_SLIDES.length) % DEMO_SLIDES.length);
-      } else if (e.key === 'c' || e.key === 'C') {
-        setClearText((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   // Instant-start native GPU-composited smooth scroll (no rAF/CSS conflict or delay)
   const smoothScrollTo = useCallback((e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
     e.preventDefault();
@@ -403,10 +290,6 @@ export const WorshellLandingPage: React.FC = () => {
   };
 
   const t = COPY[lang];
-  const activeSlide = DEMO_SLIDES[activeSlideIdx] || DEMO_SLIDES[0];
-  const nextSlide = DEMO_SLIDES[(activeSlideIdx + 1) % DEMO_SLIDES.length];
-  const activeBackdrop =
-    DEMO_BACKDROPS.find((b) => b.id === activeBackdropId) || DEMO_BACKDROPS[0];
 
   if (forwarding) {
     return (
@@ -662,213 +545,27 @@ export const WorshellLandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* INTERACTIVE STAGE MONITOR — OPEN SPLIT LAYOUT */}
+        {/* INTERACTIVE 3-COLUMN WORSHELL STUDIO DEMO */}
         <section
           id="preview"
           className="border-t border-white/[0.07] py-16 sm:py-24 lg:py-28"
         >
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-            {/* Open Studio Status Line */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 text-[11.5px] font-mono text-neutral-400">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center gap-2 text-neutral-100 shrink-0">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      clearText ? 'bg-neutral-500' : 'bg-emerald-400'
-                    }`}
-                  />
-                  {t.stageLive}
-                </span>
-                <span className="text-neutral-600">/</span>
-                <span className="truncate text-neutral-300">{activeSlide.title}</span>
-                <span className="hidden sm:inline text-neutral-600">·</span>
-                <span className="hidden sm:inline text-neutral-500">
-                  {activeSlide.num} / 0{DEMO_SLIDES.length}
-                </span>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end mb-10 sm:mb-12">
+              <div className="lg:col-span-7">
+                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+                  {t.demoKicker}
+                </p>
+                <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.12] text-white">
+                  {t.demoHeading}
+                </h2>
               </div>
-
-              <div className="hidden md:flex items-center gap-4 text-[11px] text-neutral-500">
-                <span>{t.stagePrompt}</span>
-                <div className="flex items-center gap-1.5 text-neutral-400">
-                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                    ←
-                  </kbd>
-                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                    →
-                  </kbd>
-                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                    C
-                  </kbd>
-                </div>
+              <div className="lg:col-span-5">
+                <p className="text-[14.5px] leading-relaxed text-neutral-400">{t.demoDesc}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              {/* 16:9 Live Projector Canvas */}
-              <div className="lg:col-span-8 flex flex-col gap-4">
-                <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70">
-                  {DEMO_BACKDROPS.map((bg) => (
-                    <div
-                      key={bg.id}
-                      className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
-                      style={{
-                        background: bg.background,
-                        opacity: activeBackdrop.id === bg.id ? 1 : 0,
-                      }}
-                    />
-                  ))}
-
-                  <div className="absolute bottom-3.5 left-4 z-20 font-mono text-[10.5px] text-white/50">
-                    {activeSlide.title}
-                  </div>
-                  <div className="absolute bottom-3.5 right-4 z-20 font-mono text-[10.5px] text-white/40">
-                    16:9 · 60FPS
-                  </div>
-
-                  <div className="relative z-10 h-full w-full flex items-center justify-center px-6 sm:px-12 text-center">
-                    {clearText ? (
-                      <span className="font-mono text-[11px] uppercase tracking-widest text-white/50">
-                        {t.stageCleared}
-                      </span>
-                    ) : (
-                      <div key={activeSlide.id} className="space-y-1.5 sm:space-y-2.5 animate-fade-in">
-                        {activeSlide.lines.map((line, i) => (
-                          <p
-                            key={i}
-                            className={`text-white leading-snug drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] ${
-                              activeSlide.italic
-                                ? 'font-brush italic font-semibold text-xl sm:text-3xl md:text-[34px]'
-                                : 'font-semibold text-base sm:text-2xl md:text-[26px] tracking-tight'
-                            }`}
-                          >
-                            {line}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Clean Unboxed Control Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[12px]">
-                  <div className="inline-flex items-center border border-white/[0.12] rounded-md overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setClearText(false)}
-                      className={`px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
-                        !clearText
-                          ? 'bg-white text-black'
-                          : 'text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      {t.stageBtnLyrics}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setClearText(true)}
-                      className={`px-3.5 py-1.5 font-medium border-l border-white/[0.12] transition-colors cursor-pointer ${
-                        clearText
-                          ? 'bg-white text-black'
-                          : 'text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      {t.stageBtnClear}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {DEMO_BACKDROPS.map((bg) => (
-                      <button
-                        key={bg.id}
-                        type="button"
-                        onClick={() => setActiveBackdropId(bg.id)}
-                        className={`px-3 py-1.5 rounded-md font-mono text-[11px] border transition-colors cursor-pointer ${
-                          activeBackdrop.id === bg.id
-                            ? 'border-white/50 bg-white/[0.1] text-white'
-                            : 'border-white/[0.08] text-neutral-400 hover:text-white hover:border-white/25'
-                        }`}
-                      >
-                        {bg.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Open Slide Queue List (No Outer Card Box) */}
-              <div className="lg:col-span-4 flex flex-col justify-between gap-6">
-                <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-                  {DEMO_SLIDES.map((slide, idx) => {
-                    const isActive = idx === activeSlideIdx && !clearText;
-                    return (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveSlideIdx(idx);
-                          setClearText(false);
-                        }}
-                        className={`w-full text-left py-4 px-2.5 transition-colors cursor-pointer ${
-                          isActive ? 'bg-white/[0.05]' : 'hover:bg-white/[0.025]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] mb-1.5">
-                          <span className={isActive ? 'text-white' : 'text-neutral-500'}>
-                            {slide.num} — {slide.label}
-                          </span>
-                          {isActive ? (
-                            <span className="text-emerald-400">ON AIR</span>
-                          ) : (
-                            <span className="text-neutral-600">{slide.meta}</span>
-                          )}
-                        </div>
-                        <div className="text-[14.5px] font-medium text-white truncate">
-                          {slide.title}
-                        </div>
-                        <p className="mt-1 text-[12.5px] text-neutral-500 line-clamp-2 leading-relaxed">
-                          {slide.lines[0]} / {slide.lines[1]}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Next-Up Cue + Studio Entry */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3 text-[12px]">
-                    <span className="font-mono uppercase tracking-wider text-neutral-500">
-                      {t.stageNextUp}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setClearText(false);
-                        setActiveSlideIdx((prev) => (prev + 1) % DEMO_SLIDES.length);
-                      }}
-                      className="text-neutral-300 hover:text-white truncate cursor-pointer transition-colors"
-                    >
-                      {nextSlide.num} · {nextSlide.title} →
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5">
-                    <Link
-                      href="/studio/?auth=signup"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-white hover:bg-neutral-200 px-4 py-2.5 text-[13px] font-semibold text-black transition-colors"
-                    >
-                      <span>{t.ctaSignup}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <Link
-                      href="/studio/"
-                      className="w-full inline-flex items-center justify-center rounded-md border border-white/[0.14] hover:border-white/35 px-4 py-2 text-[12.5px] font-medium text-neutral-300 hover:text-white transition-colors"
-                    >
-                      {t.ctaGuest}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <InteractiveStudioDemo lang={lang} />
           </div>
         </section>
 
