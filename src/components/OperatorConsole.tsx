@@ -145,6 +145,7 @@ import { SongEditorModal } from '@/components/SongEditorModal';
 import { CloudSyncModal } from '@/components/CloudSyncModal';
 import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { ExportModal } from '@/components/ExportModal';
+import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
 import { ExportScope } from '@/lib/exportUtils';
 import { AppLanguage, LANG_STORAGE_KEY, UI_TEXT } from '@/lib/i18n';
 import { WorshellLogo } from '@/components/WorshellLogo';
@@ -328,6 +329,7 @@ export const OperatorConsole: React.FC = () => {
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [isCloudAdmin, setIsCloudAdmin] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [installExeConfirmOpen, setInstallExeConfirmOpen] = useState(false);
   const [cloudInitialAuthMode, setCloudInitialAuthMode] = useState<'login' | 'signup'>('login');
   const authPromptFromQueryRef = useRef(false);
   const [churchLabel, setChurchLabel] = useState('Gereja Saya');
@@ -4903,19 +4905,13 @@ export const OperatorConsole: React.FC = () => {
                               {t.desktopAppHeading}
                             </p>
                           </div>
-                          <a
-                            href="https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
-                              showToast(
-                                isDesktopApp
-                                  ? 'Mengunduh installer versi terbaru Worshell (.exe)...'
-                                  : 'Mengunduh Worshell-Setup-1.0.0.exe — buka file setelah selesai untuk install!'
-                              );
+                              setInstallExeConfirmOpen(true);
                             }}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition"
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span className="inline-flex items-center gap-2 min-w-0">
                               <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
@@ -4926,7 +4922,7 @@ export const OperatorConsole: React.FC = () => {
                             <span className="text-[10px] font-semibold text-sky-600 dark:text-sky-400 shrink-0">
                               Win
                             </span>
-                          </a>
+                          </button>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <div className="px-3 pt-1 pb-0.5">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
@@ -7505,6 +7501,20 @@ export const OperatorConsole: React.FC = () => {
       )}
 
       {/* CLOUD SYNC & AUTH MODAL */}
+      {installExeConfirmOpen && (
+        <InstallExeConfirmModal
+          lang={lang}
+          onClose={() => setInstallExeConfirmOpen(false)}
+          onConfirmDownload={() =>
+            showToast(
+              isDesktopApp
+                ? 'Mengunduh installer versi terbaru Worshell (.exe)...'
+                : 'Mengunduh Worshell-Setup-1.0.0.exe — buka file setelah selesai untuk install!'
+            )
+          }
+        />
+      )}
+
       {cloudModalOpen && (
         <CloudSyncModal
           initialAuthMode={cloudInitialAuthMode}

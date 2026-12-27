@@ -5,10 +5,8 @@ import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Download, Menu, X } from 'lucide-react';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { ShowcaseCarousel } from '@/components/ShowcaseCarousel';
+import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
 import { AppLanguage, LANG_STORAGE_KEY } from '@/lib/i18n';
-
-const DESKTOP_DOWNLOAD_URL =
-  'https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe';
 
 const COPY = {
   id: {
@@ -216,6 +214,7 @@ const COPY = {
 export const WorshellLandingPage: React.FC = () => {
   const [lang, setLang] = useState<AppLanguage>('id');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [installConfirmOpen, setInstallConfirmOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
   const [forwarding, setForwarding] = useState(false);
 
@@ -736,13 +735,14 @@ export const WorshellLandingPage: React.FC = () => {
               </dl>
 
               <div>
-                <a
-                  href={DESKTOP_DOWNLOAD_URL}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setInstallConfirmOpen(true)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-white hover:bg-neutral-200 px-6 py-3 text-[13.5px] font-semibold text-black transition-colors cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
                   <span>{t.installBtn}</span>
-                </a>
+                </button>
               </div>
             </div>
 
@@ -815,18 +815,23 @@ export const WorshellLandingPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-6">
-            <Link href="/studio/" className="hover:text-white transition-colors">
-              {t.footerStudio}
-            </Link>
-            <Link href="/projector/" className="hover:text-white transition-colors">
-              {t.footerProjector}
-            </Link>
-            <a href={DESKTOP_DOWNLOAD_URL} className="hover:text-white transition-colors">
+            <button
+              type="button"
+              onClick={() => setInstallConfirmOpen(true)}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
               {t.footerExe}
-            </a>
+            </button>
           </div>
         </div>
       </footer>
+
+      {installConfirmOpen && (
+        <InstallExeConfirmModal
+          lang={lang}
+          onClose={() => setInstallConfirmOpen(false)}
+        />
+      )}
     </div>
   );
 };
