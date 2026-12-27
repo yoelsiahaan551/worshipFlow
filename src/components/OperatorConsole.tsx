@@ -146,6 +146,15 @@ import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { ExportModal } from '@/components/ExportModal';
 import { ExportScope } from '@/lib/exportUtils';
 import { AppLanguage, LANG_STORAGE_KEY, UI_TEXT } from '@/lib/i18n';
+import {
+  PerformancePreference,
+  ResolvedPerformanceTier,
+  applyPerformanceClassToDocument,
+  isLowSpecHardware,
+  loadPerformancePreference,
+  resolvePerformanceTier,
+  savePerformancePreference,
+} from '@/lib/performanceMode';
 import { WorshellLogo } from '@/components/WorshellLogo';
 import { compressImageBlobToDataUrl, parsePptxFile } from '@/lib/pptxParser';
 import { parseEasyWorshipFiles } from '@/lib/easyWorshipParser';
@@ -223,9 +232,12 @@ type ExtendedScreen = Screen & {
 };
 
 export const OperatorConsole: React.FC = () => {
-  // Theme (Dark / Light mode for Multimedia comfort) & Language (ID / EN)
+  // Theme (Dark / Light mode for Multimedia comfort), Language (ID / EN) & Auto-Performance
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [lang, setLang] = useState<AppLanguage>('id');
+  const [perfPref, setPerfPref] = useState<PerformancePreference>('auto');
+  const [perfTier, setPerfTier] = useState<ResolvedPerformanceTier>('full');
+  const [hardwareIsLowSpec, setHardwareIsLowSpec] = useState<boolean>(false);
   const t = UI_TEXT[lang];
 
   // Core Data
@@ -404,6 +416,42 @@ export const OperatorConsole: React.FC = () => {
       }, 2400);
     }
   }, []);
+
+  const applyPerformancePreference = useCallback(
+    (nextPref: PerformancePreference, announce = false) => {
+      const detectedLow = isLowSpecHardware();
+      const resolved = resolvePerformanceTier(nextPref);
+      setHardwareIsLowSpec(detectedLow);
+      setPerfPref(nextPref);
+      setPerfTier(resolved);
+      savePerformancePreference(nextPref);
+      applyPerformanceClassToDocument(resolved);
+
+      if (announce) {
+        const msg =
+          nextPref === 'lite'
+            ? lang === 'en'
+              ? 'Lite Mode enabled (Zero-lag for older PCs)'
+              : 'Mode Ringan aktif (Anti-lag untuk PC jadul)'
+            : nextPref === 'full'
+              ? lang === 'en'
+                ? 'Full Mode enabled (60fps HD effects)'
+                : 'Mode Penuh aktif (Efek halus 60fps)'
+              : resolved === 'lite'
+                ? lang === 'en'
+                  ? 'Auto Mode: Lite active (Low-spec PC detected)'
+                  : 'Mode Otomatis: Ringan aktif (PC spek hemat terdeteksi)'
+                : lang === 'en'
+                  ? 'Auto Mode: Full active (60fps)'
+                  : 'Mode Otomatis: Penuh aktif (60fps)';
+        setToast(msg);
+        setTimeout(() => {
+          setToast((prev) => (prev === msg ? null : prev));
+        }, 2600);
+      }
+    },
+    [lang]
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -654,6 +702,13 @@ export const OperatorConsole: React.FC = () => {
       if (savedLang === 'en' || savedLang === 'id') {
         applyLanguage(savedLang, false);
       }
+      const savedPerf = loadPerformancePreference();
+      const detectedLow = isLowSpecHardware();
+      const resolvedPerf = resolvePerformanceTier(savedPerf);
+      setHardwareIsLowSpec(detectedLow);
+      setPerfPref(savedPerf);
+      setPerfTier(resolvedPerf);
+      applyPerformanceClassToDocument(resolvedPerf);
       const savedPreviewMode = localStorage.getItem('worshell_preview_first_v1');
       if (savedPreviewMode === '1') {
         setShowPreviewPane(true);
@@ -4736,6 +4791,57 @@ export const OperatorConsole: React.FC = () => {
                               </button>
                             </div>
                           </div>
+                          {/* Performance / PC Spec Auto-Mode Selector */}
+                          <div className="px-2.5 pb-2 pt-0.5 space-y-1.5">
+                            <div className="flex items-center justify-between gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Zap className="h-3 w-3 text-emerald-500" />
+                                <span>{t.performanceLabel}</span>
+                              </span>
+                              <span
+                                className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded ${
+                                  perfTier === 'lite'
+                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                                }`}
+                              >
+                                {perfTier === 'lite' ? t.perfLite : '60fps'}
+                              </span>
+                            </div>
+                            <div
+                              role="group"
+                              aria-label={t.performanceLabel}
+                              className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 p-0.5"
+                            >
+                              {(
+                                [
+                                  { id: 'auto', label: t.perfAuto },
+                                  { id: 'full', label: t.perfFull },
+                                  { id: 'lite', label: t.perfLite },
+                                ] as const
+                              ).map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => applyPerformancePreference(opt.id, true)}
+                                  className={`rounded-md py-1 text-[11px] font-bold transition cursor-pointer ${
+                                    perfPref === opt.id
+                                      ? opt.id === 'lite'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'bg-sky-600 text-white shadow-xs'
+                                      : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                            {perfPref === 'auto' && (
+                              <p className="text-[10px] text-slate-500 dark:text-neutral-400 leading-tight px-0.5">
+                                {hardwareIsLowSpec ? t.perfDetectedLite : t.perfDetectedFull}
+                              </p>
+                            )}
+                          </div>
                           <div className="my-1 border-t border-slate-200 dark:border-neutral-800" />
                           <button
                             type="button"
@@ -6523,7 +6629,13 @@ export const OperatorConsole: React.FC = () => {
                     : 'border-slate-300 dark:border-neutral-800'
                 }`}
               >
-                <SlideCanvas state={liveState} isPreview className="h-full w-full" />
+                <SlideCanvas
+                  state={liveState}
+                  isPreview
+                  staticBackground={perfTier === 'lite'}
+                  liteMode={perfTier === 'lite'}
+                  className="h-full w-full"
+                />
               </div>
 
               {/* SMART SECONDARY MONITOR (NEXT SLIDE IN LANGSUNG MODE / PRIVATE PREVIEW + GO LIVE IN PRATINJAU MODE) */}
@@ -6551,6 +6663,8 @@ export const OperatorConsole: React.FC = () => {
                       <SlideCanvas
                         state={effectivePreviewState}
                         isPreview
+                        staticBackground={perfTier === 'lite'}
+                        liteMode={perfTier === 'lite'}
                         className="h-full w-full"
                       />
                     </div>
@@ -6590,6 +6704,8 @@ export const OperatorConsole: React.FC = () => {
                         <SlideCanvas
                           state={nextUpLiveState}
                           isPreview
+                          staticBackground
+                          liteMode={perfTier === 'lite'}
                           className="h-full w-full opacity-90 group-hover:opacity-100 transition"
                         />
                         <div className="absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[9.5px] font-bold text-white opacity-0 group-hover:opacity-100 transition">
