@@ -122,9 +122,9 @@ const COPY = {
     navFeatures: 'Fitur',
     navPreview: 'Pratinjau',
     navSteps: 'Cara Pakai',
-    navDesktop: 'Desktop App',
-    openStudio: 'Daftar / Masuk',
-    guestStudio: 'Masuk Tanpa Akun',
+    navDesktop: 'Install (.exe)',
+    navLogin: 'Masuk',
+    navSignup: 'Daftar',
     downloadExe: 'Download Windows (.exe)',
     heroBadge: 'Gratis untuk Tim Multimedia Gereja • Web & Windows',
     heroTitle1: 'Presentasi Ibadah Modern,',
@@ -133,7 +133,8 @@ const COPY = {
       'Tampilkan lirik pujian, ayat Alkitab, background video HD, dan layar proyektor terpisah langsung dari browser atau aplikasi Windows — siap dipakai ibadah Minggu dalam hitungan detik.',
     ctaPrimary: 'Daftar Gratis (Cloud Sync)',
     ctaSecondary: 'Masuk Tanpa Akun',
-    ctaDownloadNote: 'Atau pasang aplikasi Windows (.exe) untuk proyektor gereja',
+    ctaDownloadNote: 'Download Aplikasi Windows (.exe)',
+    ctaInstallGuide: 'Lihat cara install',
     previewCtaPrimary: 'Daftar / Masuk Akun Cloud',
     previewCtaGuest: 'Atau langsung masuk tanpa akun',
     trustItems: [
@@ -228,6 +229,28 @@ const COPY = {
       'Berjalan penuh 100% offline saat ibadah',
     ],
     exeCta: 'Download Windows (.exe)',
+    installGuideEyebrow: 'PANDUAN INSTALASI WINDOWS',
+    installGuideTitle: 'Cara Install Worshell Desktop (.exe)',
+    installGuideBadge: 'Windows 10 / 11 (64-bit) • Gratis • Bisa Offline',
+    installSteps: [
+      {
+        num: '1',
+        title: 'Unduh File Installer',
+        desc: 'Klik tombol Download Windows (.exe) di atas untuk mengunduh file Worshell-Setup-1.0.0.exe ke komputer gereja Anda.',
+      },
+      {
+        num: '2',
+        title: 'Jalankan Setup (Tips SmartScreen)',
+        desc: 'Buka file yang sudah diunduh. Jika muncul layar biru "Windows protected your PC", klik More info lalu pilih Run anyway — aplikasi ini aman & resmi dari Worshell.',
+      },
+      {
+        num: '3',
+        title: 'Siap Pakai & Colok Proyektor',
+        desc: 'Shortcut Worshell Multimedia otomatis muncul di Desktop. Tekan Win + P lalu pilih Extend agar proyektor langsung tampil fullscreen bersih di Monitor 2.',
+      },
+    ],
+    installCloudTip:
+      'Tips: Data lagu & jadwal di versi Web dan aplikasi Windows (.exe) bisa langsung tersinkron otomatis cukup dengan login menggunakan akun Google atau email yang sama.',
     finalTitle: 'Siap melayani ibadah Minggu ini dengan tampilan lebih rapi?',
     finalDesc:
       'Daftar akun Cloud gratis untuk sinkronisasi antar laptop gereja, atau langsung pakai tanpa akun jika hanya ingin mode lokal.',
@@ -242,9 +265,9 @@ const COPY = {
     navFeatures: 'Features',
     navPreview: 'Preview',
     navSteps: 'How It Works',
-    navDesktop: 'Desktop App',
-    openStudio: 'Sign Up / Log In',
-    guestStudio: 'Use Without Account',
+    navDesktop: 'Install (.exe)',
+    navLogin: 'Log In',
+    navSignup: 'Sign Up',
     downloadExe: 'Download Windows (.exe)',
     heroBadge: 'Free for Church Multimedia Teams • Web & Windows',
     heroTitle1: 'Modern Worship Presentation,',
@@ -253,7 +276,8 @@ const COPY = {
       'Project worship lyrics, Bible verses, HD motion backgrounds, and a clean dual-screen projector output directly from your browser or Windows desktop app.',
     ctaPrimary: 'Sign Up Free (Cloud Sync)',
     ctaSecondary: 'Continue Without Account',
-    ctaDownloadNote: 'Or install the Windows Desktop App (.exe) for church projectors',
+    ctaDownloadNote: 'Download Windows App (.exe)',
+    ctaInstallGuide: 'Install guide',
     previewCtaPrimary: 'Sign Up / Log In Cloud',
     previewCtaGuest: 'Or enter without an account',
     trustItems: [
@@ -348,6 +372,28 @@ const COPY = {
       '100% offline-capable for Sunday services',
     ],
     exeCta: 'Download Windows (.exe)',
+    installGuideEyebrow: 'WINDOWS INSTALLATION GUIDE',
+    installGuideTitle: 'How to Install Worshell Desktop (.exe)',
+    installGuideBadge: 'Windows 10 / 11 (64-bit) • Free • Offline Ready',
+    installSteps: [
+      {
+        num: '1',
+        title: 'Download the Installer',
+        desc: 'Click the Download Windows (.exe) button above to save Worshell-Setup-1.0.0.exe to your church computer.',
+      },
+      {
+        num: '2',
+        title: 'Run Setup (SmartScreen Tip)',
+        desc: 'Double-click the installer. If Windows displays "Windows protected your PC", click More info then Run anyway — this is the official safe Worshell app.',
+      },
+      {
+        num: '3',
+        title: 'Plug In Projector & Launch',
+        desc: 'Worshell Multimedia will appear on your Desktop. Press Win + P and choose Extend so the projector opens automatically in clean fullscreen on Monitor 2.',
+      },
+    ],
+    installCloudTip:
+      'Tip: Sign in with the same Google or email account in both Web and Windows (.exe) to keep all your songs, schedules, and notices automatically synced.',
     finalTitle: 'Ready to elevate your church worship visuals this Sunday?',
     finalDesc:
       'Create a free Cloud account to sync across church laptops, or jump right in without an account if you prefer offline-only use.',
@@ -491,17 +537,17 @@ export const WorshellLandingPage: React.FC = () => {
             </div>
 
             <Link
-              href="/studio/"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] px-3 py-2 text-[12.5px] font-semibold text-neutral-200 transition"
+              href="/studio/?auth=login"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-3.5 py-2 text-[12.5px] sm:text-[13px] font-semibold text-neutral-100 transition"
             >
-              <span>{t.guestStudio}</span>
+              <span>{t.navLogin}</span>
             </Link>
 
             <Link
               href="/studio/?auth=signup"
               className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 px-3.5 sm:px-4 py-2 text-[12.5px] sm:text-[13px] font-bold text-slate-950 shadow-lg shadow-sky-500/25 transition"
             >
-              <span>{t.openStudio}</span>
+              <span>{t.navSignup}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -547,13 +593,20 @@ export const WorshellLandingPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[12.5px]">
             <a
               href={DESKTOP_DOWNLOAD_URL}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-sky-300 transition"
+              className="inline-flex items-center gap-1.5 font-medium text-neutral-300 hover:text-sky-300 transition"
             >
               <Download className="h-3.5 w-3.5 text-sky-400" />
               <span>{t.ctaDownloadNote}</span>
+            </a>
+            <span className="text-neutral-600 hidden sm:inline">•</span>
+            <a
+              href="#install-exe"
+              className="font-semibold text-sky-400 hover:text-sky-300 underline-offset-4 hover:underline transition"
+            >
+              {t.ctaInstallGuide} →
             </a>
           </div>
 
@@ -920,6 +973,55 @@ export const WorshellLandingPage: React.FC = () => {
               >
                 <Download className="h-4 w-4 text-sky-300" />
                 <span>{t.exeCta}</span>
+              </a>
+            </div>
+          </div>
+
+          {/* WINDOWS .EXE INSTALLATION GUIDE */}
+          <div
+            id="install-exe"
+            className="mt-6 rounded-2xl border border-white/[0.09] bg-[#0b0e16]/90 p-6 sm:p-8"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.07]">
+              <div>
+                <span className="text-[11px] font-extrabold tracking-widest uppercase text-sky-400">
+                  {t.installGuideEyebrow}
+                </span>
+                <h3 className="mt-1 text-xl sm:text-2xl font-extrabold text-white">
+                  {t.installGuideTitle}
+                </h3>
+              </div>
+              <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11.5px] font-semibold text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>{t.installGuideBadge}</span>
+              </span>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {t.installSteps.map((st) => (
+                <div
+                  key={st.num}
+                  className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4.5"
+                >
+                  <div className="flex items-center gap-2.5 mb-2.5">
+                    <span className="h-6 w-6 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                      {st.num}
+                    </span>
+                    <h4 className="text-[14.5px] font-bold text-white">{st.title}</h4>
+                  </div>
+                  <p className="text-[13px] leading-relaxed text-neutral-400">{st.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3.5">
+              <p className="text-[12.5px] leading-relaxed text-neutral-300">{t.installCloudTip}</p>
+              <a
+                href={DESKTOP_DOWNLOAD_URL}
+                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 hover:bg-sky-400 px-4 py-2 text-[12.5px] font-extrabold text-slate-950 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Worshell-Setup-1.0.0.exe</span>
               </a>
             </div>
           </div>
