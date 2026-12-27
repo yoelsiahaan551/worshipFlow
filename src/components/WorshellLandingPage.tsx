@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Download, Menu, X } from 'lucide-react';
 import { WorshellLogo } from '@/components/WorshellLogo';
-import { InteractiveStudioDemo } from '@/components/InteractiveStudioDemo';
+import { ShowcaseCarousel } from '@/components/ShowcaseCarousel';
 import { AppLanguage, LANG_STORAGE_KEY } from '@/lib/i18n';
 
 const DESKTOP_DOWNLOAD_URL =
@@ -31,10 +31,10 @@ const COPY = {
       { value: '2 Layar', label: 'Operator & Proyektor Terpisah' },
       { value: '100%', label: 'Bisa Offline & Sinkron Cloud' },
     ],
-    demoKicker: 'GAMBARAN & DEMO INTERAKTIF',
-    demoHeading: 'Coba langsung tampilan Worshell sebelum masuk.',
+    demoKicker: 'TUTORIAL SINGKAT & GAMBARAN ASLI',
+    demoHeading: 'Lihat tampilan asli Worshell sebelum masuk.',
     demoDesc:
-      'Pilih lagu atau ayat Alkitab di kiri, klik slide di kanan, ganti background, atau uji tombol Clear, Sambutan, dan Gelap secara langsung di bawah ini.',
+      'Geser gambar di bawah untuk melihat alur pemakaian dari memilih lagu, membuka Alkitab, mengatur sambutan, hingga tampilan bersih di proyektor.',
     specLabel: 'KEMAMPUAN UTAMA',
     specHeading: 'Dirancang untuk alur ibadah yang sesungguhnya.',
     specSub:
@@ -130,10 +130,10 @@ const COPY = {
       { value: '2 Displays', label: 'Separate Operator & Projector' },
       { value: '100%', label: 'Offline Ready & Cloud Synced' },
     ],
-    demoKicker: 'LIVE STUDIO PREVIEW',
-    demoHeading: 'Try the real Worshell workspace before signing in.',
+    demoKicker: 'QUICK WALKTHROUGH',
+    demoHeading: 'See the real Worshell workspace before signing in.',
     demoDesc:
-      'Switch songs or Bible passages on the left, click slides on the right, dissolve backgrounds, or test Clear, Welcome, and Blackout right here.',
+      'Swipe through real screenshots to see how Worshell handles worship songs, Bible verses, welcome screens, and the clean projector display.',
     specLabel: 'CORE CAPABILITIES',
     specHeading: 'Designed around real Sunday production workflows.',
     specSub:
@@ -565,7 +565,7 @@ export const WorshellLandingPage: React.FC = () => {
               </div>
             </div>
 
-            <InteractiveStudioDemo lang={lang} />
+            <ShowcaseCarousel lang={lang} />
           </div>
         </section>
 
