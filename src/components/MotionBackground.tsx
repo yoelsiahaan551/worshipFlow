@@ -1731,7 +1731,7 @@ export const MotionBackground: React.FC<MotionBackgroundProps> = ({
           onLoadedData={() => setVideoReadyUrl(builtinVideoUrl)}
           onCanPlay={() => setVideoReadyUrl(builtinVideoUrl)}
           style={{ filter: 'brightness(0.98) contrast(1.02)' }}
-          className={`h-full w-full object-cover pointer-events-none transition-opacity duration-500 ease-out ${
+          className={`h-full w-full object-cover pointer-events-none transition-opacity duration-1000 ease-in-out ${
             isVideoLoaded ? 'opacity-100' : 'opacity-0'
           }`}
         />

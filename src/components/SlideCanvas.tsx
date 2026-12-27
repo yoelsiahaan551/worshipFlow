@@ -268,7 +268,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     const outgoingKey = bgStack.prev.key;
     const timer = window.setTimeout(() => {
       setBgStack((cur) => (cur.prev?.key === outgoingKey ? { ...cur, prev: null } : cur));
-    }, 720);
+    }, 1480);
     return () => window.clearTimeout(timer);
   }, [bgStack.prev]);
 
