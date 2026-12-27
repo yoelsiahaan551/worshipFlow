@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   Search,
   MonitorPlay,
@@ -4316,15 +4317,31 @@ export const OperatorConsole: React.FC = () => {
       <header className="h-14 shrink-0 border-b border-slate-200 dark:border-neutral-800/90 bg-white/95 dark:bg-[#080808]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shadow-xs">
         {/* Brand + Desktop Menu Bar + Live Status */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-sky-500/25 rounded-lg" />
-            <div className="font-bold text-[17px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
-              Worshell
-              <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
-                MULTIMEDIA
-              </span>
+          {isDesktopApp ? (
+            <div className="flex items-center gap-2.5 shrink-0">
+              <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-sky-500/25 rounded-lg" />
+              <div className="font-bold text-[17px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
+                Worshell
+                <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
+                  MULTIMEDIA
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <Link
+              href="/"
+              title="Kembali ke Halaman Depan Worshell"
+              className="flex items-center gap-2.5 shrink-0 group"
+            >
+              <WorshellLogo className="h-9 w-9 shrink-0 shadow-sm shadow-sky-500/25 rounded-lg transition-transform group-hover:scale-105" />
+              <div className="font-bold text-[17px] tracking-tight text-slate-900 dark:text-white flex items-baseline gap-1.5">
+                Worshell
+                <span className="hidden xl:inline-block text-[11px] font-extrabold tracking-wider text-sky-600 dark:text-sky-400">
+                  MULTIMEDIA
+                </span>
+              </div>
+            </Link>
+          )}
 
           {/* Desktop-Style Dropdown Menu Bar (File, Jadwal, Lagu, Live, Pengaturan) */}
           <nav

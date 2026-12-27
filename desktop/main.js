@@ -313,7 +313,7 @@ function createMainWindow() {
   // Hide default Electron File/Edit/View chrome menu since Worshell has its own built-in top menu bar
   Menu.setApplicationMenu(null);
   mainWindow.maximize();
-  mainWindow.loadURL(`${serverOrigin}/`);
+  mainWindow.loadURL(`${serverOrigin}/studio/`);
 
   // Strictly block popups & only open safe https:/mailto: links in the user's default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
