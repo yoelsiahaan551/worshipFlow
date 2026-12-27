@@ -123,15 +123,19 @@ const COPY = {
     navPreview: 'Pratinjau',
     navSteps: 'Cara Pakai',
     navDesktop: 'Desktop App',
-    openStudio: 'Buka Studio Web',
-    downloadExe: 'Windows (.exe)',
+    openStudio: 'Daftar / Masuk',
+    guestStudio: 'Masuk Tanpa Akun',
+    downloadExe: 'Download Windows (.exe)',
     heroBadge: 'Gratis untuk Tim Multimedia Gereja • Web & Windows',
     heroTitle1: 'Presentasi Ibadah Modern,',
     heroTitle2: 'Tanpa Ribet & Langsung Tayang.',
     heroSubtitle:
       'Tampilkan lirik pujian, ayat Alkitab, background video HD, dan layar proyektor terpisah langsung dari browser atau aplikasi Windows — siap dipakai ibadah Minggu dalam hitungan detik.',
-    ctaPrimary: 'Mulai Sekarang (Buka Web)',
-    ctaSecondary: 'Download Aplikasi Windows (.exe)',
+    ctaPrimary: 'Daftar Gratis (Cloud Sync)',
+    ctaSecondary: 'Masuk Tanpa Akun',
+    ctaDownloadNote: 'Atau pasang aplikasi Windows (.exe) untuk proyektor gereja',
+    previewCtaPrimary: 'Daftar / Masuk Akun Cloud',
+    previewCtaGuest: 'Atau langsung masuk tanpa akun',
     trustItems: [
       '4.200+ Lagu Rohani',
       'Alkitab TB, BIS & NIV',
@@ -212,7 +216,8 @@ const COPY = {
       'Otomatis selalu dapat pembaruan terbaru',
       'Sinkronisasi akun Google di semua perangkat',
     ],
-    webCta: 'Buka Worshell Web',
+    webCta: 'Daftar & Masuk Cloud',
+    webGuestCta: 'Masuk Tanpa Akun',
     exeCardTag: 'REKOMENDASI PROYEKTOR GEREJA',
     exeCardTitle: 'Worshell Desktop (.exe)',
     exeCardDesc:
@@ -225,8 +230,9 @@ const COPY = {
     exeCta: 'Download Windows (.exe)',
     finalTitle: 'Siap melayani ibadah Minggu ini dengan tampilan lebih rapi?',
     finalDesc:
-      'Mulai gratis sekarang tanpa kartu kredit, tanpa batas lagu, dan bisa langsung dipakai tanpa login.',
-    finalCta: 'Masuk ke Worshell Studio',
+      'Daftar akun Cloud gratis untuk sinkronisasi antar laptop gereja, atau langsung pakai tanpa akun jika hanya ingin mode lokal.',
+    finalCta: 'Daftar / Masuk Akun Cloud',
+    finalGuestCta: 'Masuk Tanpa Akun',
     footerMadeBy: 'Dibuat dengan dedikasi untuk pelayanan gereja oleh',
     footerOpenApp: 'Buka Studio Web',
     footerProjector: 'Layar Proyektor',
@@ -237,15 +243,19 @@ const COPY = {
     navPreview: 'Preview',
     navSteps: 'How It Works',
     navDesktop: 'Desktop App',
-    openStudio: 'Open Web Studio',
-    downloadExe: 'Windows (.exe)',
+    openStudio: 'Sign Up / Log In',
+    guestStudio: 'Use Without Account',
+    downloadExe: 'Download Windows (.exe)',
     heroBadge: 'Free for Church Multimedia Teams • Web & Windows',
     heroTitle1: 'Modern Worship Presentation,',
     heroTitle2: 'Effortless & Ready to Project.',
     heroSubtitle:
       'Project worship lyrics, Bible verses, HD motion backgrounds, and a clean dual-screen projector output directly from your browser or Windows desktop app.',
-    ctaPrimary: 'Launch Web Studio',
-    ctaSecondary: 'Download Windows App (.exe)',
+    ctaPrimary: 'Sign Up Free (Cloud Sync)',
+    ctaSecondary: 'Continue Without Account',
+    ctaDownloadNote: 'Or install the Windows Desktop App (.exe) for church projectors',
+    previewCtaPrimary: 'Sign Up / Log In Cloud',
+    previewCtaGuest: 'Or enter without an account',
     trustItems: [
       '4,200+ Worship Songs',
       'Multi-Version Bible',
@@ -326,7 +336,8 @@ const COPY = {
       'Always up to date automatically',
       'Google Cloud sync across all devices',
     ],
-    webCta: 'Open Web Studio',
+    webCta: 'Sign Up & Sync Cloud',
+    webGuestCta: 'Use Without Account',
     exeCardTag: 'BEST FOR CHURCH BOOTHS',
     exeCardTitle: 'Worshell Desktop (.exe)',
     exeCardDesc:
@@ -339,8 +350,9 @@ const COPY = {
     exeCta: 'Download Windows (.exe)',
     finalTitle: 'Ready to elevate your church worship visuals this Sunday?',
     finalDesc:
-      'Start free right now — no credit card, no song limits, and works immediately even without signing in.',
-    finalCta: 'Enter Worshell Studio',
+      'Create a free Cloud account to sync across church laptops, or jump right in without an account if you prefer offline-only use.',
+    finalCta: 'Sign Up / Log In Cloud',
+    finalGuestCta: 'Continue Without Account',
     footerMadeBy: 'Crafted with dedication for church ministry by',
     footerOpenApp: 'Open Web Studio',
     footerProjector: 'Projector Screen',
@@ -478,16 +490,15 @@ export const WorshellLandingPage: React.FC = () => {
               </button>
             </div>
 
-            <a
-              href={DESKTOP_DOWNLOAD_URL}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] px-3 py-2 text-[12.5px] font-semibold text-neutral-200 transition"
-            >
-              <Download className="h-3.5 w-3.5 text-sky-400" />
-              <span>{t.downloadExe}</span>
-            </a>
-
             <Link
               href="/studio/"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] px-3 py-2 text-[12.5px] font-semibold text-neutral-200 transition"
+            >
+              <span>{t.guestStudio}</span>
+            </Link>
+
+            <Link
+              href="/studio/?auth=signup"
               className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 px-3.5 sm:px-4 py-2 text-[12.5px] sm:text-[13px] font-bold text-slate-950 shadow-lg shadow-sky-500/25 transition"
             >
               <span>{t.openStudio}</span>
@@ -519,20 +530,30 @@ export const WorshellLandingPage: React.FC = () => {
           {/* Primary & Secondary CTAs */}
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
             <Link
-              href="/studio/"
+              href="/studio/?auth=signup"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[15px] font-extrabold text-slate-950 shadow-xl shadow-sky-500/25 transition active:scale-[0.99]"
             >
-              <Play className="h-4 w-4 fill-current" />
+              <Cloud className="h-4 w-4" />
               <span>{t.ctaPrimary}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
 
+            <Link
+              href="/studio/"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] px-6 py-3.5 text-[14.5px] font-semibold text-neutral-100 transition"
+            >
+              <Play className="h-3.5 w-3.5 fill-current text-sky-400" />
+              <span>{t.ctaSecondary}</span>
+            </Link>
+          </div>
+
+          <div className="mt-4">
             <a
               href={DESKTOP_DOWNLOAD_URL}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] px-6 py-3.5 text-[14.5px] font-semibold text-neutral-100 transition"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-sky-300 transition"
             >
-              <Download className="h-4 w-4 text-sky-400" />
-              <span>{t.ctaSecondary}</span>
+              <Download className="h-3.5 w-3.5 text-sky-400" />
+              <span>{t.ctaDownloadNote}</span>
             </a>
           </div>
 
@@ -735,13 +756,21 @@ export const WorshellLandingPage: React.FC = () => {
                   })}
                 </div>
 
-                <Link
-                  href="/studio/"
-                  className="mt-1 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-neutral-200 px-4 py-2.5 text-[12.5px] font-extrabold text-slate-950 transition"
-                >
-                  <span>{t.openStudio}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="mt-1 space-y-1.5">
+                  <Link
+                    href="/studio/?auth=signup"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-neutral-200 px-4 py-2.5 text-[12.5px] font-extrabold text-slate-950 transition"
+                  >
+                    <span>{t.previewCtaPrimary}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href="/studio/"
+                    className="block w-full text-center text-[11.5px] font-medium text-neutral-400 hover:text-sky-300 py-1 transition"
+                  >
+                    {t.previewCtaGuest} →
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -847,13 +876,21 @@ export const WorshellLandingPage: React.FC = () => {
                 </ul>
               </div>
 
-              <Link
-                href="/studio/"
-                className="mt-7 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-5 py-3 text-[14px] font-extrabold text-slate-950 transition"
-              >
-                <span>{t.webCta}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="mt-7 flex flex-col sm:flex-row gap-2.5">
+                <Link
+                  href="/studio/?auth=signup"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-3 text-[13.5px] font-extrabold text-slate-950 transition"
+                >
+                  <span>{t.webCta}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/studio/"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] px-4 py-3 text-[13px] font-semibold text-neutral-200 transition"
+                >
+                  <span>{t.webGuestCta}</span>
+                </Link>
+              </div>
             </div>
 
             {/* Windows Desktop Card */}
@@ -918,11 +955,17 @@ export const WorshellLandingPage: React.FC = () => {
 
             <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
-                href="/studio/"
+                href="/studio/?auth=signup"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-8 py-3.5 text-[15px] font-extrabold text-slate-950 shadow-xl shadow-sky-500/25 transition"
               >
                 <span>{t.finalCta}</span>
                 <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/studio/"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-6 py-3.5 text-[14.5px] font-semibold text-neutral-100 transition"
+              >
+                <span>{t.finalGuestCta}</span>
               </Link>
             </div>
           </div>

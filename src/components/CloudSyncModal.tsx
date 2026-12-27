@@ -59,6 +59,7 @@ interface CloudSyncModalProps {
   onSignedIn: (user: User) => Promise<void>;
   onSignedOut: () => void;
   onClose: () => void;
+  initialAuthMode?: 'login' | 'signup';
 }
 
 export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
@@ -84,8 +85,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   onSignedIn,
   onSignedOut,
   onClose,
+  initialAuthMode = 'login',
 }) => {
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialAuthMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -1569,7 +1571,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 >
                   <Monitor className="h-3.5 w-3.5" />
                   <span>
-                    {justLoggedOut ? 'Tetap Gunakan Tanpa Akun' : 'Lanjutkan Tanpa Akun'}
+                    {justLoggedOut
+                      ? 'Tetap Gunakan Tanpa Akun'
+                      : 'Masuk Tanpa Akun (Tanpa Cloud)'}
                   </span>
                 </button>
               </div>

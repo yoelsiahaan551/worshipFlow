@@ -328,6 +328,8 @@ export const OperatorConsole: React.FC = () => {
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [isCloudAdmin, setIsCloudAdmin] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [cloudInitialAuthMode, setCloudInitialAuthMode] = useState<'login' | 'signup'>('login');
+  const authPromptFromQueryRef = useRef(false);
   const [churchLabel, setChurchLabel] = useState('Gereja Saya');
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
@@ -659,6 +661,22 @@ export const OperatorConsole: React.FC = () => {
       if (savedPreviewMode === '1') {
         setShowPreviewPane(true);
         showPreviewPaneRef.current = true;
+      }
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const authParam = params.get('auth');
+        if (authParam === 'signup' || authParam === 'login') {
+          setCloudInitialAuthMode(authParam);
+          setCloudModalOpen(true);
+          authPromptFromQueryRef.current = true;
+          params.delete('auth');
+          const remaining = params.toString();
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`
+          );
+        }
       }
     } catch {
       // Default dark + preview visible
@@ -1077,6 +1095,10 @@ export const OperatorConsole: React.FC = () => {
       if (!active) return;
       const user = data.session?.user ?? null;
       setCloudUserStable(user);
+      if (user && authPromptFromQueryRef.current) {
+        authPromptFromQueryRef.current = false;
+        setCloudModalOpen(false);
+      }
       if (user && !cloudInitialPullDoneRef.current && !cloudPullInFlightRef.current) {
         cloudPullInFlightRef.current = true;
         try {
@@ -7485,6 +7507,7 @@ export const OperatorConsole: React.FC = () => {
       {/* CLOUD SYNC & AUTH MODAL */}
       {cloudModalOpen && (
         <CloudSyncModal
+          initialAuthMode={cloudInitialAuthMode}
           user={cloudUser}
           isAdmin={isCloudAdmin}
           churchLabel={churchLabel}
