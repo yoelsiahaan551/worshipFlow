@@ -673,20 +673,12 @@ export const WorshellLandingPage: React.FC = () => {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/studio/"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-6 py-2.5 text-[13.5px] sm:text-[14px] font-semibold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all"
-              >
-                <span>{t.ctaGuest}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-
               <a
                 href="#install-exe"
                 onClick={(e) => smoothScrollTo(e, 'install-exe')}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.16] hover:border-white/35 bg-white/[0.03] hover:bg-white/[0.08] px-5 py-2.5 text-[13.5px] sm:text-[14px] font-medium text-white transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-6 py-2.5 text-[13.5px] sm:text-[14px] font-semibold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all"
               >
-                <Download className="h-3.5 w-3.5 text-sky-400" />
+                <Download className="h-4 w-4" />
                 <span>{t.ctaExeLink}</span>
               </a>
             </div>
