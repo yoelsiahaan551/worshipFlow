@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -102,6 +102,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [otpStep, setOtpStep] = useState(false);
   const [pendingEmail, setPendingEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [unconfirmedLoginEmail, setUnconfirmedLoginEmail] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -113,6 +114,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [splashFading, setSplashFading] = useState(false);
   const [justLoggedOut, setJustLoggedOut] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!otpStep) return;
+    const id = window.setTimeout(() => {
+      otpInputRefs.current[0]?.focus();
+    }, 80);
+    return () => window.clearTimeout(id);
+  }, [otpStep]);
 
   useEffect(() => {
     if (!logoutConfirmOpen) return;
@@ -1231,21 +1240,99 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
 
               <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-medium text-slate-500 dark:text-neutral-400">
                     Kode OTP (6 Digit)
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    maxLength={8}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                    placeholder="000000"
-                    className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0d0d0d] px-3.5 py-3.5 text-center font-mono text-xl font-bold tracking-[0.45em] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-700 focus:border-sky-500 focus:outline-none"
-                  />
+                  <div
+                    role="group"
+                    aria-label="Kode OTP 6 Digit"
+                    className="grid grid-cols-6 gap-2 sm:gap-2.5"
+                  >
+                    {Array.from({ length: 6 }, (_, idx) => {
+                      const digit = otpCode[idx] || '';
+                      return (
+                        <input
+                          key={idx}
+                          ref={(el) => {
+                            otpInputRefs.current[idx] = el;
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                          aria-label={`Digit OTP ${idx + 1}`}
+                          maxLength={6}
+                          value={digit}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '');
+                            if (!raw) {
+                              const chars = Array.from({ length: 6 }, (__, i) => otpCode[i] || '');
+                              chars[idx] = '';
+                              setOtpCode(chars.join('').slice(0, 6));
+                              return;
+                            }
+                            if (raw.length > 1) {
+                              const chars = Array.from({ length: 6 }, (__, i) => otpCode[i] || '');
+                              for (let k = 0; k < raw.length && idx + k < 6; k++) {
+                                chars[idx + k] = raw[k];
+                              }
+                              const nextCode = chars.join('').slice(0, 6);
+                              setOtpCode(nextCode);
+                              const focusIdx = Math.min(5, idx + raw.length);
+                              otpInputRefs.current[focusIdx]?.focus();
+                              return;
+                            }
+                            const chars = Array.from({ length: 6 }, (__, i) => otpCode[i] || '');
+                            chars[idx] = raw;
+                            setOtpCode(chars.join('').slice(0, 6));
+                            if (idx < 5) {
+                              otpInputRefs.current[idx + 1]?.focus();
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Backspace') {
+                              if (digit) {
+                                e.preventDefault();
+                                const chars = Array.from({ length: 6 }, (__, i) => otpCode[i] || '');
+                                chars[idx] = '';
+                                setOtpCode(chars.join('').slice(0, 6));
+                              } else if (idx > 0) {
+                                e.preventDefault();
+                                const chars = Array.from({ length: 6 }, (__, i) => otpCode[i] || '');
+                                chars[idx - 1] = '';
+                                setOtpCode(chars.join('').slice(0, 6));
+                                otpInputRefs.current[idx - 1]?.focus();
+                              }
+                            } else if (e.key === 'ArrowLeft' && idx > 0) {
+                              e.preventDefault();
+                              otpInputRefs.current[idx - 1]?.focus();
+                            } else if (e.key === 'ArrowRight' && idx < 5) {
+                              e.preventDefault();
+                              otpInputRefs.current[idx + 1]?.focus();
+                            }
+                          }}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            const pasted = e.clipboardData
+                              .getData('text')
+                              .replace(/\D/g, '')
+                              .slice(0, 6);
+                            if (!pasted) return;
+                            setOtpCode(pasted);
+                            otpInputRefs.current[Math.min(5, pasted.length - 1)]?.focus();
+                          }}
+                          placeholder="·"
+                          className={`h-13 sm:h-14 w-full rounded-xl border bg-white dark:bg-[#0d0d0d] text-center font-mono text-xl sm:text-2xl font-bold text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-neutral-700 transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 focus:outline-none ${
+                            digit
+                              ? 'border-sky-500/70 dark:border-sky-500/60'
+                              : 'border-slate-200 dark:border-neutral-800'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {errorMsg && (
