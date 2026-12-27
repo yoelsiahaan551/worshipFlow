@@ -110,9 +110,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<'songs' | 'schedule' | 'announcements' | 'youtube'>('songs');
   const [dashboardSearch, setDashboardSearch] = useState('');
-  const [splashMode, setSplashMode] = useState<'none' | 'enter' | 'logout'>(() =>
-    user ? 'none' : 'enter'
-  );
+  const [splashMode, setSplashMode] = useState<'none' | 'logout'>('none');
   const [splashFading, setSplashFading] = useState(false);
   const [justLoggedOut, setJustLoggedOut] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -136,19 +134,6 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [logoutConfirmOpen]);
-
-  useEffect(() => {
-    if (splashMode !== 'enter') return;
-    const fadeTimer = window.setTimeout(() => setSplashFading(true), 820);
-    const doneTimer = window.setTimeout(() => {
-      setSplashMode('none');
-      setSplashFading(false);
-    }, 1140);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(doneTimer);
-    };
-  }, [splashMode]);
 
   const filteredCustomSongs = useMemo(() => {
     const q = dashboardSearch.trim().toLowerCase();
@@ -1083,14 +1068,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
       {/* LEFT BRAND PANEL (Desktop Split-Screen) */}
       <aside className="relative hidden lg:flex lg:w-[50%] xl:w-[52%] shrink-0 flex-col justify-between border-r border-slate-200 dark:border-neutral-900 bg-white dark:bg-[#050505] p-10 xl:p-14 overflow-hidden">
-        {/* Subtle refined animated ambient cyan/blue glows */}
+        {/* Subtle static ambient cyan/blue glows */}
         <div
           aria-hidden="true"
-          className="worshell-orb-float pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/14 dark:bg-sky-500/12 blur-3xl"
+          className="pointer-events-none absolute -top-28 -left-28 h-96 w-96 rounded-full bg-sky-500/14 dark:bg-sky-500/12 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="worshell-aura-pulse pointer-events-none absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-blue-600/10 dark:bg-cyan-500/8 blur-3xl"
+          className="pointer-events-none absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-blue-600/10 dark:bg-cyan-500/8 blur-3xl"
         />
 
         {/* Top-Left Back Link (Borderless) & Brand Mark */}
@@ -1119,10 +1104,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
 
         {/* Center Hero Copy & Capabilities */}
-        <div
-          className="worshell-reveal-up relative space-y-8 my-auto py-8 max-w-lg"
-          style={{ animationDelay: '80ms' }}
-        >
+        <div className="relative space-y-8 my-auto py-8 max-w-lg">
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
               <Cloud className="h-3.5 w-3.5" />
@@ -1219,12 +1201,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
         {/* Centered Main Form Container (Fits cleanly in 1 viewport without scrolling on desktop) */}
         <div className="flex-1 flex items-center justify-center px-6 sm:px-10 lg:px-12 xl:px-16 py-4 sm:py-6">
-          <div
-            className="worshell-reveal-up w-full max-w-[520px] space-y-4 text-xs"
-            style={{ animationDelay: '120ms' }}
-          >
+          <div className="w-full max-w-[520px] space-y-4 text-xs">
           {otpStep ? (
-            <div key="otp" className="worshell-step-in space-y-6">
+            <div key="otp" className="space-y-6">
               <div className="space-y-2">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-1">
                   <MailCheck className="h-5 w-5" />
@@ -1384,7 +1363,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             </div>
           ) : (
-            <div key={authMode} className="worshell-step-in space-y-4">
+            <div key={authMode} className="space-y-4">
               {justLoggedOut && (
                 <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-900 dark:text-sky-200 space-y-0.5">
                   <p className="font-semibold text-sky-800 dark:text-sky-300">
