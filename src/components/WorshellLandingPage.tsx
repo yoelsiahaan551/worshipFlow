@@ -295,27 +295,7 @@ const COPY = {
   },
 } as const;
 
-/** Architectural corner registration crosshair (+) at section grid intersections */
-const CornerCrosshair: React.FC<{ position: 'tl' | 'tr' | 'bl' | 'br' }> = ({ position }) => {
-  const posClass =
-    position === 'tl'
-      ? '-top-[5px] -left-[5px]'
-      : position === 'tr'
-        ? '-top-[5px] -right-[5px]'
-        : position === 'bl'
-          ? '-bottom-[5px] -left-[5px]'
-          : '-bottom-[5px] -right-[5px]';
-
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none hidden lg:block absolute ${posClass} h-[9px] w-[9px] z-20`}
-    >
-      <span className="absolute top-1/2 left-0 w-full h-px bg-white/25 -translate-y-1/2" />
-      <span className="absolute left-1/2 top-0 h-full w-px bg-white/25 -translate-x-1/2" />
-    </span>
-  );
-};
+/** Minimal open-canvas editorial layout — zero boxed card wrappers */
 
 export const WorshellLandingPage: React.FC = () => {
   const [lang, setLang] = useState<AppLanguage>('id');
@@ -474,7 +454,7 @@ export const WorshellLandingPage: React.FC = () => {
 
       {/* ARCHITECTURAL STICKY NAVBAR */}
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#08090b]/85 backdrop-blur-xl">
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
           <Link
             href="/"
             onClick={(e) => {
@@ -483,12 +463,15 @@ export const WorshellLandingPage: React.FC = () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2.5 shrink-0"
+            className="flex items-center gap-2.5 shrink-0 group"
           >
-            <WorshellLogo className="h-8 w-8 rounded-md" />
-            <span className="font-semibold text-[15.5px] tracking-tight text-white">
-              Worshell
-            </span>
+            <WorshellLogo className="h-8 w-8 rounded-lg shadow-sm shadow-sky-500/20 transition-transform group-hover:scale-105" />
+            <div className="font-bold text-[16.5px] tracking-tight text-white flex items-baseline gap-1.5">
+              <span>Worshell</span>
+              <span className="text-[10.5px] font-extrabold tracking-widest text-sky-400">
+                MULTIMEDIA
+              </span>
+            </div>
           </Link>
 
           <nav
@@ -629,12 +612,12 @@ export const WorshellLandingPage: React.FC = () => {
         )}
       </header>
 
-      {/* ARCHITECTURAL PAGE FRAME WITH CONTINUOUS VERTICAL GUIDE RAILS ON WIDE DESKTOP */}
-      <main className="relative z-10 mx-auto max-w-[1320px] lg:border-x border-white/[0.06]">
-        {/* HERO SECTION — SPACIOUS, BALANCED, BREATHING */}
-        <section className="relative px-5 sm:px-8 lg:px-12 pt-16 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
+      {/* OPEN EDGE-TO-EDGE EDITORIAL CANVAS (NO OUTER CARD BOXES) */}
+      <main className="relative z-10">
+        {/* HERO SECTION — OPEN, SPACIOUS, UNBOXED */}
+        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 pt-16 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
           <div className="flex items-center gap-3 mb-7">
-            <span className="h-px w-6 bg-sky-400/70" />
+            <span className="h-px w-6 bg-sky-400/75" />
             <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-400">
               {t.heroKicker}
             </p>
@@ -685,238 +668,222 @@ export const WorshellLandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Architectural 4-Column Metric Bar — Tactile Spec Strip (Zero Pills / Zero Emojis) */}
-          <div className="mt-14 sm:mt-20 grid grid-cols-2 lg:grid-cols-4 border border-white/[0.08] bg-[#0b0c10]/80 divide-y lg:divide-y-0 divide-x divide-white/[0.08]">
+          {/* Open Typographic Metric Strip — No Card Box */}
+          <div className="mt-16 sm:mt-24 pt-10 border-t border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
             {t.metrics.map((m) => (
-              <div key={m.label} className="px-5 py-5 sm:px-6 sm:py-6">
-                <div className="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-white">
+              <div key={m.label}>
+                <div className="font-mono text-2xl sm:text-3xl font-semibold tracking-tight text-white">
                   {m.value}
                 </div>
-                <div className="mt-1.5 text-[12.5px] text-neutral-400 leading-snug">{m.label}</div>
+                <div className="mt-2 text-[13px] text-neutral-400 leading-snug">{m.label}</div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* INTERACTIVE STAGE MONITOR — SPACIOUS & TACTILE */}
+        {/* INTERACTIVE STAGE MONITOR — OPEN SPLIT LAYOUT */}
         <section
           id="preview"
-          className="relative border-t border-white/[0.08] px-5 sm:px-8 lg:px-12 py-16 sm:py-24 lg:py-28"
+          className="border-t border-white/[0.07] py-16 sm:py-24 lg:py-28"
         >
-          <CornerCrosshair position="tl" />
-          <CornerCrosshair position="tr" />
+          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+            {/* Open Studio Status Line */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 text-[11.5px] font-mono text-neutral-400">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="inline-flex items-center gap-2 text-neutral-100 shrink-0">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      clearText ? 'bg-neutral-500' : 'bg-emerald-400'
+                    }`}
+                  />
+                  {t.stageLive}
+                </span>
+                <span className="text-neutral-600">/</span>
+                <span className="truncate text-neutral-300">{activeSlide.title}</span>
+                <span className="hidden sm:inline text-neutral-600">·</span>
+                <span className="hidden sm:inline text-neutral-500">
+                  {activeSlide.num} / 0{DEMO_SLIDES.length}
+                </span>
+              </div>
 
-          {/* Subtle ambient stage backlight behind the monitor */}
-          <div className="relative">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-x-6 -top-8 h-48 blur-3xl opacity-50"
-              style={{
-                background:
-                  'radial-gradient(ellipse 65% 70% at 35% 50%, rgba(14,165,233,0.16), transparent 70%)',
-              }}
-            />
+              <div className="hidden md:flex items-center gap-4 text-[11px] text-neutral-500">
+                <span>{t.stagePrompt}</span>
+                <div className="flex items-center gap-1.5 text-neutral-400">
+                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
+                    ←
+                  </kbd>
+                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
+                    →
+                  </kbd>
+                  <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
+                    C
+                  </kbd>
+                </div>
+              </div>
+            </div>
 
-            <div className="relative border border-white/[0.11] bg-[#0c0d11]/95 shadow-2xl shadow-black/60">
-              {/* Broadcast Telemetry Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/[0.08] text-[11px] font-mono text-neutral-400">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="inline-flex items-center gap-2 text-neutral-100 shrink-0">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        clearText ? 'bg-neutral-500' : 'bg-emerald-400'
-                      }`}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              {/* 16:9 Live Projector Canvas */}
+              <div className="lg:col-span-8 flex flex-col gap-4">
+                <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70">
+                  {DEMO_BACKDROPS.map((bg) => (
+                    <div
+                      key={bg.id}
+                      className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+                      style={{
+                        background: bg.background,
+                        opacity: activeBackdrop.id === bg.id ? 1 : 0,
+                      }}
                     />
-                    {t.stageLive}
-                  </span>
-                  <span className="text-neutral-600">/</span>
-                  <span className="truncate text-neutral-300">{activeSlide.title}</span>
-                  <span className="hidden sm:inline text-neutral-600">·</span>
-                  <span className="hidden sm:inline text-neutral-500">
-                    {activeSlide.num} / 0{DEMO_SLIDES.length}
-                  </span>
+                  ))}
+
+                  <div className="absolute bottom-3.5 left-4 z-20 font-mono text-[10.5px] text-white/50">
+                    {activeSlide.title}
+                  </div>
+                  <div className="absolute bottom-3.5 right-4 z-20 font-mono text-[10.5px] text-white/40">
+                    16:9 · 60FPS
+                  </div>
+
+                  <div className="relative z-10 h-full w-full flex items-center justify-center px-6 sm:px-12 text-center">
+                    {clearText ? (
+                      <span className="font-mono text-[11px] uppercase tracking-widest text-white/50">
+                        {t.stageCleared}
+                      </span>
+                    ) : (
+                      <div key={activeSlide.id} className="space-y-1.5 sm:space-y-2.5 animate-fade-in">
+                        {activeSlide.lines.map((line, i) => (
+                          <p
+                            key={i}
+                            className={`text-white leading-snug drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] ${
+                              activeSlide.italic
+                                ? 'font-brush italic font-semibold text-xl sm:text-3xl md:text-[34px]'
+                                : 'font-semibold text-base sm:text-2xl md:text-[26px] tracking-tight'
+                            }`}
+                          >
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Tactile Keyboard Shortcut Keycaps */}
-                <div className="hidden md:flex items-center gap-4 text-[11px] text-neutral-500">
-                  <span>{t.stagePrompt}</span>
-                  <div className="flex items-center gap-1.5 text-neutral-400">
-                    <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                      ←
-                    </kbd>
-                    <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                      →
-                    </kbd>
-                    <kbd className="px-1.5 py-0.5 rounded border border-white/[0.14] bg-white/[0.04] text-[10px]">
-                      C
-                    </kbd>
+                {/* Clean Unboxed Control Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[12px]">
+                  <div className="inline-flex items-center border border-white/[0.12] rounded-md overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClearText(false)}
+                      className={`px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+                        !clearText
+                          ? 'bg-white text-black'
+                          : 'text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      {t.stageBtnLyrics}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setClearText(true)}
+                      className={`px-3.5 py-1.5 font-medium border-l border-white/[0.12] transition-colors cursor-pointer ${
+                        clearText
+                          ? 'bg-white text-black'
+                          : 'text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      {t.stageBtnClear}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {DEMO_BACKDROPS.map((bg) => (
+                      <button
+                        key={bg.id}
+                        type="button"
+                        onClick={() => setActiveBackdropId(bg.id)}
+                        className={`px-3 py-1.5 rounded-md font-mono text-[11px] border transition-colors cursor-pointer ${
+                          activeBackdrop.id === bg.id
+                            ? 'border-white/50 bg-white/[0.1] text-white'
+                            : 'border-white/[0.08] text-neutral-400 hover:text-white hover:border-white/25'
+                        }`}
+                      >
+                        {bg.name}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12">
-                {/* 16:9 Live Projector Canvas */}
-                <div className="lg:col-span-8 p-4 sm:p-6 lg:border-r border-white/[0.08] flex flex-col gap-4">
-                  <div className="relative aspect-video w-full overflow-hidden border border-white/[0.1] bg-black">
-                    {DEMO_BACKDROPS.map((bg) => (
-                      <div
-                        key={bg.id}
-                        className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
-                        style={{
-                          background: bg.background,
-                          opacity: activeBackdrop.id === bg.id ? 1 : 0,
-                        }}
-                      />
-                    ))}
-
-                    <div className="absolute bottom-3 left-4 z-20 font-mono text-[10.5px] text-white/50">
-                      {activeSlide.title}
-                    </div>
-                    <div className="absolute bottom-3 right-4 z-20 font-mono text-[10.5px] text-white/40">
-                      16:9 · 60FPS
-                    </div>
-
-                    <div className="relative z-10 h-full w-full flex items-center justify-center px-6 sm:px-12 text-center">
-                      {clearText ? (
-                        <span className="font-mono text-[11px] uppercase tracking-widest text-white/50">
-                          {t.stageCleared}
-                        </span>
-                      ) : (
-                        <div key={activeSlide.id} className="space-y-1.5 sm:space-y-2.5 animate-fade-in">
-                          {activeSlide.lines.map((line, i) => (
-                            <p
-                              key={i}
-                              className={`text-white leading-snug drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] ${
-                                activeSlide.italic
-                                  ? 'font-brush italic font-semibold text-xl sm:text-3xl md:text-[34px]'
-                                  : 'font-semibold text-base sm:text-2xl md:text-[26px] tracking-tight'
-                              }`}
-                            >
-                              {line}
-                            </p>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Control Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[12px]">
-                    <div className="inline-flex items-center border border-white/[0.12] rounded-md overflow-hidden">
+              {/* Open Slide Queue List (No Outer Card Box) */}
+              <div className="lg:col-span-4 flex flex-col justify-between gap-6">
+                <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                  {DEMO_SLIDES.map((slide, idx) => {
+                    const isActive = idx === activeSlideIdx && !clearText;
+                    return (
                       <button
-                        type="button"
-                        onClick={() => setClearText(false)}
-                        className={`px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
-                          !clearText
-                            ? 'bg-white text-black'
-                            : 'text-neutral-400 hover:text-white'
-                        }`}
-                      >
-                        {t.stageBtnLyrics}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setClearText(true)}
-                        className={`px-3.5 py-1.5 font-medium border-l border-white/[0.12] transition-colors cursor-pointer ${
-                          clearText
-                            ? 'bg-white text-black'
-                            : 'text-neutral-400 hover:text-white'
-                        }`}
-                      >
-                        {t.stageBtnClear}
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {DEMO_BACKDROPS.map((bg) => (
-                        <button
-                          key={bg.id}
-                          type="button"
-                          onClick={() => setActiveBackdropId(bg.id)}
-                          className={`px-3 py-1.5 rounded-md font-mono text-[11px] border transition-colors cursor-pointer ${
-                            activeBackdrop.id === bg.id
-                              ? 'border-white/50 bg-white/[0.1] text-white'
-                              : 'border-white/[0.08] text-neutral-400 hover:text-white hover:border-white/25'
-                          }`}
-                        >
-                          {bg.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Slide Queue & Next-Up Preview Rail */}
-                <div className="lg:col-span-4 border-t lg:border-t-0 border-white/[0.08] flex flex-col justify-between bg-[#0a0b0e]">
-                  <div className="divide-y divide-white/[0.08]">
-                    {DEMO_SLIDES.map((slide, idx) => {
-                      const isActive = idx === activeSlideIdx && !clearText;
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          onClick={() => {
-                            setActiveSlideIdx(idx);
-                            setClearText(false);
-                          }}
-                          className={`w-full text-left px-5 py-4 transition-colors cursor-pointer ${
-                            isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] mb-1.5">
-                            <span className={isActive ? 'text-white' : 'text-neutral-500'}>
-                              {slide.num} — {slide.label}
-                            </span>
-                            {isActive ? (
-                              <span className="text-emerald-400">ON AIR</span>
-                            ) : (
-                              <span className="text-neutral-600">{slide.meta}</span>
-                            )}
-                          </div>
-                          <div className="text-[14px] font-medium text-white truncate">
-                            {slide.title}
-                          </div>
-                          <p className="mt-1 text-[12.5px] text-neutral-500 line-clamp-2 leading-relaxed">
-                            {slide.lines[0]} / {slide.lines[1]}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Next-Up Cue + Studio Entry */}
-                  <div className="p-5 border-t border-white/[0.08] bg-[#08090b] space-y-4">
-                    <div className="flex items-center justify-between gap-3 text-[11.5px]">
-                      <span className="font-mono uppercase tracking-wider text-neutral-500">
-                        {t.stageNextUp}
-                      </span>
-                      <button
+                        key={slide.id}
                         type="button"
                         onClick={() => {
+                          setActiveSlideIdx(idx);
                           setClearText(false);
-                          setActiveSlideIdx((prev) => (prev + 1) % DEMO_SLIDES.length);
                         }}
-                        className="text-neutral-300 hover:text-white truncate cursor-pointer transition-colors"
+                        className={`w-full text-left py-4 px-2.5 transition-colors cursor-pointer ${
+                          isActive ? 'bg-white/[0.05]' : 'hover:bg-white/[0.025]'
+                        }`}
                       >
-                        {nextSlide.num} · {nextSlide.title} →
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] mb-1.5">
+                          <span className={isActive ? 'text-white' : 'text-neutral-500'}>
+                            {slide.num} — {slide.label}
+                          </span>
+                          {isActive ? (
+                            <span className="text-emerald-400">ON AIR</span>
+                          ) : (
+                            <span className="text-neutral-600">{slide.meta}</span>
+                          )}
+                        </div>
+                        <div className="text-[14.5px] font-medium text-white truncate">
+                          {slide.title}
+                        </div>
+                        <p className="mt-1 text-[12.5px] text-neutral-500 line-clamp-2 leading-relaxed">
+                          {slide.lines[0]} / {slide.lines[1]}
+                        </p>
                       </button>
-                    </div>
+                    );
+                  })}
+                </div>
 
-                    <div className="flex flex-col gap-2">
-                      <Link
-                        href="/studio/?auth=signup"
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-white hover:bg-neutral-200 px-4 py-2.5 text-[13px] font-semibold text-black transition-colors"
-                      >
-                        <span>{t.ctaSignup}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        href="/studio/"
-                        className="w-full inline-flex items-center justify-center rounded-md border border-white/[0.12] hover:border-white/30 px-4 py-2 text-[12.5px] font-medium text-neutral-300 hover:text-white transition-colors"
-                      >
-                        {t.ctaGuest}
-                      </Link>
-                    </div>
+                {/* Next-Up Cue + Studio Entry */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3 text-[12px]">
+                    <span className="font-mono uppercase tracking-wider text-neutral-500">
+                      {t.stageNextUp}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClearText(false);
+                        setActiveSlideIdx((prev) => (prev + 1) % DEMO_SLIDES.length);
+                      }}
+                      className="text-neutral-300 hover:text-white truncate cursor-pointer transition-colors"
+                    >
+                      {nextSlide.num} · {nextSlide.title} →
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    <Link
+                      href="/studio/?auth=signup"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-white hover:bg-neutral-200 px-4 py-2.5 text-[13px] font-semibold text-black transition-colors"
+                    >
+                      <span>{t.ctaSignup}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <Link
+                      href="/studio/"
+                      className="w-full inline-flex items-center justify-center rounded-md border border-white/[0.14] hover:border-white/35 px-4 py-2 text-[12.5px] font-medium text-neutral-300 hover:text-white transition-colors"
+                    >
+                      {t.ctaGuest}
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -924,159 +891,150 @@ export const WorshellLandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* CAPABILITIES SECTION — 2 FEATURED SCHEMATIC PANELS + 4 ARCHITECTURAL CELLS */}
+        {/* CAPABILITIES SECTION — OPEN EDITORIAL FLOW (NO WRAPPING CARDS) */}
         <section
           id="features"
-          className="relative border-t border-white/[0.08] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 lg:py-32"
+          className="border-t border-white/[0.07] py-20 sm:py-28 lg:py-32"
         >
-          <CornerCrosshair position="tl" />
-          <CornerCrosshair position="tr" />
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end mb-14 sm:mb-16">
-            <div className="lg:col-span-7">
-              <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
-                {t.specLabel}
-              </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
-                {t.specHeading}
-              </h2>
-            </div>
-            <div className="lg:col-span-5">
-              <p className="text-[15px] leading-relaxed text-neutral-400">{t.specSub}</p>
-            </div>
-          </div>
-
-          {/* Top 2 Featured Panels with Authentic Monochrome UI Schematics */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 border border-white/[0.08] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] bg-[#0b0c10]/70">
-            {/* Featured 01: Dual-Screen Signal Schematic */}
-            <div className="p-6 sm:p-9 flex flex-col justify-between gap-8">
-              <div>
-                <span className="font-mono text-[11px] text-neutral-500">01</span>
-                <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
-                  {t.featuredDualTitle}
-                </h3>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
-                  {t.featuredDualDesc}
+          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end mb-16 sm:mb-20">
+              <div className="lg:col-span-7">
+                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
+                  {t.specLabel}
                 </p>
+                <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
+                  {t.specHeading}
+                </h2>
               </div>
-
-              {/* Clean Technical Dual-Monitor Diagram */}
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 pt-2">
-                <div className="border border-white/[0.1] bg-[#08090b] p-3.5 space-y-2.5">
-                  <div className="font-mono text-[9.5px] tracking-wider text-neutral-500">
-                    {t.featuredDualMon1}
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 h-16">
-                    <div className="border border-white/[0.08] bg-white/[0.03] p-1.5 space-y-1">
-                      <div className="h-1 w-4/5 bg-white/25" />
-                      <div className="h-1 w-3/5 bg-white/15" />
-                      <div className="h-1 w-4/5 bg-white/15" />
-                    </div>
-                    <div className="col-span-2 border border-sky-400/35 bg-sky-500/[0.08] flex items-center justify-center">
-                      <span className="font-mono text-[9px] text-sky-300">LIVE</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex sm:flex-col items-center justify-center gap-1.5 py-1">
-                  <span className="h-px w-6 sm:w-px sm:h-4 bg-white/20" />
-                  <span className="font-mono text-[9.5px] tracking-wider text-neutral-400 px-2 py-0.5 border border-white/[0.1] bg-[#08090b] whitespace-nowrap">
-                    {t.featuredDualCable}
-                  </span>
-                  <span className="h-px w-6 sm:w-px sm:h-4 bg-white/20" />
-                </div>
-
-                <div className="border border-emerald-500/35 bg-[#08090b] p-3.5 space-y-2.5">
-                  <div className="font-mono text-[9.5px] tracking-wider text-emerald-400">
-                    {t.featuredDualMon2}
-                  </div>
-                  <div
-                    className="h-16 border border-white/[0.08] flex flex-col items-center justify-center px-2 text-center"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse 80% 70% at 50% 0%, rgba(56,189,248,0.28), transparent 70%), #071020',
-                    }}
-                  >
-                    <span className="text-[10.5px] font-semibold text-white leading-tight">
-                      Bapa Engkau sungguh baik
-                    </span>
-                    <span className="text-[9.5px] text-white/70 mt-0.5">
-                      Kasih-Mu melimpah di hidupku
-                    </span>
-                  </div>
-                </div>
+              <div className="lg:col-span-5">
+                <p className="text-[15px] leading-relaxed text-neutral-400">{t.specSub}</p>
               </div>
             </div>
 
-            {/* Featured 02: Instant Search & Scripture Lookup Visual */}
-            <div className="p-6 sm:p-9 flex flex-col justify-between gap-8">
-              <div>
-                <span className="font-mono text-[11px] text-neutral-500">02</span>
-                <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
-                  {t.featuredSearchTitle}
-                </h3>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
-                  {t.featuredSearchDesc}
-                </p>
-              </div>
-
-              {/* Clean Mini Command Search Preview */}
-              <div className="border border-white/[0.1] bg-[#08090b] divide-y divide-white/[0.07]">
-                <div className="px-3.5 py-2.5 flex items-center justify-between text-[12px]">
-                  <span className="font-mono text-white">
-                    {t.featuredSearchPlaceholder}
-                    <span className="inline-block w-1.5 h-3.5 bg-sky-400 ml-0.5 align-middle animate-pulse" />
-                  </span>
-                  <span className="font-mono text-[10px] text-neutral-500">3 HASIL</span>
-                </div>
-                <div className="px-3.5 py-2 flex items-center justify-between text-[12px] bg-white/[0.04]">
-                  <span className="text-white font-medium">Kasih Setia-Mu</span>
-                  <span className="font-mono text-[10px] text-neutral-400">PUJIAN · OFFLINE</span>
-                </div>
-                <div className="px-3.5 py-2 flex items-center justify-between text-[12px]">
-                  <span className="text-neutral-300">Besar Setia-Mu (Great Is Thy Faithfulness)</span>
-                  <span className="font-mono text-[10px] text-neutral-500">HIMNE</span>
-                </div>
-                <div className="px-3.5 py-2 flex items-center justify-between text-[12px]">
-                  <span className="text-neutral-300">Mazmur 23:1–6</span>
-                  <span className="font-mono text-[10px] text-neutral-500">ALKITAB · TB</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom 4 Architectural Cells */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-x border-b border-white/[0.08] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
-            {t.capabilities.map((cap) => (
-              <div
-                key={cap.num}
-                className="p-6 sm:p-8 hover:bg-white/[0.02] transition-colors flex flex-col justify-between"
-              >
+            {/* Top 2 Featured Highlights — Open Two-Column Split */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 pb-16 sm:pb-20">
+              {/* Featured 01: Dual-Screen Signal Schematic */}
+              <div className="flex flex-col justify-between gap-8">
                 <div>
+                  <span className="font-mono text-[11px] text-sky-400">01</span>
+                  <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                    {t.featuredDualTitle}
+                  </h3>
+                  <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
+                    {t.featuredDualDesc}
+                  </p>
+                </div>
+
+                {/* Clean Technical Dual-Monitor Diagram */}
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 pt-2">
+                  <div className="rounded-lg border border-white/[0.1] bg-white/[0.02] p-3.5 space-y-2.5">
+                    <div className="font-mono text-[9.5px] tracking-wider text-neutral-500">
+                      {t.featuredDualMon1}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 h-16">
+                      <div className="rounded-xs border border-white/[0.08] bg-white/[0.03] p-1.5 space-y-1">
+                        <div className="h-1 w-4/5 bg-white/25" />
+                        <div className="h-1 w-3/5 bg-white/15" />
+                        <div className="h-1 w-4/5 bg-white/15" />
+                      </div>
+                      <div className="col-span-2 rounded-xs border border-sky-400/35 bg-sky-500/[0.08] flex items-center justify-center">
+                        <span className="font-mono text-[9px] text-sky-300">LIVE</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex sm:flex-col items-center justify-center gap-1.5 py-1">
+                    <span className="h-px w-6 sm:w-px sm:h-4 bg-white/20" />
+                    <span className="font-mono text-[9.5px] tracking-wider text-neutral-400 whitespace-nowrap">
+                      {t.featuredDualCable}
+                    </span>
+                    <span className="h-px w-6 sm:w-px sm:h-4 bg-white/20" />
+                  </div>
+
+                  <div className="rounded-lg border border-emerald-500/35 bg-white/[0.02] p-3.5 space-y-2.5">
+                    <div className="font-mono text-[9.5px] tracking-wider text-emerald-400">
+                      {t.featuredDualMon2}
+                    </div>
+                    <div
+                      className="h-16 rounded-xs border border-white/[0.08] flex flex-col items-center justify-center px-2 text-center"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 80% 70% at 50% 0%, rgba(56,189,248,0.28), transparent 70%), #071020',
+                      }}
+                    >
+                      <span className="text-[10.5px] font-semibold text-white leading-tight">
+                        Bapa Engkau sungguh baik
+                      </span>
+                      <span className="text-[9.5px] text-white/70 mt-0.5">
+                        Kasih-Mu melimpah di hidupku
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Featured 02: Instant Search & Scripture Lookup Visual */}
+              <div className="flex flex-col justify-between gap-8">
+                <div>
+                  <span className="font-mono text-[11px] text-sky-400">02</span>
+                  <h3 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                    {t.featuredSearchTitle}
+                  </h3>
+                  <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
+                    {t.featuredSearchDesc}
+                  </p>
+                </div>
+
+                {/* Clean Minimal Search Preview */}
+                <div className="rounded-lg border border-white/[0.1] bg-white/[0.02] divide-y divide-white/[0.07]">
+                  <div className="px-4 py-2.5 flex items-center justify-between text-[12px]">
+                    <span className="font-mono text-white">
+                      {t.featuredSearchPlaceholder}
+                      <span className="inline-block w-1.5 h-3.5 bg-sky-400 ml-0.5 align-middle animate-pulse" />
+                    </span>
+                    <span className="font-mono text-[10px] text-neutral-500">3 HASIL</span>
+                  </div>
+                  <div className="px-4 py-2.5 flex items-center justify-between text-[12.5px] bg-white/[0.04]">
+                    <span className="text-white font-medium">Kasih Setia-Mu</span>
+                    <span className="font-mono text-[10px] text-neutral-400">PUJIAN · OFFLINE</span>
+                  </div>
+                  <div className="px-4 py-2.5 flex items-center justify-between text-[12.5px]">
+                    <span className="text-neutral-300">Besar Setia-Mu (Great Is Thy Faithfulness)</span>
+                    <span className="font-mono text-[10px] text-neutral-500">HIMNE</span>
+                  </div>
+                  <div className="px-4 py-2.5 flex items-center justify-between text-[12.5px]">
+                    <span className="text-neutral-300">Mazmur 23:1–6</span>
+                    <span className="font-mono text-[10px] text-neutral-500">ALKITAB · TB</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom 4 Capabilities — Open Borderless Columns */}
+            <div className="pt-14 sm:pt-16 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-10">
+              {t.capabilities.map((cap) => (
+                <div key={cap.num}>
                   <span className="font-mono text-[11px] text-neutral-500">{cap.num}</span>
-                  <h3 className="mt-3.5 text-[16px] font-semibold tracking-tight text-white">
+                  <h3 className="mt-3 text-[16px] font-semibold tracking-tight text-white">
                     {cap.title}
                   </h3>
-                  <p className="mt-2.5 text-[13.5px] leading-[1.65] text-neutral-400">
+                  <p className="mt-2.5 text-[13.5px] leading-[1.7] text-neutral-400">
                     {cap.desc}
                   </p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* WINDOWS DESKTOP (.EXE) & INSTALLATION GUIDE */}
+        {/* WINDOWS DESKTOP (.EXE) & INSTALLATION GUIDE — OPEN EDITORIAL SPLIT */}
         <section
           id="install-exe"
-          className="relative border-t border-white/[0.08] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 lg:py-32"
+          className="border-t border-white/[0.07] py-20 sm:py-28 lg:py-32"
         >
-          <CornerCrosshair position="tl" />
-          <CornerCrosshair position="tr" />
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            {/* Left Column: Overview + Technical Spec Table + Download */}
-            <div className="lg:col-span-5 space-y-7">
+          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            {/* Left Column: Overview + Open Spec Lines + Download */}
+            <div className="lg:col-span-5 space-y-8">
               <div>
                 <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500">
                   {t.installKicker}
@@ -1087,10 +1045,10 @@ export const WorshellLandingPage: React.FC = () => {
                 <p className="mt-4 text-[15px] leading-[1.7] text-neutral-400">{t.installIntro}</p>
               </div>
 
-              {/* Clean Architectural Spec Sheet */}
-              <dl className="border border-white/[0.08] bg-[#0b0c10]/80 divide-y divide-white/[0.07] text-[13px]">
+              {/* Open Spec Rows (No Outer Box) */}
+              <dl className="border-y border-white/[0.08] divide-y divide-white/[0.07] text-[13px]">
                 {t.installSpecs.map((row) => (
-                  <div key={row.key} className="px-4 py-3 flex items-center justify-between gap-4">
+                  <div key={row.key} className="py-3 flex items-center justify-between gap-4">
                     <dt className="font-mono text-[11px] uppercase tracking-wider text-neutral-500">
                       {row.key}
                     </dt>
@@ -1110,8 +1068,8 @@ export const WorshellLandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Spacious Numbered Installation Steps */}
-            <div className="lg:col-span-7 border border-white/[0.08] bg-[#0b0c10]/60 p-6 sm:p-9">
+            {/* Right Column: Open Numbered Steps (No Outer Card Box) */}
+            <div className="lg:col-span-7 lg:pl-6">
               <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-neutral-500 pb-5 border-b border-white/[0.08]">
                 {t.installStepsLabel}
               </p>
@@ -1122,7 +1080,7 @@ export const WorshellLandingPage: React.FC = () => {
                     key={step.num}
                     className="py-6 sm:py-7 grid grid-cols-[2.5rem_1fr] gap-4 items-baseline"
                   >
-                    <span className="font-mono text-[12px] text-neutral-500">{step.num}</span>
+                    <span className="font-mono text-[12px] text-sky-400">{step.num}</span>
                     <div>
                       <h3 className="text-[16px] font-semibold text-white">{step.title}</h3>
                       <p className="mt-2 text-[14px] leading-[1.7] text-neutral-400">{step.desc}</p>
@@ -1131,7 +1089,7 @@ export const WorshellLandingPage: React.FC = () => {
                 ))}
               </ol>
 
-              <div className="mt-2 pt-5 border-t border-white/[0.08] text-[13px] leading-relaxed text-neutral-400">
+              <div className="pt-5 border-t border-white/[0.08] text-[13px] leading-relaxed text-neutral-400">
                 {t.installSyncNote}
               </div>
             </div>
@@ -1139,11 +1097,8 @@ export const WorshellLandingPage: React.FC = () => {
         </section>
 
         {/* QUIET EDITORIAL CLOSING BAND */}
-        <section className="relative border-t border-white/[0.08] px-5 sm:px-8 lg:px-12 py-20 sm:py-24">
-          <CornerCrosshair position="tl" />
-          <CornerCrosshair position="tr" />
-
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <section className="border-t border-white/[0.07] py-20 sm:py-24">
+          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
             <div className="max-w-xl">
               <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.03em] text-white">
                 {t.closingTitle}
@@ -1172,10 +1127,11 @@ export const WorshellLandingPage: React.FC = () => {
 
       {/* MINIMALIST FOOTER */}
       <footer className="relative z-10 border-t border-white/[0.08]">
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-neutral-500">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-neutral-500">
           <div className="flex items-center gap-2.5">
             <WorshellLogo className="h-6 w-6 rounded" />
-            <span className="text-neutral-300 font-medium">Worshell</span>
+            <span className="text-neutral-200 font-semibold">Worshell</span>
+            <span className="text-[10px] font-bold tracking-widest text-sky-400">MULTIMEDIA</span>
             <span>·</span>
             <span>{t.footerAuthor}</span>
           </div>
