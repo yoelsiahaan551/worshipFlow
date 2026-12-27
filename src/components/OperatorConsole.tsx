@@ -147,6 +147,7 @@ import { CloudSyncModal } from '@/components/CloudSyncModal';
 import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { ExportModal } from '@/components/ExportModal';
 import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
+import { MobileStudioNotice } from '@/components/MobileStudioNotice';
 import { ExportScope } from '@/lib/exportUtils';
 import { AppLanguage, LANG_STORAGE_KEY, UI_TEXT } from '@/lib/i18n';
 import { WorshellLogo } from '@/components/WorshellLogo';
@@ -7628,6 +7629,9 @@ export const OperatorConsole: React.FC = () => {
           }}
         />
       )}
+
+      {/* MOBILE DESKTOP-RECOMMENDED NOTICE (ALLOWS PREP MODE ON PHONE) */}
+      <MobileStudioNotice lang={lang} disabled={isDesktopApp || cloudModalOpen} />
 
       {/* TOAST NOTIFICATION */}
       {toast && (
