@@ -14,10 +14,6 @@
     --font-handwriting: "Caveat", cursive;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
-
   html,
   body {
     font-family: var(--font-sans);

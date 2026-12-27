@@ -379,7 +379,7 @@ export const WorshellLandingPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Silky cubic ease-in-out smooth scroll animation for navbar & anchor clicks
+  // Instant-start native GPU-composited smooth scroll (no rAF/CSS conflict or delay)
   const smoothScrollTo = useCallback((e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
@@ -387,28 +387,9 @@ export const WorshellLandingPage: React.FC = () => {
     if (!target) return;
 
     const headerOffset = 72;
-    const startY = window.scrollY;
     const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerOffset);
-    const distance = targetY - startY;
-    const duration = Math.min(820, Math.max(460, Math.abs(distance) * 0.45));
-    let startTime: number | null = null;
-
-    const easeInOutCubic = (x: number) =>
-      x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-
-    const step = (timestamp: number) => {
-      if (startTime === null) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-      const progress = Math.min(1, elapsed / duration);
-      window.scrollTo(0, startY + distance * easeInOutCubic(progress));
-      if (progress < 1) {
-        window.requestAnimationFrame(step);
-      } else {
-        window.history.replaceState(null, '', `#${sectionId}`);
-      }
-    };
-
-    window.requestAnimationFrame(step);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+    window.history.replaceState(null, '', `#${sectionId}`);
   }, []);
 
   const switchLang = (next: AppLanguage) => {
@@ -440,15 +421,15 @@ export const WorshellLandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#08090b] text-neutral-100 selection:bg-white selection:text-black relative overflow-x-clip">
-      {/* Subtle Architectural Micro-Dot Grid & Soft Top Backlight */}
+      {/* Subtle Architectural Micro-Dot Grid & Soft Top Backlight (scroll-friendly, non-fixed) */}
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[780px] z-0"
         style={{
           backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.065) 1px, transparent 1px), radial-gradient(ellipse 75% 40% at 50% 0%, rgba(56,189,248,0.09), transparent 70%)',
+            'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), radial-gradient(ellipse 75% 55% at 50% 0%, rgba(56,189,248,0.08), transparent 72%)',
           backgroundSize: '28px 28px, 100% 100%',
-          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0.12) 100%)',
+          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%)',
         }}
       />
 
