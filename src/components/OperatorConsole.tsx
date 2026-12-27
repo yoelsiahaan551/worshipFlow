@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Search,
   MonitorPlay,
@@ -225,6 +226,7 @@ type ExtendedScreen = Screen & {
 };
 
 export const OperatorConsole: React.FC = () => {
+  const router = useRouter();
   // Theme (Dark / Light mode for Multimedia comfort) & Language (ID / EN)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [lang, setLang] = useState<AppLanguage>('id');
@@ -331,6 +333,7 @@ export const OperatorConsole: React.FC = () => {
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [installExeConfirmOpen, setInstallExeConfirmOpen] = useState(false);
   const [cloudInitialAuthMode, setCloudInitialAuthMode] = useState<'login' | 'signup'>('login');
+  const [openedAuthFromLanding, setOpenedAuthFromLanding] = useState(false);
   const authPromptFromQueryRef = useRef(false);
   const [churchLabel, setChurchLabel] = useState('Gereja Saya');
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
@@ -669,6 +672,7 @@ export const OperatorConsole: React.FC = () => {
         const authParam = params.get('auth');
         if (authParam === 'signup' || authParam === 'login') {
           setCloudInitialAuthMode(authParam);
+          setOpenedAuthFromLanding(true);
           setCloudModalOpen(true);
           authPromptFromQueryRef.current = true;
           params.delete('auth');
@@ -3023,7 +3027,12 @@ export const OperatorConsole: React.FC = () => {
       }
       if (e.key === 'Escape' && cloudModalOpen) {
         e.preventDefault();
-        setCloudModalOpen(false);
+        if (openedAuthFromLanding && !isDesktopApp && !cloudUser) {
+          router.push('/');
+        } else {
+          setOpenedAuthFromLanding(false);
+          setCloudModalOpen(false);
+        }
         return;
       }
       if (e.key === 'Escape' && openTopMenu) {
@@ -3116,6 +3125,10 @@ export const OperatorConsole: React.FC = () => {
     editingSong,
     easyWorshipModalOpen,
     cloudModalOpen,
+    openedAuthFromLanding,
+    isDesktopApp,
+    cloudUser,
+    router,
     openTopMenu,
     songs,
     scheduleIds,
@@ -4879,6 +4892,8 @@ export const OperatorConsole: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setOpenTopMenu(null);
+                              setOpenedAuthFromLanding(false);
+                              setCloudInitialAuthMode('login');
                               setCloudModalOpen(true);
                             }}
                             className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
@@ -5074,7 +5089,11 @@ export const OperatorConsole: React.FC = () => {
           {/* Account / Worshell Cloud Profile Avatar Button */}
           <button
             type="button"
-            onClick={() => setCloudModalOpen(true)}
+            onClick={() => {
+              setOpenedAuthFromLanding(false);
+              setCloudInitialAuthMode('login');
+              setCloudModalOpen(true);
+            }}
             aria-label={
               cloudUser
                 ? `Akun Cloud: ${churchLabel || 'Gereja Saya'}`
@@ -7568,7 +7587,16 @@ export const OperatorConsole: React.FC = () => {
           onRefreshCentral={() => handleRefreshCentral(false)}
           onSignedIn={handleCloudSignedIn}
           onSignedOut={handleCloudSignedOut}
-          onClose={() => setCloudModalOpen(false)}
+          onBack={
+            openedAuthFromLanding && !isDesktopApp && !cloudUser
+              ? () => router.push('/')
+              : undefined
+          }
+          onClose={() => {
+            setOpenedAuthFromLanding(false);
+            authPromptFromQueryRef.current = false;
+            setCloudModalOpen(false);
+          }}
         />
       )}
 

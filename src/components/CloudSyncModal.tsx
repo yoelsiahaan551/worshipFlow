@@ -59,6 +59,7 @@ interface CloudSyncModalProps {
   onSignedIn: (user: User) => Promise<void>;
   onSignedOut: () => void;
   onClose: () => void;
+  onBack?: () => void;
   initialAuthMode?: 'login' | 'signup';
 }
 
@@ -85,6 +86,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   onSignedIn,
   onSignedOut,
   onClose,
+  onBack,
   initialAuthMode = 'login',
 }) => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialAuthMode);
@@ -1095,8 +1097,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         <div className="relative space-y-6">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Kembali ke Studio"
+            onClick={onBack ?? onClose}
+            aria-label={onBack ? 'Kembali ke Halaman Depan' : 'Kembali ke Studio'}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -1196,8 +1198,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         <div className="shrink-0 flex lg:hidden items-center justify-between gap-3 px-5 sm:px-8 py-4 border-b border-slate-200/80 dark:border-neutral-900">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Kembali ke Studio"
+            onClick={onBack ?? onClose}
+            aria-label={onBack ? 'Kembali ke Halaman Depan' : 'Kembali ke Studio'}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
