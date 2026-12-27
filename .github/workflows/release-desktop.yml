@@ -54,11 +54,13 @@ jobs:
           gh release view $tag 2>$null | Out-Null
           $releaseExists = ($LASTEXITCODE -eq 0)
           $ErrorActionPreference = 'Stop'
+          $releaseNotes = "Installer resmi Worshell Multimedia untuk Windows. Mendukung layar proyektor Monitor 2 otomatis fullscreen, 4.283+ lirik lagu & kidung, Alkitab 66 kitab, PPT & media."
           if ($releaseExists) {
             gh release upload $tag $exe --clobber
+            gh release edit $tag --notes $releaseNotes
           } else {
             gh release create $tag $exe `
               --title "Worshell Multimedia $tag" `
-              --notes "Installer resmi Worshell Multimedia untuk Windows. Mendukung layar proyektor Monitor 2 otomatis fullscreen (seperti EasyWorship), 4.283+ lirik lagu & kidung, Alkitab 66 kitab, PPT & media." `
+              --notes $releaseNotes `
               --latest
           }

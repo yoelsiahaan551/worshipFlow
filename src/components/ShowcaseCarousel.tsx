@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AppLanguage } from '@/lib/i18n';
 
 interface ShowcaseSlide {
@@ -118,36 +119,56 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({ lang }) => {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* Clean Auto-Sliding 16:9 Real Screenshot Reel (Swipeable, Zero Overlay Buttons) */}
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        style={{ touchAction: 'pan-y' }}
-        className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 select-none cursor-grab active:cursor-grabbing"
-      >
+      {/* Clean Auto-Sliding 16:9 Real Screenshot Reel with Minimal Left/Right Arrows */}
+      <div className="relative group">
         <div
-          className={`flex h-full w-full ${
-            isDragging ? '' : 'transition-transform duration-700 ease-out'
-          }`}
-          style={{
-            transform: `translate3d(calc(-${index * 100}% + ${dragOffsetPx}px), 0, 0)`,
-          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          style={{ touchAction: 'pan-y' }}
+          className="relative aspect-video w-full rounded-xl overflow-hidden bg-black ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 select-none cursor-grab active:cursor-grabbing"
         >
-          {SLIDES.map((slide, i) => (
-            <div key={slide.num} className="w-full h-full shrink-0 relative">
-              <img
-                src={slide.src}
-                alt={isEn ? slide.altEn : slide.altId}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                draggable={false}
-                className="w-full h-full object-contain"
-              />
-            </div>
-          ))}
+          <div
+            className={`flex h-full w-full ${
+              isDragging ? '' : 'transition-transform duration-700 ease-out'
+            }`}
+            style={{
+              transform: `translate3d(calc(-${index * 100}% + ${dragOffsetPx}px), 0, 0)`,
+            }}
+          >
+            {SLIDES.map((slide, i) => (
+              <div key={slide.num} className="w-full h-full shrink-0 relative">
+                <img
+                  src={slide.src}
+                  alt={isEn ? slide.altEn : slide.altId}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable={false}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ))}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
+          aria-label={isEn ? 'Previous screenshot' : 'Gambar sebelumnya'}
+          className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center backdrop-blur-sm transition-opacity sm:opacity-75 sm:group-hover:opacity-100 cursor-pointer"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIndex((prev) => (prev + 1) % SLIDES.length)}
+          aria-label={isEn ? 'Next screenshot' : 'Gambar berikutnya'}
+          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center backdrop-blur-sm transition-opacity sm:opacity-75 sm:group-hover:opacity-100 cursor-pointer"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
       </div>
 
       {/* Clean Auto-Updating Caption */}
