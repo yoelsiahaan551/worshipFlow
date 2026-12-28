@@ -31,23 +31,6 @@ const COPY = {
     ctaSignup: 'Daftar Akun Cloud',
     ctaGuest: 'Masuk Tanpa Akun',
     ctaExeLink: 'Unduh Windows (.exe)',
-    heroSteps: [
-      {
-        num: '01',
-        title: 'Susun Tata Ibadah',
-        desc: 'Siapkan urutan lagu, ayat Alkitab, dan media dari satu katalog terpadu yang tersinkron ke Cloud.',
-      },
-      {
-        num: '02',
-        title: 'Pisahkan Layar Proyektor',
-        desc: 'Kelola daftar lagu dan pencarian di layar operator tanpa mengganggu tampilan ibadah di layar jemaat.',
-      },
-      {
-        num: '03',
-        title: 'Tayangkan dengan Lancar',
-        desc: 'Atur perpindahan lirik, latar visual, dan sambutan dengan transisi halus — tetap stabil tanpa internet.',
-      },
-    ],
     demoKicker: 'PRATINJAU ASLI STUDIO',
     demoHeading: 'Lihat tampilan asli Worshell sebelum masuk.',
     demoDesc:
@@ -178,23 +161,6 @@ const COPY = {
     ctaSignup: 'Create Cloud Account',
     ctaGuest: 'Continue Without Account',
     ctaExeLink: 'Download Windows (.exe)',
-    heroSteps: [
-      {
-        num: '01',
-        title: 'Build the Service Flow',
-        desc: 'Organize worship songs, scripture, and stage media from one unified catalog with Cloud sync.',
-      },
-      {
-        num: '02',
-        title: 'Independent Dual-Output',
-        desc: 'Keep your operator console completely isolated from the full-screen congregation display.',
-      },
-      {
-        num: '03',
-        title: 'Seamless Live Execution',
-        desc: 'Drive lyrics, backdrops, and stage cues with smooth crossfade transitions — reliable offline.',
-      },
-    ],
     demoKicker: 'REAL STUDIO PREVIEW',
     demoHeading: 'See the real Worshell workspace before signing in.',
     demoDesc:
@@ -657,8 +623,8 @@ export const WorshellLandingPage: React.FC = () => {
       </div>
 
       <main className="relative z-10">
-        {/* CENTERED HERO + CLEAN 3-STEP HORIZONTAL WORKFLOW (NO EXTRA SCREEN, NO BOXES) */}
-        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 pt-16 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
+        {/* CENTERED HERO */}
+        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 pt-20 sm:pt-28 lg:pt-32 pb-20 sm:pb-28">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-bold tracking-[-0.035em] leading-[1.12] text-white">
               <span className="block">
@@ -689,33 +655,6 @@ export const WorshellLandingPage: React.FC = () => {
                 <Download className="h-3.5 w-3.5 text-sky-400" />
                 <span>{t.ctaExeLink}</span>
               </a>
-            </div>
-          </div>
-
-          {/* 3-Step Horizontal Flow — Clean Connecting Line */}
-          <div className="mx-auto max-w-[1040px] mt-16 sm:mt-24">
-            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
-              <div
-                aria-hidden
-                className="hidden md:block absolute top-4 left-[16.666%] right-[16.666%] h-px bg-gradient-to-r from-sky-400/20 via-sky-400/35 to-sky-400/20 pointer-events-none"
-              />
-
-              {t.heroSteps.map((step) => (
-                <div
-                  key={step.num}
-                  className="relative flex flex-col items-center text-center px-3"
-                >
-                  <div className="relative z-10 h-8 w-8 rounded-full border border-sky-400/40 bg-[#091120] flex items-center justify-center font-mono text-[11px] font-semibold text-sky-400">
-                    {step.num}
-                  </div>
-                  <h2 className="mt-4 text-[15.5px] font-semibold tracking-tight text-white">
-                    {step.title}
-                  </h2>
-                  <p className="mt-2 max-w-[280px] text-[13px] leading-[1.65] text-neutral-400">
-                    {step.desc}
-                  </p>
-                </div>
-              ))}
             </div>
           </div>
         </section>
