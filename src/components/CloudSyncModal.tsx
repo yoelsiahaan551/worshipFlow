@@ -118,6 +118,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [showCloudWorkspaceAsAdmin, setShowCloudWorkspaceAsAdmin] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || user) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('auth') && params.get('auth') !== authMode) {
+      params.set('auth', authMode);
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}?${params.toString()}${window.location.hash}`
+      );
+    }
+  }, [authMode, user]);
+
+  useEffect(() => {
     if (!otpStep) return;
     const id = window.setTimeout(() => {
       otpInputRefs.current[0]?.focus();

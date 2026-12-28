@@ -676,13 +676,6 @@ export const OperatorConsole: React.FC = () => {
           setOpenedAuthFromLanding(true);
           setCloudModalOpen(true);
           authPromptFromQueryRef.current = true;
-          params.delete('auth');
-          const remaining = params.toString();
-          window.history.replaceState(
-            null,
-            '',
-            `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`
-          );
         }
       }
     } catch {
@@ -1102,14 +1095,11 @@ export const OperatorConsole: React.FC = () => {
       if (!active) return;
       const user = data.session?.user ?? null;
       setCloudUserStable(user);
-      if (user && authPromptFromQueryRef.current) {
-        authPromptFromQueryRef.current = false;
-        setCloudModalOpen(false);
-      }
+      let admin = false;
       if (user && !cloudInitialPullDoneRef.current && !cloudPullInFlightRef.current) {
         cloudPullInFlightRef.current = true;
         try {
-          const admin = await checkIsCloudAdmin(user);
+          admin = await checkIsCloudAdmin(user);
           if (!active) return;
           setIsCloudAdmin(admin);
           await handlePullFromCloud(user, true);
@@ -1117,6 +1107,26 @@ export const OperatorConsole: React.FC = () => {
           cloudInitialPullDoneRef.current = true;
         } finally {
           cloudPullInFlightRef.current = false;
+        }
+      } else if (user) {
+        admin = await checkIsCloudAdmin(user);
+        if (!active) return;
+        setIsCloudAdmin(admin);
+      }
+      if (user && authPromptFromQueryRef.current && !admin) {
+        authPromptFromQueryRef.current = false;
+        setCloudModalOpen(false);
+        if (typeof window !== 'undefined') {
+          const p = new URLSearchParams(window.location.search);
+          if (p.has('auth')) {
+            p.delete('auth');
+            const rem = p.toString();
+            window.history.replaceState(
+              null,
+              '',
+              `${window.location.pathname}${rem ? `?${rem}` : ''}${window.location.hash}`
+            );
+          }
         }
       }
     });
@@ -7597,6 +7607,18 @@ export const OperatorConsole: React.FC = () => {
             setOpenedAuthFromLanding(false);
             authPromptFromQueryRef.current = false;
             setCloudModalOpen(false);
+            if (typeof window !== 'undefined') {
+              const p = new URLSearchParams(window.location.search);
+              if (p.has('auth')) {
+                p.delete('auth');
+                const rem = p.toString();
+                window.history.replaceState(
+                  null,
+                  '',
+                  `${window.location.pathname}${rem ? `?${rem}` : ''}${window.location.hash}`
+                );
+              }
+            }
           }}
         />
       )}
