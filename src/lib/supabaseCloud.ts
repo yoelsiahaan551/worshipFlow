@@ -276,3 +276,25 @@ export async function fetchPublicUsageStats(): Promise<PublicUsageStats | null> 
     return null;
   }
 }
+
+/**
+ * Records a Windows (.exe) installer download event into Supabase `public.download_events`.
+ * A private database trigger automatically updates `public.app_metrics (key='exe_downloads')`.
+ */
+export async function recordExeDownload(
+  source: 'landing' | 'studio' | 'web' = 'web',
+  version = '1.0.0'
+): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  try {
+    await client.from('download_events').insert({
+      platform: 'windows_exe',
+      version,
+      source,
+    });
+  } catch {
+    // Never block or interrupt the installer download on tracking errors
+  }
+}

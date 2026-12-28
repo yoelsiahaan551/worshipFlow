@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { Download, X } from 'lucide-react';
 import { AppLanguage } from '@/lib/i18n';
+import { recordExeDownload } from '@/lib/supabaseCloud';
 
 export const DESKTOP_EXE_DOWNLOAD_URL =
   'https://github.com/yoelsiahaan551/worshipFlow/releases/latest/download/Worshell-Setup-1.0.0.exe';
@@ -32,6 +33,12 @@ export const InstallExeConfirmModal: React.FC<InstallExeConfirmModalProps> = ({
   }, [onClose]);
 
   const handleConfirm = () => {
+    const source =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/studio')
+        ? 'studio'
+        : 'landing';
+    void recordExeDownload(source, '1.0.0');
+
     const link = document.createElement('a');
     link.href = DESKTOP_EXE_DOWNLOAD_URL;
     link.rel = 'noopener noreferrer';
@@ -78,8 +85,8 @@ export const InstallExeConfirmModal: React.FC<InstallExeConfirmModalProps> = ({
 
         <p className="mt-3 text-[13.5px] leading-relaxed text-neutral-300">
           {isEn
-            ? 'You are about to download the official Worshell Multimedia installer for Windows 10 / 11 (64-bit).'
-            : 'Anda akan mengunduh installer resmi Worshell Multimedia untuk Windows 10 / 11 (64-bit).'}
+            ? 'You are about to download the official Worshell Multimedia installer for Windows 10 / 11 (64-bit). Ready to use offline immediately — no account or login required.'
+            : 'Anda akan mengunduh installer resmi Worshell Multimedia untuk Windows 10 / 11 (64-bit). Langsung bisa dipakai offline tanpa perlu login atau membuat akun Cloud.'}
         </p>
 
         <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 space-y-1.5 text-[12px]">
