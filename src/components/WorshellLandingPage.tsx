@@ -676,10 +676,9 @@ export const WorshellLandingPage: React.FC = () => {
             <div className="mt-9 sm:mt-10 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 href="/studio/?mode=guest"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.3)] transition-all"
+                className="inline-flex items-center justify-center rounded-full bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.3)] transition-all"
               >
                 <span>{t.ctaGuest}</span>
-                <ArrowRight className="h-4 w-4" />
               </Link>
 
               <a
