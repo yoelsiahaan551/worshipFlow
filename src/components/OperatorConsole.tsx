@@ -335,7 +335,21 @@ export const OperatorConsole: React.FC = () => {
   const [isCloudAdmin, setIsCloudAdmin] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [guestBootLoading, setGuestBootLoading] = useState(false);
-  const handleGuestBootComplete = useCallback(() => setGuestBootLoading(false), []);
+  const handleGuestBootComplete = useCallback(() => {
+    setGuestBootLoading(false);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('mode')) {
+        params.delete('mode');
+        const remaining = params.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`
+        );
+      }
+    }
+  }, []);
   const [installExeConfirmOpen, setInstallExeConfirmOpen] = useState(false);
   const [cloudInitialAuthMode, setCloudInitialAuthMode] = useState<'login' | 'signup'>('login');
   const [openedAuthFromLanding, setOpenedAuthFromLanding] = useState(false);
@@ -683,13 +697,6 @@ export const OperatorConsole: React.FC = () => {
           authPromptFromQueryRef.current = true;
         } else if (modeParam === 'guest') {
           setGuestBootLoading(true);
-          params.delete('mode');
-          const remaining = params.toString();
-          window.history.replaceState(
-            null,
-            '',
-            `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`
-          );
         }
       }
     } catch {
@@ -1052,11 +1059,29 @@ export const OperatorConsole: React.FC = () => {
         setIsCloudAdmin(admin);
         await handlePullFromCloud(user, false);
         cloudInitialPullDoneRef.current = true;
+        if (!admin && openedAuthFromLanding) {
+          setOpenedAuthFromLanding(false);
+          authPromptFromQueryRef.current = false;
+          setCloudModalOpen(false);
+          setGuestBootLoading(true);
+          if (typeof window !== 'undefined') {
+            const p = new URLSearchParams(window.location.search);
+            if (p.has('auth')) {
+              p.delete('auth');
+              const rem = p.toString();
+              window.history.replaceState(
+                null,
+                '',
+                `${window.location.pathname}${rem ? `?${rem}` : ''}${window.location.hash}`
+              );
+            }
+          }
+        }
       } finally {
         cloudPullInFlightRef.current = false;
       }
     },
-    [handlePullFromCloud, setCloudUserStable]
+    [handlePullFromCloud, openedAuthFromLanding, setCloudUserStable]
   );
 
   const handleCloudSignedOut = useCallback(() => {
@@ -1129,7 +1154,9 @@ export const OperatorConsole: React.FC = () => {
       }
       if (user && authPromptFromQueryRef.current && !admin) {
         authPromptFromQueryRef.current = false;
+        setOpenedAuthFromLanding(false);
         setCloudModalOpen(false);
+        setGuestBootLoading(true);
         if (typeof window !== 'undefined') {
           const p = new URLSearchParams(window.location.search);
           if (p.has('auth')) {
@@ -1164,6 +1191,7 @@ export const OperatorConsole: React.FC = () => {
           (window.location.hash.includes('access_token') ||
             window.location.search.includes('code='))
         ) {
+          setGuestBootLoading(true);
           window.history.replaceState(null, '', window.location.pathname);
         }
         if (!cloudInitialPullDoneRef.current && !cloudPullInFlightRef.current) {
@@ -7665,9 +7693,13 @@ export const OperatorConsole: React.FC = () => {
               : undefined
           }
           onClose={() => {
+            const shouldBoot = openedAuthFromLanding;
             setOpenedAuthFromLanding(false);
             authPromptFromQueryRef.current = false;
             setCloudModalOpen(false);
+            if (shouldBoot) {
+              setGuestBootLoading(true);
+            }
             if (typeof window !== 'undefined') {
               const p = new URLSearchParams(window.location.search);
               if (p.has('auth')) {
