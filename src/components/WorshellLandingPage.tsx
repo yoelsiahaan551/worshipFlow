@@ -495,8 +495,8 @@ export const WorshellLandingPage: React.FC = () => {
       )}
 
       {/* FLOATING GLASS CAPSULE NAVBAR (FIXED — ALWAYS FOLLOWS ON SCROLL) */}
-      <div className="fixed top-3.5 sm:top-5 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
-        <header className="pointer-events-auto mx-auto max-w-[1060px] rounded-full border border-white/[0.11] bg-[#0c101a]/82 backdrop-blur-xl shadow-[0_14px_40px_-10px_rgba(0,0,0,0.75)] px-3.5 sm:px-5 h-14 flex items-center justify-between gap-3">
+      <div className="fixed top-3 sm:top-5 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+        <header className="pointer-events-auto mx-auto max-w-[1060px] rounded-full border border-white/[0.11] bg-[#0c101a]/82 backdrop-blur-xl shadow-[0_14px_40px_-10px_rgba(0,0,0,0.75)] px-3 sm:px-5 h-13 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
             onClick={(e) => {
@@ -505,12 +505,12 @@ export const WorshellLandingPage: React.FC = () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2.5 shrink-0 group pl-0.5"
+            className="flex items-center gap-2 sm:gap-2.5 shrink-0 group pl-0.5 min-w-0"
           >
-            <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/25 transition-transform group-hover:scale-105" />
-            <div className="font-bold text-[15.5px] tracking-tight text-white flex items-baseline gap-1.5">
+            <WorshellLogo className="h-7 w-7 rounded-lg shadow-sm shadow-sky-500/25 transition-transform group-hover:scale-105 shrink-0" />
+            <div className="font-bold text-[14.5px] sm:text-[15.5px] tracking-tight text-white flex items-baseline gap-1.5 whitespace-nowrap">
               <span>Worshell</span>
-              <span className="text-[10px] font-extrabold tracking-widest text-sky-400">
+              <span className="text-[9.5px] sm:text-[10px] font-extrabold tracking-widest text-sky-400">
                 MULTIMEDIA
               </span>
             </div>
@@ -546,7 +546,7 @@ export const WorshellLandingPage: React.FC = () => {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
               role="group"
               aria-label="Language"
@@ -574,14 +574,14 @@ export const WorshellLandingPage: React.FC = () => {
 
             <Link
               href="/studio/?auth=login"
-              className="inline-flex items-center justify-center rounded-full border border-white/[0.14] hover:border-white/35 px-3.5 py-1.5 text-[12.5px] font-medium text-neutral-200 hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center justify-center rounded-full border border-white/[0.14] hover:border-white/35 px-3.5 py-1.5 text-[12.5px] font-medium text-neutral-200 hover:text-white transition-colors"
             >
               {t.navLogin}
             </Link>
 
             <Link
               href="/studio/?auth=signup"
-              className="inline-flex items-center justify-center rounded-full bg-white hover:bg-neutral-200 px-4 py-1.5 text-[12.5px] font-semibold text-black transition-colors"
+              className="inline-flex items-center justify-center rounded-full bg-white hover:bg-neutral-200 px-3.5 sm:px-4 py-1.5 text-[12px] sm:text-[12.5px] font-semibold text-black transition-colors"
             >
               {t.navSignup}
             </Link>
@@ -590,7 +590,7 @@ export const WorshellLandingPage: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Menu"
-              className="md:hidden inline-flex items-center justify-center h-8 w-8 rounded-full border border-white/[0.12] text-neutral-300 hover:text-white cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center h-8 w-8 rounded-full border border-white/[0.14] bg-white/[0.04] text-neutral-200 hover:text-white cursor-pointer shrink-0"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -599,7 +599,7 @@ export const WorshellLandingPage: React.FC = () => {
 
         {/* Mobile Floating Drawer */}
         {mobileMenuOpen && (
-          <div className="pointer-events-auto md:hidden mx-auto max-w-[1060px] mt-2 rounded-2xl border border-white/[0.1] bg-[#0e1320]/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-2xl">
+          <div className="pointer-events-auto md:hidden mx-auto max-w-[1060px] mt-2 rounded-2xl border border-white/[0.1] bg-[#0e1320]/95 backdrop-blur-xl px-5 py-4 space-y-4 shadow-2xl">
             <div className="flex flex-col space-y-2 text-[14px] text-neutral-300">
               <a href="#preview" onClick={(e) => smoothScrollTo(e, 'preview')} className="py-1.5 hover:text-white">
                 {t.navPreview}
@@ -614,6 +614,24 @@ export const WorshellLandingPage: React.FC = () => {
                 {t.navInstall}
               </a>
             </div>
+
+            <div className="sm:hidden grid grid-cols-2 gap-2.5 pt-3 border-t border-white/[0.08]">
+              <Link
+                href="/studio/?auth=login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center justify-center rounded-full border border-white/[0.16] py-2 text-[13px] font-medium text-neutral-200 hover:text-white transition-colors"
+              >
+                {t.navLogin}
+              </Link>
+              <Link
+                href="/studio/?auth=signup"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center justify-center rounded-full bg-white py-2 text-[13px] font-semibold text-black transition-colors"
+              >
+                {t.navSignup}
+              </Link>
+            </div>
+
             <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">
                 Bahasa / Language
@@ -641,7 +659,7 @@ export const WorshellLandingPage: React.FC = () => {
 
       <main className="relative z-10">
         {/* CENTERED FULL-VIEWPORT HERO (EXACT OPTICAL CENTER) */}
-        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[100svh] flex items-center justify-center pt-24 pb-16 sm:pb-20">
+        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[100dvh] flex items-center justify-center pt-24 pb-16 sm:pb-20">
           <div className="mx-auto max-w-5xl text-center">
             <h1 className="text-[36px] sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[74px] font-bold tracking-[-0.038em] leading-[1.09] text-white drop-shadow-[0_6px_32px_rgba(0,0,0,0.85)]">
               <span className="block">
