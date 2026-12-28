@@ -624,24 +624,24 @@ export const WorshellLandingPage: React.FC = () => {
 
       <main className="relative z-10">
         {/* CENTERED FULL-VIEWPORT HERO (EXACT OPTICAL CENTER) */}
-        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 min-h-[calc(100svh-76px)] flex items-center justify-center pt-6 pb-16 sm:pb-20">
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-bold tracking-[-0.035em] leading-[1.12] text-white">
+        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[calc(100svh-76px)] flex items-center justify-center pt-6 pb-16 sm:pb-20">
+          <div className="mx-auto max-w-5xl text-center">
+            <h1 className="text-[36px] sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[74px] font-bold tracking-[-0.038em] leading-[1.09] text-white">
               <span className="block">
                 {t.heroTitleLead}{' '}
                 <span className="text-sky-400">{t.heroTitleAccent}</span>
               </span>
-              <span className="block mt-1">{t.heroTitleEnd}</span>
+              <span className="block mt-1.5">{t.heroTitleEnd}</span>
             </h1>
 
-            <p className="mt-5 mx-auto max-w-xl text-[15px] sm:text-[16px] leading-[1.68] text-neutral-400">
+            <p className="mt-6 mx-auto max-w-2xl text-[16px] sm:text-[18px] lg:text-[19px] leading-[1.65] text-neutral-400">
               {t.heroBody}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-9 sm:mt-10 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 href="/studio/"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-6 py-2.5 text-[13.5px] sm:text-[14px] font-semibold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.3)] transition-all"
               >
                 <span>{t.ctaGuest}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -650,9 +650,9 @@ export const WorshellLandingPage: React.FC = () => {
               <a
                 href="#install-exe"
                 onClick={(e) => smoothScrollTo(e, 'install-exe')}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.16] hover:border-white/35 bg-white/[0.03] hover:bg-white/[0.08] px-5 py-2.5 text-[13.5px] sm:text-[14px] font-medium text-white transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.16] hover:border-white/35 bg-white/[0.03] hover:bg-white/[0.08] px-6 py-3.5 text-[14.5px] sm:text-[15px] font-medium text-white transition-colors"
               >
-                <Download className="h-3.5 w-3.5 text-sky-400" />
+                <Download className="h-4 w-4 text-sky-400" />
                 <span>{t.ctaExeLink}</span>
               </a>
             </div>
