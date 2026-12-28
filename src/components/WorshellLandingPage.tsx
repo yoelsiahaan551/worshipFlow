@@ -386,7 +386,7 @@ export const WorshellLandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#07090f] text-neutral-100 selection:bg-sky-500/30 selection:text-white relative overflow-x-clip">
-      {/* Sacred Atmospheric Cross & Worship Backdrop (Top Full-Viewport Hero Layer, Seamless Fade to #07090f) */}
+      {/* Sacred Atmospheric Cross & Heaven Clouds Backdrop (Wide Landscape, Clear & Reverent) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] min-h-[700px] z-0 overflow-hidden"
@@ -394,22 +394,22 @@ export const WorshellLandingPage: React.FC = () => {
         <img
           src="/hero-worship-bg.jpg"
           alt=""
-          className="h-full w-full object-cover object-[50%_36%] opacity-[0.34] saturate-[0.35] contrast-[1.08] scale-[1.02]"
+          className="h-full w-full object-cover object-[50%_62%] opacity-[0.60] saturate-[0.75] contrast-[1.08]"
         />
-        {/* Midnight Sapphire Color Grade Matching Worshell Identity */}
+        {/* Subtle Midnight-Sapphire Atmosphere Tint (Keeps Cross Silhouette Crisp & Clearly Visible) */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 72% 58% at 50% 34%, rgba(56,189,248,0.20), rgba(15,23,42,0.58) 58%, rgba(7,9,15,0.92) 100%)',
+              'radial-gradient(ellipse 70% 55% at 50% 48%, rgba(7,9,15,0.34), rgba(7,12,24,0.52) 64%, rgba(7,9,15,0.82) 100%)',
           }}
         />
-        {/* Soft Center Readability Scrim + Seamless Bottom Dissolve into #07090f */}
+        {/* Clean Top & Bottom Seamless Dissolve into #07090f */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,9,15,0.72) 0%, rgba(7,9,15,0.38) 38%, rgba(7,9,15,0.52) 72%, #07090f 100%)',
+              'linear-gradient(180deg, rgba(7,9,15,0.62) 0%, rgba(7,9,15,0.18) 32%, rgba(7,9,15,0.28) 68%, #07090f 100%)',
           }}
         />
       </div>
