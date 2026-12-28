@@ -386,16 +386,33 @@ export const WorshellLandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#07090f] text-neutral-100 selection:bg-sky-500/30 selection:text-white relative overflow-x-clip">
-      {/* Subtle Studio Dot Matrix + Top Atmospheric Halo (Non-Fixed for Smooth 60fps Scroll) */}
+      {/* Sacred Atmospheric Cross & Worship Backdrop (Top Full-Viewport Hero Layer, Seamless Fade to #07090f) */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[980px] z-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 65% 42% at 50% -4%, rgba(56,189,248,0.16), transparent 72%), radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 28px 28px',
-        }}
-      />
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] min-h-[700px] z-0 overflow-hidden"
+      >
+        <img
+          src="/hero-worship-bg.jpg"
+          alt=""
+          className="h-full w-full object-cover object-[50%_36%] opacity-[0.34] saturate-[0.35] contrast-[1.08] scale-[1.02]"
+        />
+        {/* Midnight Sapphire Color Grade Matching Worshell Identity */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 72% 58% at 50% 34%, rgba(56,189,248,0.20), rgba(15,23,42,0.58) 58%, rgba(7,9,15,0.92) 100%)',
+          }}
+        />
+        {/* Soft Center Readability Scrim + Seamless Bottom Dissolve into #07090f */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(7,9,15,0.72) 0%, rgba(7,9,15,0.38) 38%, rgba(7,9,15,0.52) 72%, #07090f 100%)',
+          }}
+        />
+      </div>
 
       {/* CINEMATIC OPENING SPLASH SCREEN — SHATTERED LOGO + KINETIC WORDMARK + CURVED OVAL CURTAIN LIFT */}
       {splashVisible && (
@@ -626,7 +643,7 @@ export const WorshellLandingPage: React.FC = () => {
         {/* CENTERED FULL-VIEWPORT HERO (EXACT OPTICAL CENTER) */}
         <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[calc(100svh-76px)] flex items-center justify-center pt-6 pb-16 sm:pb-20">
           <div className="mx-auto max-w-5xl text-center">
-            <h1 className="text-[36px] sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[74px] font-bold tracking-[-0.038em] leading-[1.09] text-white">
+            <h1 className="text-[36px] sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[74px] font-bold tracking-[-0.038em] leading-[1.09] text-white drop-shadow-[0_6px_32px_rgba(0,0,0,0.85)]">
               <span className="block">
                 {t.heroTitleLead}{' '}
                 <span className="text-sky-400">{t.heroTitleAccent}</span>
@@ -634,7 +651,7 @@ export const WorshellLandingPage: React.FC = () => {
               <span className="block mt-1.5">{t.heroTitleEnd}</span>
             </h1>
 
-            <p className="mt-6 mx-auto max-w-2xl text-[16px] sm:text-[18px] lg:text-[19px] leading-[1.65] text-neutral-400">
+            <p className="mt-6 mx-auto max-w-2xl text-[16px] sm:text-[18px] lg:text-[19px] leading-[1.65] text-neutral-300 drop-shadow-[0_2px_18px_rgba(0,0,0,0.85)]">
               {t.heroBody}
             </p>
 
