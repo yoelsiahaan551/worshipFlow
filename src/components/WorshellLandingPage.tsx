@@ -494,9 +494,9 @@ export const WorshellLandingPage: React.FC = () => {
         </div>
       )}
 
-      {/* FLOATING GLASS CAPSULE NAVBAR */}
-      <div className="sticky top-3.5 sm:top-5 z-40 px-4 sm:px-6">
-        <header className="mx-auto max-w-[1060px] rounded-full border border-white/[0.11] bg-[#0c101a]/80 backdrop-blur-xl shadow-[0_14px_40px_-10px_rgba(0,0,0,0.75)] px-3.5 sm:px-5 h-14 flex items-center justify-between gap-3">
+      {/* FLOATING GLASS CAPSULE NAVBAR (FIXED — ALWAYS FOLLOWS ON SCROLL) */}
+      <div className="fixed top-3.5 sm:top-5 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
+        <header className="pointer-events-auto mx-auto max-w-[1060px] rounded-full border border-white/[0.11] bg-[#0c101a]/82 backdrop-blur-xl shadow-[0_14px_40px_-10px_rgba(0,0,0,0.75)] px-3.5 sm:px-5 h-14 flex items-center justify-between gap-3">
           <Link
             href="/"
             onClick={(e) => {
@@ -599,7 +599,7 @@ export const WorshellLandingPage: React.FC = () => {
 
         {/* Mobile Floating Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden mx-auto max-w-[1060px] mt-2 rounded-2xl border border-white/[0.1] bg-[#0e1320]/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-2xl">
+          <div className="pointer-events-auto md:hidden mx-auto max-w-[1060px] mt-2 rounded-2xl border border-white/[0.1] bg-[#0e1320]/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-2xl">
             <div className="flex flex-col space-y-2 text-[14px] text-neutral-300">
               <a href="#preview" onClick={(e) => smoothScrollTo(e, 'preview')} className="py-1.5 hover:text-white">
                 {t.navPreview}
@@ -641,7 +641,7 @@ export const WorshellLandingPage: React.FC = () => {
 
       <main className="relative z-10">
         {/* CENTERED FULL-VIEWPORT HERO (EXACT OPTICAL CENTER) */}
-        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[calc(100svh-76px)] flex items-center justify-center pt-6 pb-16 sm:pb-20">
+        <section className="mx-auto max-w-[1280px] px-5 sm:px-8 min-h-[100svh] flex items-center justify-center pt-24 pb-16 sm:pb-20">
           <div className="mx-auto max-w-5xl text-center">
             <h1 className="text-[36px] sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[74px] font-bold tracking-[-0.038em] leading-[1.09] text-white drop-shadow-[0_6px_32px_rgba(0,0,0,0.85)]">
               <span className="block">
