@@ -389,6 +389,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           className={`absolute inset-0 z-[5] flex flex-col justify-center px-[7cqw] py-[5cqw] pointer-events-none animate-slide-out-fade ${
             exitingLayer.mode === 'logo' || exitingLayer.textAlign === 'center'
               ? 'items-center text-center'
+              : exitingLayer.textAlign === 'right'
+              ? 'items-end text-right'
               : 'items-start text-left'
           }`}
         >
@@ -628,7 +630,11 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         <div
           key={slideKey}
           className={`absolute inset-0 z-10 flex flex-col justify-center px-[7cqw] py-[5cqw] transition-[color,font-size] duration-300 ease-out ${transitionAnimClass} ${
-            typography.textAlign === 'center' ? 'items-center text-center' : 'items-start text-left'
+            typography.textAlign === 'center'
+              ? 'items-center text-center'
+              : typography.textAlign === 'right'
+              ? 'items-end text-right'
+              : 'items-start text-left'
           }`}
         >
           {state.contentType === 'ppt' ? (
@@ -777,7 +783,11 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               {state.scriptureReference && (
                 <div
                   className={`mt-[2.4cqw] flex items-center gap-[1.4cqw] ${
-                    typography.textAlign === 'center' ? 'justify-center' : 'justify-start'
+                    typography.textAlign === 'center'
+                      ? 'justify-center'
+                      : typography.textAlign === 'right'
+                      ? 'justify-end'
+                      : 'justify-start'
                   }`}
                 >
                   <span className="h-[0.18cqw] w-[3.2cqw] bg-amber-300/80 rounded-full" />

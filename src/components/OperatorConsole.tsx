@@ -29,6 +29,7 @@ import {
   BookmarkPlus,
   AlignCenter,
   AlignLeft,
+  AlignRight,
   X,
   Play,
   Pause,
@@ -3816,30 +3817,42 @@ export const OperatorConsole: React.FC = () => {
                       <label className="block text-[11px] font-medium text-slate-600 dark:text-neutral-400">
                         Posisi Teks
                       </label>
-                      <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
+                      <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 dark:bg-neutral-900 p-1 border border-slate-200/80 dark:border-neutral-800">
                         <button
                           type="button"
-                          onClick={() => updateTypography({ textAlign: 'center' })}
-                          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
-                            effectivePreviewState.typography.textAlign === 'center'
-                              ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
-                              : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
-                          }`}
-                        >
-                          <AlignCenter className="h-3.5 w-3.5" />
-                          <span>Tengah</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateTypography({ textAlign: 'left' })}
-                          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                          onClick={() => updateTypography({ textAlign: 'left' }, undefined, true)}
+                          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
                             effectivePreviewState.typography.textAlign === 'left'
                               ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
                           }`}
                         >
                           <AlignLeft className="h-3.5 w-3.5" />
-                          <span>Kiri</span>
+                          <span>{t.alignLeft}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateTypography({ textAlign: 'center' }, undefined, true)}
+                          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                            effectivePreviewState.typography.textAlign === 'center'
+                              ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                          }`}
+                        >
+                          <AlignCenter className="h-3.5 w-3.5" />
+                          <span>{t.alignCenter}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateTypography({ textAlign: 'right' }, undefined, true)}
+                          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                            effectivePreviewState.typography.textAlign === 'right'
+                              ? 'bg-white dark:bg-neutral-800 text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                          }`}
+                        >
+                          <AlignRight className="h-3.5 w-3.5" />
+                          <span>{t.alignRight}</span>
                         </button>
                       </div>
                     </div>
@@ -4871,29 +4884,39 @@ export const OperatorConsole: React.FC = () => {
                                 : t.statusOff}
                             </span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateTypography(
-                                {
-                                  textAlign:
-                                    effectivePreviewState.typography.textAlign === 'center'
-                                      ? 'left'
-                                      : 'center',
-                                },
-                                undefined,
-                                true
-                              )
-                            }
-                            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                          >
-                            <span>{t.textPosition}</span>
-                            <span className="text-[10.5px] font-semibold text-slate-600 dark:text-neutral-300">
-                              {effectivePreviewState.typography.textAlign === 'center'
-                                ? t.alignCenter
-                                : t.alignLeft}
+                          <div className="px-3 py-2 space-y-1.5">
+                            <span className="block text-slate-700 dark:text-neutral-200">
+                              {t.textPosition}
                             </span>
-                          </button>
+                            <div
+                              role="group"
+                              aria-label={t.textPosition}
+                              className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 p-0.5"
+                            >
+                              {(
+                                [
+                                  { id: 'left', label: t.alignLeft },
+                                  { id: 'center', label: t.alignCenter },
+                                  { id: 'right', label: t.alignRight },
+                                ] as const
+                              ).map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateTypography({ textAlign: opt.id }, undefined, true)
+                                  }
+                                  className={`rounded-md py-1 text-[11px] font-semibold transition cursor-pointer ${
+                                    effectivePreviewState.typography.textAlign === opt.id
+                                      ? 'bg-sky-600 text-white shadow-xs'
+                                      : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
                           <button
                             type="button"
                             onClick={() => {

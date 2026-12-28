@@ -212,7 +212,7 @@ export interface TypographySettings {
   textColor?: string;
   fontFamily: FontFamilyOption;
   fontSize: number; // percentage scale 3.2 - 7.5 cqw
-  textAlign: 'center' | 'left';
+  textAlign: 'left' | 'center' | 'right';
   uppercase: boolean;
   textShadow: TextShadowOption;
   overlayOpacity: number; // 0 - 0.85
