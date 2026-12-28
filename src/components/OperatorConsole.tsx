@@ -149,6 +149,7 @@ import { EasyWorshipImportModal } from '@/components/EasyWorshipImportModal';
 import { ExportModal } from '@/components/ExportModal';
 import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
 import { MobileStudioNotice } from '@/components/MobileStudioNotice';
+import { StudioBootLoader } from '@/components/StudioBootLoader';
 import { ExportScope } from '@/lib/exportUtils';
 import { AppLanguage, LANG_STORAGE_KEY, UI_TEXT } from '@/lib/i18n';
 import { WorshellLogo } from '@/components/WorshellLogo';
@@ -333,6 +334,8 @@ export const OperatorConsole: React.FC = () => {
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [isCloudAdmin, setIsCloudAdmin] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [guestBootLoading, setGuestBootLoading] = useState(false);
+  const handleGuestBootComplete = useCallback(() => setGuestBootLoading(false), []);
   const [installExeConfirmOpen, setInstallExeConfirmOpen] = useState(false);
   const [cloudInitialAuthMode, setCloudInitialAuthMode] = useState<'login' | 'signup'>('login');
   const [openedAuthFromLanding, setOpenedAuthFromLanding] = useState(false);
@@ -672,11 +675,21 @@ export const OperatorConsole: React.FC = () => {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
         const authParam = params.get('auth');
+        const modeParam = params.get('mode');
         if (authParam === 'signup' || authParam === 'login') {
           setCloudInitialAuthMode(authParam);
           setOpenedAuthFromLanding(true);
           setCloudModalOpen(true);
           authPromptFromQueryRef.current = true;
+        } else if (modeParam === 'guest') {
+          setGuestBootLoading(true);
+          params.delete('mode');
+          const remaining = params.toString();
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`
+          );
         }
       }
     } catch {
@@ -7699,6 +7712,13 @@ export const OperatorConsole: React.FC = () => {
           }}
         />
       )}
+
+      {/* GUEST SERVER-RENDER BOOT LOADER (SHOWN WHEN ENTERING VIA "MASUK TANPA AKUN") */}
+      <StudioBootLoader
+        active={guestBootLoading && !cloudModalOpen}
+        lang={lang}
+        onComplete={handleGuestBootComplete}
+      />
 
       {/* MOBILE DESKTOP-RECOMMENDED NOTICE (ALLOWS PREP MODE ON PHONE) */}
       <MobileStudioNotice lang={lang} disabled={isDesktopApp || cloudModalOpen} />
