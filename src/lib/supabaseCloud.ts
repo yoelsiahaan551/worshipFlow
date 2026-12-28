@@ -298,3 +298,153 @@ export async function recordExeDownload(
     // Never block or interrupt the installer download on tracking errors
   }
 }
+
+export interface AdminUserRow {
+  user_id: string;
+  email: string;
+  provider: string;
+  email_confirmed: boolean;
+  created_at: string;
+  last_sign_in_at: string | null;
+  church_label?: string;
+  custom_songs_count?: number;
+  schedule_count?: number;
+}
+
+export interface AdminDownloadEvent {
+  id: number;
+  platform: string;
+  version: string;
+  source: string;
+  created_at: string;
+}
+
+export interface AdminDashboardData {
+  users: AdminUserRow[];
+  downloads: AdminDownloadEvent[];
+  centralSongs: Song[];
+  metrics: {
+    registeredUsers: number;
+    verifiedUsers: number;
+    dbDownloads: number;
+    githubDownloads: number;
+    workspacesCount: number;
+    totalCustomSongs: number;
+    centralSongsCount: number;
+  };
+}
+
+/**
+ * Fetches full live admin telemetry directly from Supabase (strictly enforced by Postgres RLS
+ * for rows in public.app_admins) + GitHub Releases download count.
+ */
+export async function fetchAdminDashboardData(): Promise<AdminDashboardData | null> {
+  try {
+    const supabase = getSupabaseClient();
+    const [usersRes, workspacesRes, downloadsRes, centralRes, ghRes] = await Promise.all([
+      supabase
+        .from('app_user_directory')
+        .select('user_id, email, provider, email_confirmed, created_at, last_sign_in_at')
+        .order('created_at', { ascending: false })
+        .limit(500),
+      supabase
+        .from('user_workspaces')
+        .select('user_id, church_label, custom_songs, schedule_ids, updated_at')
+        .limit(500),
+      supabase
+        .from('download_events')
+        .select('id, platform, version, source, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase
+        .from('central_songs')
+        .select('id, title, artist, language, musical_key, category, raw_lyrics, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(500),
+      fetch('https://api.github.com/repos/yoelsiahaan551/worshipFlow/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      }).catch(() => null),
+    ]);
+
+    const workspaceMap = new Map<
+      string,
+      { church_label: string; customSongsCount: number; scheduleCount: number }
+    >();
+    let totalCustomSongs = 0;
+    if (!workspacesRes.error && Array.isArray(workspacesRes.data)) {
+      for (const ws of workspacesRes.data as Array<{
+        user_id: string;
+        church_label?: string;
+        custom_songs?: unknown;
+        schedule_ids?: unknown;
+      }>) {
+        const songsArr = Array.isArray(ws.custom_songs) ? ws.custom_songs : [];
+        const schedArr = Array.isArray(ws.schedule_ids) ? ws.schedule_ids : [];
+        totalCustomSongs += songsArr.length;
+        workspaceMap.set(ws.user_id, {
+          church_label: ws.church_label || 'Gereja Saya',
+          customSongsCount: songsArr.length,
+          scheduleCount: schedArr.length,
+        });
+      }
+    }
+
+    const rawUsers = !usersRes.error && Array.isArray(usersRes.data)
+      ? (usersRes.data as AdminUserRow[])
+      : [];
+
+    const users: AdminUserRow[] = rawUsers.map((u) => {
+      const ws = workspaceMap.get(u.user_id);
+      return {
+        ...u,
+        church_label: ws?.church_label,
+        custom_songs_count: ws?.customSongsCount ?? 0,
+        schedule_count: ws?.scheduleCount ?? 0,
+      };
+    });
+
+    const downloads: AdminDownloadEvent[] =
+      !downloadsRes.error && Array.isArray(downloadsRes.data)
+        ? (downloadsRes.data as AdminDownloadEvent[])
+        : [];
+
+    const centralSongs: Song[] =
+      !centralRes.error && Array.isArray(centralRes.data)
+        ? (centralRes.data as CentralSongRow[]).map(mapCentralRowToSong)
+        : [];
+
+    let githubDownloads = 0;
+    if (ghRes && ghRes.ok) {
+      try {
+        const rel = (await ghRes.json()) as {
+          assets?: Array<{ download_count?: number }>;
+        };
+        if (Array.isArray(rel.assets)) {
+          githubDownloads = rel.assets.reduce(
+            (sum, asset) => sum + (typeof asset.download_count === 'number' ? asset.download_count : 0),
+            0
+          );
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    }
+
+    return {
+      users,
+      downloads,
+      centralSongs,
+      metrics: {
+        registeredUsers: users.length,
+        verifiedUsers: users.filter((u) => u.email_confirmed).length,
+        dbDownloads: downloads.length,
+        githubDownloads,
+        workspacesCount: workspaceMap.size,
+        totalCustomSongs,
+        centralSongsCount: centralSongs.length,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
