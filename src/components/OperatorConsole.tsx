@@ -2815,7 +2815,11 @@ export const OperatorConsole: React.FC = () => {
   );
 
   const updateTypography = useCallback(
-    (patch: Partial<TypographySettings>, toastMsg?: string) => {
+    (
+      patch: Partial<TypographySettings>,
+      toastMsg?: string,
+      applyToLiveImmediately = false
+    ) => {
       const base = previewStateRef.current ?? liveStateRef.current;
       const nextTypography: TypographySettings = {
         ...base.typography,
@@ -2830,7 +2834,7 @@ export const OperatorConsole: React.FC = () => {
       };
       setPreviewState(nextPreview);
       previewStateRef.current = nextPreview;
-      if (!showPreviewPaneRef.current) {
+      if (applyToLiveImmediately || !showPreviewPaneRef.current) {
         broadcastLiveState({
           ...liveStateRef.current,
           typography: nextTypography,
@@ -4818,56 +4822,76 @@ export const OperatorConsole: React.FC = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              updateTypography({
-                                showSongMeta: !liveState.typography.showSongMeta,
-                              })
+                              updateTypography(
+                                {
+                                  showSongMeta: !effectivePreviewState.typography.showSongMeta,
+                                },
+                                undefined,
+                                true
+                              )
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>{t.songTitleCorner}</span>
                             <span
                               className={`text-[10.5px] font-semibold ${
-                                liveState.typography.showSongMeta
+                                effectivePreviewState.typography.showSongMeta
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             >
-                              {liveState.typography.showSongMeta ? t.statusOn : t.statusOff}
+                              {effectivePreviewState.typography.showSongMeta
+                                ? t.statusOn
+                                : t.statusOff}
                             </span>
                           </button>
                           <button
                             type="button"
                             onClick={() =>
-                              updateTypography({
-                                uppercase: !liveState.typography.uppercase,
-                              })
+                              updateTypography(
+                                {
+                                  uppercase: !effectivePreviewState.typography.uppercase,
+                                },
+                                undefined,
+                                true
+                              )
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>{t.allCaps}</span>
                             <span
                               className={`text-[10.5px] font-semibold ${
-                                liveState.typography.uppercase
+                                effectivePreviewState.typography.uppercase
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             >
-                              {liveState.typography.uppercase ? t.statusOn : t.statusOff}
+                              {effectivePreviewState.typography.uppercase
+                                ? t.statusOn
+                                : t.statusOff}
                             </span>
                           </button>
                           <button
                             type="button"
                             onClick={() =>
-                              updateTypography({
-                                textAlign:
-                                  liveState.typography.textAlign === 'center' ? 'left' : 'center',
-                              })
+                              updateTypography(
+                                {
+                                  textAlign:
+                                    effectivePreviewState.typography.textAlign === 'center'
+                                      ? 'left'
+                                      : 'center',
+                                },
+                                undefined,
+                                true
+                              )
                             }
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                           >
                             <span>{t.textPosition}</span>
                             <span className="text-[10.5px] font-semibold text-slate-600 dark:text-neutral-300">
-                              {liveState.typography.textAlign === 'center' ? t.alignCenter : t.alignLeft}
+                              {effectivePreviewState.typography.textAlign === 'center'
+                                ? t.alignCenter
+                                : t.alignLeft}
                             </span>
                           </button>
                           <button
@@ -4886,7 +4910,8 @@ export const OperatorConsole: React.FC = () => {
                                 },
                                 lang === 'en'
                                   ? 'Text settings reset to default'
-                                  : 'Pengaturan teks dikembalikan ke default'
+                                  : 'Pengaturan teks dikembalikan ke default',
+                                true
                               );
                             }}
                             className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
