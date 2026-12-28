@@ -623,8 +623,8 @@ export const WorshellLandingPage: React.FC = () => {
       </div>
 
       <main className="relative z-10">
-        {/* CENTERED HERO */}
-        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 pt-20 sm:pt-28 lg:pt-32 pb-20 sm:pb-28">
+        {/* CENTERED FULL-VIEWPORT HERO (EXACT OPTICAL CENTER) */}
+        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 min-h-[calc(100svh-76px)] flex items-center justify-center pt-6 pb-16 sm:pb-20">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-bold tracking-[-0.035em] leading-[1.12] text-white">
               <span className="block">
