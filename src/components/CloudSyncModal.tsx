@@ -29,6 +29,7 @@ import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabaseCloud';
 import { WorshellAnimatedMark, WorshellLogo } from '@/components/WorshellLogo';
 import { AdminDashboardView } from '@/components/AdminDashboardView';
+import { GuestEntryConfirmModal } from '@/components/GuestEntryConfirmModal';
 import { AnnouncementSlide, Song, YouTubeMediaItem } from '@/types/worship';
 
 interface CloudSyncModalProps {
@@ -115,6 +116,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [splashFading, setSplashFading] = useState(false);
   const [justLoggedOut, setJustLoggedOut] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [guestConfirmOpen, setGuestConfirmOpen] = useState(false);
   const [showCloudWorkspaceAsAdmin, setShowCloudWorkspaceAsAdmin] = useState(false);
 
   useEffect(() => {
@@ -1684,7 +1686,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 {Boolean(onBack) && (
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={() => setGuestConfirmOpen(true)}
                     className={`w-full inline-flex items-center justify-center gap-2 rounded-lg border py-2.5 px-4 text-xs font-semibold transition cursor-pointer ${
                       justLoggedOut
                         ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/15'
@@ -1705,6 +1707,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           </div>
         </div>
       </main>
+
+      {guestConfirmOpen && (
+        <GuestEntryConfirmModal
+          lang="id"
+          onClose={() => setGuestConfirmOpen(false)}
+          onConfirm={() => {
+            setGuestConfirmOpen(false);
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 };

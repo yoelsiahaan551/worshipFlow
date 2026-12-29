@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Download,
@@ -11,6 +12,7 @@ import {
 import { WorshellAnimatedMark, WorshellLogo } from '@/components/WorshellLogo';
 import { ShowcaseCarousel } from '@/components/ShowcaseCarousel';
 import { InstallExeConfirmModal } from '@/components/InstallExeConfirmModal';
+import { GuestEntryConfirmModal } from '@/components/GuestEntryConfirmModal';
 import { AppLanguage, LANG_STORAGE_KEY } from '@/lib/i18n';
 
 let hasPlayedLandingSplash = false;
@@ -279,9 +281,12 @@ const COPY = {
 } as const;
 
 export const WorshellLandingPage: React.FC = () => {
+  const router = useRouter();
   const [lang, setLang] = useState<AppLanguage>('id');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installConfirmOpen, setInstallConfirmOpen] = useState(false);
+  const [guestConfirmOpen, setGuestConfirmOpen] = useState(false);
+  const [enteringGuestStudio, setEnteringGuestStudio] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
   const [forwarding, setForwarding] = useState(false);
 
@@ -674,12 +679,13 @@ export const WorshellLandingPage: React.FC = () => {
             </p>
 
             <div className="mt-9 sm:mt-10 flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="/studio/?mode=guest"
-                className="inline-flex items-center justify-center rounded-full bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.3)] transition-all"
+              <button
+                type="button"
+                onClick={() => setGuestConfirmOpen(true)}
+                className="inline-flex items-center justify-center rounded-full bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.3)] transition-all cursor-pointer"
               >
                 <span>{t.ctaGuest}</span>
-              </Link>
+              </button>
 
               <a
                 href="#install-exe"
@@ -975,12 +981,13 @@ export const WorshellLandingPage: React.FC = () => {
                 <span>{t.ctaSignup}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <Link
-                href="/studio/?mode=guest"
-                className="inline-flex items-center justify-center rounded-full border border-white/[0.16] hover:border-white/35 px-5 py-3 text-[13.5px] font-medium text-neutral-200 hover:text-white transition-colors"
+              <button
+                type="button"
+                onClick={() => setGuestConfirmOpen(true)}
+                className="inline-flex items-center justify-center rounded-full border border-white/[0.16] hover:border-white/35 px-5 py-3 text-[13.5px] font-medium text-neutral-200 hover:text-white transition-colors cursor-pointer"
               >
                 {t.ctaGuest}
-              </Link>
+              </button>
             </div>
           </div>
         </section>
@@ -1013,6 +1020,20 @@ export const WorshellLandingPage: React.FC = () => {
         <InstallExeConfirmModal
           lang={lang}
           onClose={() => setInstallConfirmOpen(false)}
+        />
+      )}
+
+      {guestConfirmOpen && (
+        <GuestEntryConfirmModal
+          lang={lang}
+          loading={enteringGuestStudio}
+          onClose={() => {
+            if (!enteringGuestStudio) setGuestConfirmOpen(false);
+          }}
+          onConfirm={() => {
+            setEnteringGuestStudio(true);
+            router.push('/studio/?mode=guest');
+          }}
         />
       )}
     </div>

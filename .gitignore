@@ -5,6 +5,12 @@ desktop/node_modules
 desktop/dist
 .DS_Store
 *.log
-.env*.local
+.env
+.env.*
+!.env.example
+.vercel
+*.pem
+*.key
+*.p12
 *.tsbuildinfo
 next-env.d.ts
